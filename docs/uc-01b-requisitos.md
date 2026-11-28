@@ -5,10 +5,10 @@
 
 ## 1. Objetivo y alcance
 
-Un agente que, con el anticipo ya girado, recibe los gastos de una persona, calcula la liquidación en código (no en el modelo) y paga o compensa la diferencia, pidiendo aprobación humana solo cuando hay discrepancia real.
+Un agente que **envía el anticipo** (lo que abre el caso y lo deja pendiente por legalizar), recibe después los gastos de la persona, calcula la liquidación en código (no en el modelo) y paga o compensa la diferencia, pidiendo aprobación humana solo cuando hay discrepancia real.
 
-**Dentro (demo):** liquidación, regla por rol, aprobación, giro, resumen, auditoría, idempotencia.
-**Fuera:** OCR, WhatsApp/chat, reglas tributarias reales (asesoría fiscal), pagos a bancos COP, cobro de saldos pendientes, el giro del anticipo en vivo (queda como tool, pero la demo parte del anticipo ya girado).
+**Dentro (demo):** envío del anticipo y apertura del caso, legalización (liquidación), regla por rol, aprobación, giro final, resumen, auditoría, idempotencia.
+**Fuera:** OCR, WhatsApp/chat, reglas tributarias reales (asesoría fiscal), pagos a bancos COP, cobro de saldos pendientes.
 
 ## 2. Actores
 
@@ -26,16 +26,18 @@ Prioridad: **M** = necesario para la demo, **S** = deseable.
 | ID | Requisito | Prio | Criterio de aceptación |
 |---|---|---|---|
 | RF-01 | Configurar por rol `anticipo_cop`, `comision_pct`, `base_minima_cop` en `config/rules.yaml` | M | Cambiar un valor en YAML cambia el resultado sin tocar código; ningún valor está fijo en `src/` |
-| RF-02 | Girar un anticipo a una persona autorizada, con monto igual al de su rol | M | Persona fuera de la lista o monto distinto al del rol → rechazo sin movimiento de fondos |
-| RF-03 | Registrar los gastos de un anticipo como datos estructurados (categoría, monto, comercio, soporte) | M | Gasto con categoría inválida, monto ≤ 0 o sin soporte se registra como **no deducible** con el motivo |
+| RF-02 | El agente envía el anticipo a una persona autorizada por viaje, con el monto de su rol, **sin recibir el monto como argumento** | M | Persona fuera de la lista o rol sin configuración → rechazo sin movimiento de fondos; el monto sale siempre de `config/rules.yaml` |
+| RF-02b | Al enviar el anticipo se **abre el caso** en estado pendiente por legalizar (`EMITIDO`) con `advance_id`, `trip_id`, persona, rol, monto y `tx_id` del giro | M | Tras el envío, el caso existe y aparece como pendiente; sin envío exitoso no hay caso |
+| RF-02c | Un viaje tiene como máximo un caso abierto; no se puede enviar un segundo anticipo para el mismo viaje | M | Segundo envío con el mismo `trip_id` devuelve el caso original, sin nuevo movimiento |
+| RF-03 | Registrar los gastos de un caso abierto como datos estructurados (categoría, monto, comercio, soporte) | M | Gasto con categoría inválida, monto ≤ 0 o sin soporte se registra como **no deducible** con el motivo |
 | RF-04 | Clasificar cada gasto en deducible o no deducible con motivo explícito | M | Deducible = categoría aprobada + soporte válido + dentro del tope de categoría |
 | RF-05 | Calcular la liquidación con `Decimal` según la fórmula de [`use-cases.md`](use-cases.md) | M | Los 3 escenarios de la evaluación (§5) dan 380.000 / 210.000 / 20.000 |
 | RF-06 | Pedir **una** aprobación por liquidación si el exceso supera la tolerancia o hay no deducibles | M | Escenarios 1 y 2 piden aprobación; el 3 gira sin pedirla |
-| RF-07 | Ejecutar el giro final solo tras aprobación (cuando aplique) y registrar el resultado | M | Rechazo humano → anticipo sigue `EMITIDO`, sin movimiento de fondos |
+| RF-07 | Ejecutar el giro final solo tras aprobación (cuando aplique), registrar el resultado y **cerrar el caso** (`LIQUIDADO`) | M | Rechazo humano → el caso sigue pendiente por legalizar, sin movimiento de fondos |
 | RF-08 | Compensar saldo negativo contra la comisión; si la compensación la supera, giro 0 y registrar saldo pendiente sin cobrarlo | M | Caso de prueba con compensación mayor que la comisión: giro 0, `saldo_pendiente` > 0 |
 | RF-09 | Resumen en lenguaje simple: anticipo, gastos, no deducibles, saldo, comisión, giro, `tx_id` | M | El resumen lo arma el código con estos campos; el modelo solo lo redacta (cierra G3 de la evaluación) |
 | RF-10 | Evitar doble giro y doble liquidación | M | Ver §4 (RNF-02) |
-| RF-11 | Consultar el estado de un anticipo y su historial | S | Devuelve estado, gastos, liquidación y aprobador |
+| RF-11 | Listar los casos pendientes por legalizar y consultar el historial de uno | M | Devuelve por caso: persona, monto del anticipo, días abiertos, estado, gastos, liquidación y aprobador |
 
 ## 4. Requisitos no funcionales
 
@@ -43,7 +45,7 @@ Prioridad: **M** = necesario para la demo, **S** = deseable.
 |---|---|---|
 | RNF-01 | **Determinismo financiero:** todo monto se calcula en código con `Decimal`, nunca con `float` ni por el LLM | Test: el resultado es idéntico en cualquier ejecución; ninguna tool recibe montos calculados por el modelo |
 | RNF-02 | **Idempotencia por clave de negocio, sin tiempo:** `giro_anticipo:{viaje_id}` y `liquidacion:{anticipo_id}`; misma clave y monto devuelve la transacción original, misma clave con otro monto es error | Reintento tras más de 60 s no paga dos veces; la 2ª liquidación de un anticipo `LIQUIDADO` falla |
-| RNF-03 | **Estado explícito:** `EMITIDO` → `LIQUIDADO`, sin saltos | Liquidar un anticipo no emitido o ya liquidado falla |
+| RNF-03 | **Estado explícito:** `EMITIDO` (caso abierto, pendiente por legalizar) → `LIQUIDADO` (caso cerrado), sin saltos | Liquidar un anticipo no emitido o ya liquidado falla |
 | RNF-04 | **Auditoría:** cada transacción registra `tx_id`, estado, gastos, aprobador y momento | Se reconstruye cualquier liquidación a partir del registro |
 | RNF-05 | **Aprobación fuera del modelo:** el modelo no puede aprobar por sí mismo | La aprobación llega por el flujo `request_human_approval`, no por argumentos de la tool |
 | RNF-06 | **Sin secretos en código** ni en logs | Revisión del diff; `.env` fuera del repo |
@@ -62,6 +64,7 @@ Prioridad: **M** = necesario para la demo, **S** = deseable.
 
 - La cuenta conectada está vacía; no se probó ningún preview ni confirm.
 - **COLt solo se puede enviar por `BELOTAG` (belo→belo, fee 0, sin mínimo) o por redes on-chain (BASE, ARBITRUM_ONE, mínimo 3.519 COLt).** No hay pago a cuenta bancaria colombiana. «Girar en COP a una persona» en vivo implica que la persona tenga cuenta belo con belotag. Con el mock no hay restricción.
+- El envío del anticipo es una operación de dinero real en producción: pasa por *preview → confirm* igual que el giro final. En la demo con mock se ejecuta directo tras validar reglas.
 - Toda operación real es *preview → confirm* y la persona la aprueba en la app de belo (`awaiting_approval`). Ese es el modelo de aprobación nativo; nuestro `request_human_approval` lo complementa, no lo reemplaza, y hay que decidir cuál es el definitivo.
 - Los montos son strings decimales; los límites vacíos llegan como `""`. Los modelos ya existen en `src/belo/models.py` (PR #9).
 - Las cuentas de vault son solo lectura: no hay ahorro real vía MCP.
@@ -74,14 +77,15 @@ Prioridad: **M** = necesario para la demo, **S** = deseable.
 | D-02 | Topes por categoría (hospedaje, transporte, alimentación) | Definir valores en COP en YAML |
 | D-03 | Saldo pendiente cuando la compensación supera la comisión | Registrar y no cobrar (ya en `use-cases.md`, por confirmar) |
 | D-04 | Aprobación: ¿propia del agente, nativa de belo, o ambas? | Propia en la demo con mock; nativa si se usa Belo real |
-| D-05 | ¿El giro en vivo usa belotag o se queda en mock? | Mock para la demo, belotag como camino real |
+| D-05 | ¿El envío del anticipo y el giro final usan belotag en vivo o se quedan en mock? | Mock para la demo, belotag como camino real |
 | D-06 | ¿Se mergea el PR #8 (idempotencia) o se rehace sobre el modelo de §4? | Rehacer con claves de negocio; el PR #8 no cubre el estado del anticipo |
 
 ## 8. Trazabilidad con la evaluación
 
 | Pendiente de la evaluación (§7) | Requisito |
 |---|---|
-| Idempotencia | RF-10, RNF-02, RNF-03 |
+| Idempotencia | RF-02c, RF-10, RNF-02, RNF-03 |
+| Alcance de la demo (envío del anticipo) | RF-02, RF-02b, RF-11 |
 | Umbrales en USD | RNF-08 |
 | Reglas por definir | D-01, D-02, D-03 |
 | «Deducible» | RF-04, RN-03 |

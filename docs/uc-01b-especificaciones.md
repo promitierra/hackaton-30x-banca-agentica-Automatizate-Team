@@ -115,7 +115,7 @@ Se agregan a `TOOL_DEFINITIONS` y a `AgentTools`. Montos como `string`, no `numb
 
 | Tool | Entrada | Salida | Errores |
 |---|---|---|---|
-| `girar_anticipo` | `person_id`, `trip_id` | `Advance` (`EMITIDO`) | no autorizado, rol sin config, conflicto de idempotencia |
+| `girar_anticipo` | `person_id`, `trip_id` | `Advance` (`EMITIDO`: caso abierto, pendiente por legalizar) | no autorizado, rol sin config, conflicto de idempotencia |
 | `registrar_gastos` | `advance_id`, `expenses: list[Expense]` | `list[ClassifiedExpense]` + totales | anticipo no `EMITIDO`, gasto inválido (se marca, no falla) |
 | `liquidar_anticipo` | `advance_id`, `sale_value_cop` | `Settlement` + `status` (`pending_approval` o `settled`) | anticipo no `EMITIDO`, sin gastos registrados |
 
@@ -162,7 +162,7 @@ En `tests/test_advances.py`, además de los de `tests/test_smoke.py`:
 
 ## 9. Demo
 
-`python -m src.demo.cli` agrega un escenario con los 3 primeros casos de §7, con el anticipo ya girado. Criterio: corre de principio a fin sin pasos manuales ocultos (RNF-07). Punto de control de la evaluación: si a mitad del plazo las 3 tools no reproducen esos casos, UC-01b pasa a slide de «siguientes pasos».
+`python -m src.demo.cli` agrega un escenario que **envía el anticipo** (abre el caso pendiente por legalizar) y luego legaliza los 3 primeros casos de §7. Criterio: corre de principio a fin sin pasos manuales ocultos (RNF-07). Punto de control de la evaluación: si a mitad del plazo las 3 tools no reproducen esos casos, UC-01b pasa a slide de «siguientes pasos».
 
 ## 10. Tareas
 
