@@ -12,6 +12,8 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from decimal import Decimal
 
+from src.belo.models import Balance, DepositAddress, TransferNetwork
+
 # Approximate FX rates to USDC (for demo — real Belo uses live oracle prices)
 FX_RATES: dict[str, Decimal] = {
     "USDC": Decimal("1.0"),
@@ -121,6 +123,44 @@ class MockBeloClient:
             "rate_valid_seconds": 40,
             "note": "DEMO: rate is approximate. Real Belo locks for 40 seconds.",
         }
+
+    # --- Respuestas con el formato real del Belo MCP ---
+
+    def get_balances(self) -> dict:
+        """Equivalente a belo_get_balances: saldo por moneda, agregando las cuentas del mock."""
+        totals: dict[str, Decimal] = {}
+        for acc in self.accounts.values():
+            totals[acc.currency] = totals.get(acc.currency, Decimal("0")) + acc.balance
+        decimals = {"USDC": 6, "USDT": 6, "ARGt": 2, "BRAt": 2, "MEXt": 2, "PERt": 2, "COLt": 0, "CHLt": 0}
+        kinds = {"USDC": "stablecoin", "USDT": "stablecoin"}
+        rows = []
+        for code, total in totals.items():
+            d = decimals.get(code, 2)
+            zero = f"{Decimal(0):.{d}f}"
+            rows.append(Balance.from_belo({
+                "currencyCode": code,
+                "name": code,
+                "type": kinds.get(code, "fiat_token"),
+                "decimals": d,
+                "available": f"{total:.{d}f}",
+                "earned": {"total": zero, "today": zero, "month": zero},
+                "yield": {"rate": "0.00%"},
+            }).model_dump(mode="json", by_alias=False))
+        return {"data": rows}
+
+    def get_transfer_networks(self, currency: str) -> dict:
+        """Equivalente a belo_get_transfer_networks (valores observados para USDT)."""
+        nets = [("BELOTAG", "", "0"), ("POLYGON", "1", "1"), ("AVALANCHE", "1", "1"), ("TRON", "5", "2")]
+        return {"currency": currency, "networks": [
+            TransferNetwork(addressType=a, minAmount=m, maxAmount="", fee=f, available=True).model_dump(mode="json")
+            for a, m, f in nets
+        ]}
+
+    def get_deposit_addresses(self, currency: str | None = None) -> dict:
+        """Equivalente a belo_get_deposit_addresses (dirección de ejemplo, no real)."""
+        addr = DepositAddress(currencyCode="USDT", network="avalanche", value="0x" + "0" * 40)
+        rows = [addr] if currency in (None, "USDT") else []
+        return {"data": [r.model_dump(mode="json") for r in rows]}
 
     # --- Write operations ---
 
