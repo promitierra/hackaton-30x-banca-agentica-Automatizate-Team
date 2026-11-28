@@ -11,7 +11,7 @@ from src.rules.engine import Decision, RuleEngine
 TOOL_DEFINITIONS = [
     {
         "name": "get_account_balances",
-        "description": "Returns current balances for all Belo accounts.",
+        "description": "Returns current balances for all Belo accounts, including USDC equivalent for multi-currency accounts.",
         "input_schema": {"type": "object", "properties": {}, "required": []},
     },
     {
@@ -20,10 +20,37 @@ TOOL_DEFINITIONS = [
         "input_schema": {
             "type": "object",
             "properties": {
-                "account_id": {"type": "string", "description": "Account ID: operating, savings, or taxes"},
+                "account_id": {"type": "string", "description": "Account ID: operating, savings, taxes, or local"},
                 "limit": {"type": "integer", "description": "Number of transactions to return (default 10)"},
             },
             "required": ["account_id"],
+        },
+    },
+    {
+        "name": "get_fx_quote",
+        "description": "Gets a live FX quote between two currencies (USDC, USDT, ARGt, COLt, BRAt, MEXt, etc.). Use before any swap to show the user the rate.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "from_currency": {"type": "string", "description": "Source currency (e.g. USDC, ARGt, COLt)"},
+                "to_currency": {"type": "string", "description": "Target currency"},
+                "amount": {"type": "number", "description": "Amount to convert"},
+            },
+            "required": ["from_currency", "to_currency", "amount"],
+        },
+    },
+    {
+        "name": "swap_currency",
+        "description": "Converts one currency to another via Belo FX (e.g. USDC → COLt for local expenses). Always get a quote first. Requires approval if above threshold.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "from_account": {"type": "string", "description": "Source account ID"},
+                "from_currency": {"type": "string", "description": "Currency to sell (e.g. USDC)"},
+                "to_currency": {"type": "string", "description": "Currency to buy (e.g. COLt, ARGt)"},
+                "amount": {"type": "number", "description": "Amount of from_currency to convert"},
+            },
+            "required": ["from_account", "from_currency", "to_currency", "amount"],
         },
     },
     {
@@ -84,6 +111,17 @@ class AgentTools:
 
     def _tool_get_transactions(self, account_id: str, limit: int = 10) -> list:
         return self._belo.get_transactions(account_id, limit)
+
+    def _tool_get_fx_quote(self, from_currency: str, to_currency: str, amount: float) -> dict:
+        return self._belo.get_fx_quote(from_currency, to_currency, amount)
+
+    def _tool_swap_currency(self, from_account: str, from_currency: str, to_currency: str, amount: float) -> dict:
+        amt = Decimal(str(amount))
+        decision = self._rules.evaluate_transfer(amt, f"Swap {from_currency} → {to_currency}")
+        if decision.decision == Decision.NEEDS_APPROVAL:
+            self._pending_approval = {"type": "swap", "from_account": from_account, "from_currency": from_currency, "to_currency": to_currency, "amount": amount}
+            return {"status": "pending_approval", "reason": decision.reason, "action_required": "Call request_human_approval before proceeding."}
+        return self._belo.swap(from_account, from_currency, to_currency, amount)
 
     def _tool_receive_income(self, amount: float, source: str) -> dict:
         total = Decimal(str(amount))
