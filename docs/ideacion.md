@@ -121,5 +121,6 @@ Registrar el resultado en la tabla de abajo con fecha y responsable.
 | Freelancer: split de ingresos + suscripciones + aprobación | _pendiente_ | _pendiente_ | _pendiente_ | |
 | UC-01 · Anticipos y legalización de gastos | _pendiente_ | _pendiente_ | _pendiente_ | |
 | UC-02 · Agente tesorero para Agent Farms | _pendiente_ | _pendiente_ | _pendiente_ | |
+| UC-01b · Anticipos con liquidación (reformulación de UC-01) | G1–G5 Sí · V3 por confirmar | 3.8 (preliminar, un solo evaluador) | Por confirmar | 2026-11-28 |
 
 > Las tres ideas existentes ([pitch.md](pitch.md), [use-cases.md](use-cases.md)) están listadas sin puntaje: el puntaje debe asignarlo el equipo, no un solo evaluador.
