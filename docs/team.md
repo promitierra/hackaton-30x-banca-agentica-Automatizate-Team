@@ -8,7 +8,7 @@
 |--------|-----|-----------|---------|--------------|
 | Abdiel Jahziel Muñoz García | UI/UX & Frontend | Virtual | ⏳ pendiente | UI/UX, HTML/JS, IA aplicada, Godot, Blender |
 | Abdil Jacob Hernandez García | Product / Marketing | Presencial | ⏳ pendiente | Product design, Marketing, UI/UX |
-| Gandhi Olavi Rojas | Arquitecto de sistemas | Presencial | ⏳ pendiente | Arquitectura tecnológica, AI, sistemas autónomos |
+| Gandhi Olavi Rojas | Arquitecto de sistemas | Virtual | ✅ `golavi5` | Arquitectura tecnológica, AI, sistemas autónomos |
 | Juan Guillermo Ferrer Gasca | Frontend | Virtual | ⏳ pendiente | Frontend, creatividad |
 | Luis Fernando Moreno Montoya | Versátil / Tech Lead | Virtual | ✅ `mmlufer` | PMO, Agentes IA, automatización, Microsoft 365, GIS |
 
