@@ -6,6 +6,7 @@ import json
 from decimal import Decimal
 
 from src.belo.mock import MockBeloClient
+from src.core import TransactionManager, TxState, get_cache, make_idempotency_key
 from src.rules.engine import Decision, RuleEngine
 
 TOOL_DEFINITIONS = [
@@ -94,11 +95,16 @@ TOOL_DEFINITIONS = [
 ]
 
 
+USER_ID = "demo-user"
+
+
 class AgentTools:
     def __init__(self, belo: MockBeloClient, rules: RuleEngine) -> None:
         self._belo = belo
         self._rules = rules
         self._pending_approval: dict | None = None
+        self._tx_manager = TransactionManager()
+        self._idempotency_cache = get_cache()
 
     def execute(self, tool_name: str, tool_input: dict) -> str:
         handler = getattr(self, f"_tool_{tool_name}", None)
@@ -127,18 +133,44 @@ class AgentTools:
         total = Decimal(str(amount))
         splits = self._rules.compute_income_split(total)
         results = []
-        for split in splits:
-            result = self._belo.transfer("operating", split["account"], split["amount"], f"Income split from {source}")
-            # Actually receive in operating first, then split
-            results.append({
-                "account": split["account"],
-                "label": split["label"],
-                "amount": str(split["amount"]),
-                "percentage": split["percentage"],
-                "status": "completed",
-            })
-        # Simulate receiving money into operating first
+
+        def _run_split(split: dict):
+            def _fn(tx):
+                self._belo.transfer(
+                    "operating", split["account"], split["amount"],
+                    f"Income split from {source}"
+                )
+            return _fn
+
         self._belo.receive_income("operating", total, "USDC", source)
+
+        steps = [
+            {
+                "operation_type": f"income_split_{split['account']}",
+                "amount": float(split["amount"]),
+                "currency": "USDC",
+                "idempotency_key": make_idempotency_key(
+                    USER_ID, f"income_split_{split['account']}", float(split["amount"]), "USDC"
+                ),
+                "fn": _run_split(split),
+            }
+            for split in splits
+        ]
+
+        try:
+            txs = self._tx_manager.execute_atomic(steps)
+            for split, tx in zip(splits, txs):
+                results.append({
+                    "account": split["account"],
+                    "label": split["label"],
+                    "amount": str(split["amount"]),
+                    "percentage": split["percentage"],
+                    "status": tx.state,
+                    "tx_id": tx.tx_id,
+                })
+        except Exception as exc:
+            return {"error": str(exc), "status": "rolled_back"}
+
         return {
             "total_received": str(total),
             "source": source,
@@ -156,7 +188,23 @@ class AgentTools:
                 "reason": decision.reason,
                 "action_required": "Call request_human_approval before proceeding.",
             }
-        return self._belo.pay_external(from_account, merchant, amt, "USDC")
+
+        ikey = make_idempotency_key(USER_ID, "pay_merchant", amount, "USDC")
+        cached = self._idempotency_cache.get(ikey)
+        if cached:
+            return {"status": "duplicate", "tx_id": cached.tx_id, "note": "Duplicate request — returning cached result."}
+
+        tx = self._tx_manager.create("pay_merchant", amount, "USDC", ikey)
+        try:
+            self._tx_manager.transition(tx.tx_id, TxState.PENDING)
+            result = self._belo.pay_external(from_account, merchant, amt, "USDC")
+            self._tx_manager.transition(tx.tx_id, TxState.CONFIRMED)
+            self._idempotency_cache.set(ikey, tx)
+            result["tx_id"] = tx.tx_id
+            return result
+        except Exception as exc:
+            self._tx_manager.rollback(tx.tx_id, reason=str(exc))
+            return {"error": str(exc), "status": "rolled_back", "tx_id": tx.tx_id}
 
     def _tool_request_human_approval(self, operation_summary: str, amount: float, reason: str) -> dict:
         # In a real implementation this would send a push notification / WhatsApp message.
@@ -176,8 +224,19 @@ class AgentTools:
         self._pending_approval = None
         if not approved:
             return {"status": "rejected", "message": "Operation cancelled by user."}
-        result = self._belo.pay_external(
-            op["from_account"], op["merchant"], Decimal(str(op["amount"])), "USDC"
-        )
-        result["status"] = "approved_and_executed"
-        return result
+
+        ikey = make_idempotency_key(USER_ID, "pay_merchant_approved", op["amount"], "USDC")
+        tx = self._tx_manager.create("pay_merchant_approved", op["amount"], "USDC", ikey)
+        try:
+            self._tx_manager.transition(tx.tx_id, TxState.PENDING)
+            result = self._belo.pay_external(
+                op["from_account"], op["merchant"], Decimal(str(op["amount"])), "USDC"
+            )
+            self._tx_manager.transition(tx.tx_id, TxState.CONFIRMED)
+            self._idempotency_cache.set(ikey, tx)
+            result["status"] = "approved_and_executed"
+            result["tx_id"] = tx.tx_id
+            return result
+        except Exception as exc:
+            self._tx_manager.rollback(tx.tx_id, reason=str(exc))
+            return {"error": str(exc), "status": "rolled_back", "tx_id": tx.tx_id}
