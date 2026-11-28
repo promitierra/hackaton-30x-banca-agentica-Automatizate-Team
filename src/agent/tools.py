@@ -225,6 +225,12 @@ class AgentTools:
         if not approved:
             return {"status": "rejected", "message": "Operation cancelled by user."}
 
+        if op.get("type") == "swap":
+            result = self._belo.swap(op["from_account"], op["from_currency"], op["to_currency"], op["amount"])
+            if "error" not in result:
+                result["status"] = "approved_and_executed"
+            return result
+
         ikey = make_idempotency_key(USER_ID, "pay_merchant_approved", op["amount"], "USDC")
         tx = self._tx_manager.create("pay_merchant_approved", op["amount"], "USDC", ikey)
         try:
