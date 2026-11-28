@@ -171,7 +171,7 @@ function renderDetail(){
   <section><h2>Paso 4 · Prueba de demo (2 min)</h2><p class="hint">Ejecuta el guion en vivo, sin pasos manuales ocultos.</p>
     <ol class="script">${SCRIPT.map(s=>`<li>${s}</li>`).join('')}</ol>
     <div style="margin-top:10px">${seg('demo',i.demo||'',[['pass','Pasa'],['fail','Falla','n'],['','Sin probar']])}</div></section>
-  <div class="foot"><button class="btn" data-act="copy">Copiar resumen (Markdown)</button><button class="btn ghost" data-act="reset">Restaurar ejemplos</button><span class="toast" id="toast" role="status"></span></div>`;
+  <div class="foot"><button class="btn" data-act="copy">Copiar resumen (Markdown)</button><button class="btn ghost" data-act="copyd">Copiar detalle</button><button class="btn ghost" data-act="reset">Restaurar ejemplos</button><span class="toast" id="toast" role="status"></span></div>`;
 }
 const renderAll=()=>{renderList();renderDetail()};
 
@@ -186,13 +186,26 @@ document.addEventListener('click',ev=>{
   else if(a==='del'&&i){if(b.dataset.sure){st.ideas=st.ideas.filter(x=>x!==i);st.sel=st.ideas[0]?.id}else{b.dataset.sure=1;b.textContent='Confirmar eliminación';return}}
   else if(a==='reset'){if(b.dataset.sure){st={ideas:seed(),sel:'a'}}else{b.dataset.sure=1;b.textContent='Confirmar: se pierden los cambios';return}}
   else if(a==='copy'){copy();return}
+  else if(a==='copyd'){copyDetail();return}
   save();renderAll();
 });
 function copy(){
   const rows=st.ideas.map(i=>{const e=evaluate(i);return `| ${i.name} | ${G.map(x=>i.g[x[0]]==='yes'?'Sí':i.g[x[0]]==='no'?'No':'?').join(' ')} | ${V.map(x=>i.v[x[0]]==='yes'?'Sí':i.v[x[0]]==='no'?'No':'?').join(' ')} | ${e.total==null?'–':e.total.toFixed(1)} | ${e.label} |`});
   const md='| Idea | Gates G1–G5 | Gates V1–V4 | Puntaje | Decisión |\n|---|---|---|---|---|\n'+rows.join('\n');
+  clip(md);
+}
+function clip(text){
   const t=$('#toast'),ok=()=>{t.textContent='Copiado'},fail=()=>{t.textContent='No se pudo copiar'};
-  try{navigator.clipboard.writeText(md).then(ok,fail)}catch(e){fail()}
+  try{navigator.clipboard.writeText(text).then(ok,fail)}catch(e){fail()}
+}
+function copyDetail(){
+  const yn=x=>x==='yes'?'Sí':x==='no'?'No':'?', dm={pass:'Pasa',fail:'Falla'};
+  const md='Datos de entrada para evaluar (sin decisión):\n\n'+st.ideas.map(i=>[
+    '### '+i.name,'Una línea: '+(i.line||'(sin descripción)'),
+    'Gates: '+G.map(x=>x[0]+' '+yn(i.g[x[0]])).join(', ')+' | '+V.map(x=>x[0]+' '+yn(i.v[x[0]])).join(', '),
+    'Criterios (1-5): '+C.map(c=>c.n+' '+(i.s[c.k]||'?')+' ('+c.w+' %)').join(', '),
+    'Demo (paso 4): '+(dm[i.demo]||'Sin probar')].join('\n')).join('\n\n');
+  clip(md);
 }
 document.addEventListener('input',ev=>{const i=cur();if(!i)return;
   if(ev.target.id==='nm'){i.name=ev.target.value;save();renderList()}
