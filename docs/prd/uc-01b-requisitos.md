@@ -1,6 +1,6 @@
 # UC-01b · Anticipos con liquidación — Requisitos
 
-**Status**: DRAFT — 2026-11-28. Derivado de [la evaluación](../../reports/uc-01b-evaluacion-2026-11-28.md) y de [`use-cases.md`](../use-cases.md) (UC-01b). Sin código ni revisión del equipo. Las decisiones abiertas están en §7.
+**Status**: DRAFT — 2026-11-28. Derivado de [la evaluación](../../reports/uc-01b-evaluacion-2026-11-28.md) y de [`use-cases.md`](../use-cases.md) (UC-01b). Sin código ni revisión del equipo. Decisiones en §7; solo D-02 sigue abierta.
 **Siguiente documento:** [`uc-01b-especificaciones.md`](../specs/uc-01b-especificaciones.md).
 
 ## 1. Objetivo y alcance
@@ -70,16 +70,16 @@ Prioridad: **M** = necesario para la demo, **S** = deseable.
 - Para pruebas reales, cada integrante abre su cuenta de Belo y ejerce un rol (vendedor, usuario o conductor); la cuenta conectada al MCP actúa como cuenta de empresa y necesita saldo en COLt. Hoy solo dos integrantes tienen belotag.
 - Las cuentas de vault son solo lectura: no hay ahorro real vía MCP.
 
-## 7. Decisiones abiertas (bloquean la especificación final)
+## 7. Decisiones
 
-| # | Decisión | Propuesta (a confirmar por el equipo) |
-|---|---|---|
-| D-01 | Tolerancia de exceso | 5 % del anticipo |
-| D-02 | Topes por categoría (hospedaje, transporte, alimentación) | Definir valores en COP en YAML |
-| D-03 | Saldo pendiente cuando la compensación supera la comisión | Registrar y no cobrar (ya en `use-cases.md`, por confirmar) |
-| D-04 | Aprobación: ¿propia del agente, nativa de belo, o ambas? | Propia en la demo con mock; nativa si se usa Belo real |
-| D-05 | ¿El envío del anticipo y el giro final usan belotag en vivo o se quedan en mock? | Ambos modos con la misma interfaz (ver especificaciones §4b): mock por defecto, belotag real con cuentas de integrantes que ejercen los roles de prueba |
-| D-06 | ¿Se mergea el PR #8 (idempotencia) o se rehace sobre el modelo de §4? | Rehacer con claves de negocio; el PR #8 no cubre el estado del anticipo |
+| # | Decisión | Estado | Resolución |
+|---|---|---|---|
+| D-01 | Tolerancia de exceso | **Decidida** 2026-11-28 | 5 % del anticipo |
+| D-02 | Topes por categoría (hospedaje, transporte, alimentación) | **Abierta** | Faltan los valores en COP; en la spec hay marcadores de posición |
+| D-03 | Saldo pendiente cuando la compensación supera la comisión | **Decidida** 2026-11-28 | Registrar sin cobrar |
+| D-04 | Aprobación del giro | **Decidida** 2026-11-28 | Propia (`request_human_approval`) con mock; nativa de belo con Belo real, sin duplicar |
+| D-05 | Envío del anticipo y giro final: mock o belotag | **Decidida** 2026-11-28 | Ambos modos con la misma interfaz (ver especificaciones §4b) |
+| D-06 | PR #8 de idempotencia | **Decidida** 2026-11-28 | Rehacer con claves de negocio en `src/advances`; no se modifica `src/core`. El PR #8 queda sin mergear a la espera de decidir si se cierra |
 
 ## 8. Trazabilidad con la evaluación
 

@@ -1,6 +1,6 @@
 # UC-01b · Anticipos con liquidación — Especificaciones
 
-**Status**: DRAFT — 2026-11-28. Sin código ni revisión del equipo. Implementa los requisitos de [`uc-01b-requisitos.md`](../prd/uc-01b-requisitos.md) (incluye RF-02b/02c: enviar el anticipo abre el caso); las decisiones D-01 a D-06 de ese archivo siguen abiertas y aquí figuran como valores propuestos marcados **(propuesto)**.
+**Status**: DRAFT — 2026-11-28. Sin código ni revisión del equipo. Implementa los requisitos de [`uc-01b-requisitos.md`](../prd/uc-01b-requisitos.md) (incluye RF-02b/02c: enviar el anticipo abre el caso); D-01, D-03, D-04, D-05 y D-06 están decididas; solo D-02 (topes por categoría) sigue abierta. Lo que aún está **(propuesto)** no está confirmado.
 
 Orden de lectura: esquemas → configuración → cálculo → estado e idempotencia → tools → aprobación → pruebas → tareas.
 
@@ -67,7 +67,7 @@ Sección nueva en `config/rules.example.yaml` (y en `rules.yaml`). Nada de esto 
 
 ```yaml
 anticipos:
-  tolerancia_pct: 5               # (propuesto) D-01
+  tolerancia_pct: 5               # D-01 decidida
   cuenta_empresa: "local"         # cuenta de origen del anticipo (mock); en real, la cuenta conectada al MCP
   autorizados:                    # RF-02
     - person_id: "p-001"
@@ -78,7 +78,7 @@ anticipos:
       anticipo_cop: 1000000
       comision_pct: 10
       base_minima_cop: 100000
-  topes_categoria_cop:            # D-02, valores a definir por el equipo
+  topes_categoria_cop:            # D-02 ABIERTA: valores de ejemplo, el equipo debe confirmarlos
     hospedaje: 600000
     transporte: 300000
     alimentacion: 200000
@@ -122,7 +122,7 @@ Reglas:
 - Liquidar un anticipo `LIQUIDADO` o inexistente → error, aunque la clave sea nueva.
 - Las claves no incluyen tiempo; viven mientras viva el proceso.
 
-No se modifica `src/core/idempotency.py` (su clave por minuto sirve para el flujo freelancer). Las tools de anticipo usan su propio almacén de claves de negocio; el giro sí pasa por `TransactionManager` para conservar estado y rollback. **(propuesto, D-06)**
+No se modifica `src/core/idempotency.py` (su clave por minuto sirve para el flujo freelancer). Las tools de anticipo usan su propio almacén de claves de negocio; el giro sí pasa por `TransactionManager` para conservar estado y rollback. **(decidido, D-06)**
 
 ## 4b. Cuentas de origen y destino
 
@@ -168,7 +168,7 @@ Se reutiliza `request_human_approval` / `confirm_pending_approval` de `AgentTool
 3. Aprobado → ejecuta el giro, `LIQUIDADO`, registra aprobador y momento. Rechazado → sigue `EMITIDO`, sin movimiento.
 4. El umbral de aprobación para esta función es `tolerancia_pct` y la presencia de no deducibles, no `approval_threshold_usd` (RNF-08). El resto de las tools conserva el umbral en USD.
 
-Con Belo real, el `confirm_transfer` genera además una aprobación nativa en la app de belo; qué aprobación manda es D-04. En la demo con mock no existe.
+Con Belo real manda la aprobación nativa de belo (el dueño de la cuenta de origen aprueba en la app) y no se pide una segunda (D-04). En la demo con mock se usa el flujo propio de arriba.
 
 ## 7. Vectores de prueba (contrato de `settle`)
 
@@ -209,9 +209,9 @@ En `tests/test_advances.py`, además de los de `tests/test_smoke.py`:
 | T-04 | Tools `girar_anticipo`, `registrar_gastos`, `liquidar_anticipo`, `listar_pendientes` | T-02, T-03 | §8.1b, §8.5 |
 | T-05 | Aprobación para liquidaciones | T-04 | §8.4 |
 | T-06 | Escenario en `src/demo/cli.py` y resumen generado por código (RF-09) | T-04, T-05 | §9 |
-| T-07 | Decidir D-01 a D-06 | — | bloquea T-01 (valores) y T-05 |
+| T-07 | Cerrar D-02 (topes por categoría) | — | bloquea los valores de T-01 |
 
-T-02 y T-03 son independientes y se pueden repartir. T-07 es de producto y debe cerrarse antes de congelar el código.
+T-02 y T-03 son independientes y se pueden repartir. T-07 es de producto: sin los topes, T-01 usa los valores de ejemplo.
 
 ## 11. Fuera de la especificación
 
