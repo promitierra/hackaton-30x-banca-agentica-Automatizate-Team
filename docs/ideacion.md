@@ -2,6 +2,8 @@
 
 Embudo para evaluar ideas contra el reto ([reto.md](reto.md)). Cada paso es una compuerta: si la idea no pasa, se descarta o se ajusta antes de seguir. Una idea que pasa los 5 pasos es candidata a demo.
 
+**Versión interactiva:** abrir [`embudo-de-ideas.html`](embudo-de-ideas.html) en el navegador; calcula el puntaje ponderado y la decisión. Los cambios se guardan solo en ese navegador; usar «Copiar resumen» para pasar resultados al registro de abajo.
+
 **Regla de tiempo:** máximo 10 min por idea en los pasos 1 a 3; el paso 4 se hace en equipo.
 
 ---
