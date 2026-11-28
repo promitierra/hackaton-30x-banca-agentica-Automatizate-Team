@@ -1,0 +1,51 @@
+# Control de versiones y worktrees
+.git/
+.github/
+.worktrees/
+
+# Secretos y configuración local sensible
+.env
+.env.*
+!.env.example
+config/rules.yaml
+
+# Entornos virtuales y cachés Python / herramientas
+.venv/
+venv/
+env/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Documentación, reportes y archivos de agentes
+docs/
+reports/
+odd/
+.agents/
+.atl/
+.engram/
+.claude/
+.codex/
+.cursor/
+.gemini/
+AGENTS.md
+CLAUDE.md
+README.md
+CHANGELOG.md
+CONTRIBUTING.md
+ROADMAP.md
+
+# Artefactos locales y archivos de contenedor
+.DS_Store
+docker-compose*.yml
+.dockerignore
+src/Dockerfile
