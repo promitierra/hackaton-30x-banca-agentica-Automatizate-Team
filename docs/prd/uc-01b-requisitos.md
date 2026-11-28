@@ -1,6 +1,6 @@
 # UC-01b · Anticipos con liquidación — Requisitos
 
-**Status**: DRAFT — 2026-11-28. Derivado de [la evaluación](../../reports/uc-01b-evaluacion-2026-11-28.md) y de [`use-cases.md`](../use-cases.md) (UC-01b). Sin código ni revisión del equipo. Decisiones en §7; solo D-02 sigue abierta.
+**Status**: DRAFT — 2026-11-28. Derivado de [la evaluación](../../reports/uc-01b-evaluacion-2026-11-28.md) y de [`use-cases.md`](../use-cases.md) (UC-01b). Sin código ni revisión del equipo. Decisiones D-01 a D-06 cerradas en §7.
 **Siguiente documento:** [`uc-01b-especificaciones.md`](../specs/uc-01b-especificaciones.md).
 
 ## 1. Objetivo y alcance
@@ -75,11 +75,11 @@ Prioridad: **M** = necesario para la demo, **S** = deseable.
 | # | Decisión | Estado | Resolución |
 |---|---|---|---|
 | D-01 | Tolerancia de exceso | **Decidida** 2026-11-28 | 5 % del anticipo |
-| D-02 | Topes por categoría (hospedaje, transporte, alimentación) | **Abierta** | Faltan los valores en COP; en la spec hay marcadores de posición |
+| D-02 | Topes por categoría (hospedaje, transporte, alimentación) | **Decidida** 2026-11-28 | Valores de ejemplo de la spec (600.000 / 300.000 / 200.000 COP), definidos en `config/rules.yaml` y actualizables después sin tocar código |
 | D-03 | Saldo pendiente cuando la compensación supera la comisión | **Decidida** 2026-11-28 | Registrar sin cobrar |
 | D-04 | Aprobación del giro | **Decidida** 2026-11-28 | Propia (`request_human_approval`) con mock; nativa de belo con Belo real, sin duplicar |
 | D-05 | Envío del anticipo y giro final: mock o belotag | **Decidida** 2026-11-28 | Ambos modos con la misma interfaz (ver especificaciones §4b) |
-| D-06 | PR #8 de idempotencia | **Decidida** 2026-11-28 | Rehacer con claves de negocio en `src/advances`; no se modifica `src/core`. El PR #8 queda sin mergear a la espera de decidir si se cierra |
+| D-06 | PR #8 de idempotencia | **Decidida** 2026-11-28 | Rehacer con claves de negocio en `src/advances`; no se modifica `src/core`. PR #8 cerrado sin mergear el 2026-11-28 |
 
 ## 8. Trazabilidad con la evaluación
 
@@ -88,6 +88,6 @@ Prioridad: **M** = necesario para la demo, **S** = deseable.
 | Idempotencia | RF-02c, RF-10, RNF-02, RNF-03 |
 | Alcance de la demo (envío del anticipo) | RF-02, RF-02b, RF-11 |
 | Umbrales en USD | RNF-08 |
-| Reglas por definir | D-01, D-02, D-03 |
+| Reglas por definir | D-01, D-02, D-03 (cerradas) |
 | «Deducible» | RF-04, RN-03 |
 | Resumen no garantizado | RF-09 |

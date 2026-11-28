@@ -1,6 +1,6 @@
 # UC-01b · Anticipos con liquidación — Especificaciones
 
-**Status**: DRAFT — 2026-11-28. Sin código ni revisión del equipo. Implementa los requisitos de [`uc-01b-requisitos.md`](../prd/uc-01b-requisitos.md) (incluye RF-02b/02c: enviar el anticipo abre el caso); D-01, D-03, D-04, D-05 y D-06 están decididas; solo D-02 (topes por categoría) sigue abierta. Lo que aún está **(propuesto)** no está confirmado.
+**Status**: DRAFT — 2026-11-28. Sin código ni revisión del equipo. Implementa los requisitos de [`uc-01b-requisitos.md`](../prd/uc-01b-requisitos.md) (incluye RF-02b/02c: enviar el anticipo abre el caso); D-01 a D-06 están decididas.
 
 Orden de lectura: esquemas → configuración → cálculo → estado e idempotencia → tools → aprobación → pruebas → tareas.
 
@@ -78,7 +78,7 @@ anticipos:
       anticipo_cop: 1000000
       comision_pct: 10
       base_minima_cop: 100000
-  topes_categoria_cop:            # D-02 ABIERTA: valores de ejemplo, el equipo debe confirmarlos
+  topes_categoria_cop:            # D-02: valores de ejemplo confirmados; se cambian solo aquí, sin tocar código
     hospedaje: 600000
     transporte: 300000
     alimentacion: 200000
@@ -100,7 +100,7 @@ giro_final       = max(0, neto)
 pending_balance  = max(0, −neto)       # RF-08, solo se registra
 ```
 
-- Redondeo: `ROUND_HALF_UP` al entero (COLt tiene 0 decimales). **(propuesto)**
+- Redondeo: `ROUND_HALF_UP` al entero (COLt tiene 0 decimales). Confirmado el 2026-11-28.
 - Clasificación (`classify`): no deducible si la categoría no está en `Category`, si `receipt_id` es `None`, si `amount_cop ≤ 0` o si la suma deducible de su categoría supera el tope; el motivo queda en `reason`. Con tope excedido, el exceso del gasto que cruza el tope se trata como no deducible (el resto cuenta).
 - Aprobación: `needs_approval = True` si `saldo > 0` y `saldo / anticipo × 100 > tolerancia_pct`, o si hay algún no deducible. Cada causa se agrega a `approval_reasons`.
 - Verificar los 3 casos de §7 sobre esta función; son el contrato.
@@ -209,9 +209,8 @@ En `tests/test_advances.py`, además de los de `tests/test_smoke.py`:
 | T-04 | Tools `girar_anticipo`, `registrar_gastos`, `liquidar_anticipo`, `listar_pendientes` | T-02, T-03 | §8.1b, §8.5 |
 | T-05 | Aprobación para liquidaciones | T-04 | §8.4 |
 | T-06 | Escenario en `src/demo/cli.py` y resumen generado por código (RF-09) | T-04, T-05 | §9 |
-| T-07 | Cerrar D-02 (topes por categoría) | — | bloquea los valores de T-01 |
 
-T-02 y T-03 son independientes y se pueden repartir. T-07 es de producto: sin los topes, T-01 usa los valores de ejemplo.
+T-02 y T-03 son independientes y se pueden repartir. Las decisiones D-01 a D-06 están cerradas; no hay tareas de producto pendientes.
 
 ## 11. Fuera de la especificación
 
