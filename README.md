@@ -114,10 +114,40 @@ python -m src.demo.cli
 | **Implementation viability (20%)** | Belo already has the products (accounts, yields, stablecoins); this is a thin agent layer on top |
 | **Presentation (10%)** | Demo video + this README + pitch deck |
 
-## Team
+## Team — Automatizate
 
-Built by **Automatizate-Team** during Hackathon 30X × Makers (November 2026).
+| Nombre | Rol | Belotag |
+|--------|-----|---------|
+| Abdiel Jahziel Muñoz García | UI/UX & Frontend | ⏳ |
+| Abdil Jacob Hernandez García | Product / Marketing | ⏳ |
+| Gandhi Olavi Rojas | Arquitecto de sistemas | ⏳ |
+| Juan Guillermo Ferrer Gasca | Frontend | ⏳ |
+| Luis Fernando Moreno Montoya | Tech Lead / Agentes IA | ✅ `mmlufer` |
+
+> Integrantes con ⏳: registrar belotag en HackRadar para activar acceso al MCP de Belo.
+
+## How to contribute (by role)
+
+**Tech Lead (Luis) — agente IA**
+```bash
+# Run the agent demo
+python -m src.demo.cli
+```
+
+**Arquitecto (Gandhi) — definir casos de uso**
+- Ver `docs/pitch.md` para el problema y la solución
+- Proponer nuevos escenarios de demo en `config/rules.example.yaml`
+
+**Frontend (Abdiel + Juan Guillermo) — interfaz visual**
+- La lógica del agente está en `src/agent/`
+- El mock de Belo en `src/belo/mock.py` expone los datos para conectar una UI
+- Próximo paso: web UI con FastAPI + React o un prototipo Figma para el pitch
+
+**Producto / Marketing (Abdil) — pitch**
+- Ver `docs/pitch.md` — estructura base del pitch
+- Ver `docs/team.md` — composición del equipo
+- Próximo paso: pitch deck visual para el Demo Day (Nov 30)
 
 ---
 
-*Built with Belo MCP + Claude · Hackathon 30X × Makers · Nov 27–29, 2026*
+*Built with Belo MCP + Claude + Twin Stablecoins · Hackathon 30X × Makers · Nov 27–29, 2026*
