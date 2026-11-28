@@ -2,8 +2,8 @@
 # Only these GitHub users can approve pull requests.
 # Update with the GitHub usernames of each team member.
 
-* @mmlufer                 # Fernando Moreno
-* @golavi5                 # Gandhi Olavis
-* @Juan-Guillermo-Ferrer1  # Juan Guillermo Ferrer
-* @jipimuga-arch           # Abdiel Jahziel Muñoz García
-* @northerjacobs           # Abdil Jacob Hernandez García — Product / Marketing
+# Una sola línea: GitHub solo aplica la última regla que coincide con un patrón,
+# así que todos los owners deben ir juntos para ser solicitados como reviewers.
+# mmlufer (Fernando Moreno), golavi5 (Gandhi Olavis), Juan-Guillermo-Ferrer1 (Juan Guillermo Ferrer),
+# jipimuga-arch (Abdiel Jahziel Muñoz García), northerjacobs (Abdil Jacob Hernandez García)
+* @mmlufer @golavi5 @Juan-Guillermo-Ferrer1 @jipimuga-arch @northerjacobs
