@@ -1,0 +1,48 @@
+# AutoPilot Financiero — User Rules
+# Copy to config/rules.yaml and adjust to your needs.
+
+agent:
+  name: "My AutoPilot"
+  currency: "USDC"          # Base currency for calculations
+  language: "es"            # Language for summaries: es | en
+
+# Approval threshold: operations above this amount require explicit user approval
+approval_threshold_usd: 100
+
+# Income allocation rules (percentages must sum to 100)
+allocation:
+  - account: "operating"
+    label: "Operating account"
+    percentage: 50
+  - account: "savings"
+    label: "Savings (yield)"
+    percentage: 30
+    earn_yield: true          # Put this in Belo's yield account
+  - account: "taxes"
+    label: "Tax reserve"
+    percentage: 20
+
+# Subscriptions the agent can pay automatically (no approval needed)
+auto_pay:
+  - merchant: "Figma"
+    max_amount_usd: 60
+    frequency: monthly
+  - merchant: "GitHub"
+    max_amount_usd: 15
+    frequency: monthly
+  - merchant: "1Password"
+    max_amount_usd: 5
+    frequency: monthly
+
+# Monthly spending budget per category
+budgets:
+  software: 200
+  services: 150
+  other: 100
+
+# Notifications
+notify:
+  on_income: true
+  on_auto_payment: true
+  on_approval_request: true
+  on_weekly_summary: true
