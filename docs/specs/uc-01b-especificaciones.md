@@ -1,6 +1,6 @@
 # UC-01b · Anticipos con liquidación — Especificaciones
 
-**Status**: DRAFT — 2026-11-28. Sin código ni revisión del equipo. Implementa los requisitos de [`uc-01b-requisitos.md`] (incluye RF-02b/02c: enviar el anticipo abre el caso)(uc-01b-requisitos.md); las decisiones D-01 a D-06 de ese archivo siguen abiertas y aquí figuran como valores propuestos marcados **(propuesto)**.
+**Status**: DRAFT — 2026-11-28. Sin código ni revisión del equipo. Implementa los requisitos de [`uc-01b-requisitos.md`](../prd/uc-01b-requisitos.md) (incluye RF-02b/02c: enviar el anticipo abre el caso); las decisiones D-01 a D-06 de ese archivo siguen abiertas y aquí figuran como valores propuestos marcados **(propuesto)**.
 
 Orden de lectura: esquemas → configuración → cálculo → estado e idempotencia → tools → aprobación → pruebas → tareas.
 

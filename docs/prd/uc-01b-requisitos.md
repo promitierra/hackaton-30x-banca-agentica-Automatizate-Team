@@ -1,7 +1,7 @@
 # UC-01b · Anticipos con liquidación — Requisitos
 
-**Status**: DRAFT — 2026-11-28. Derivado de [la evaluación](../reports/uc-01b-evaluacion-2026-11-28.md) y de [`use-cases.md`](use-cases.md) (UC-01b). Sin código ni revisión del equipo. Las decisiones abiertas están en §6.
-**Siguiente documento:** [`uc-01b-especificaciones.md`](uc-01b-especificaciones.md).
+**Status**: DRAFT — 2026-11-28. Derivado de [la evaluación](../../reports/uc-01b-evaluacion-2026-11-28.md) y de [`use-cases.md`](../use-cases.md) (UC-01b). Sin código ni revisión del equipo. Las decisiones abiertas están en §7.
+**Siguiente documento:** [`uc-01b-especificaciones.md`](../specs/uc-01b-especificaciones.md).
 
 ## 1. Objetivo y alcance
 
@@ -31,7 +31,7 @@ Prioridad: **M** = necesario para la demo, **S** = deseable.
 | RF-02c | Un viaje tiene como máximo un caso abierto; no se puede enviar un segundo anticipo para el mismo viaje | M | Segundo envío con el mismo `trip_id` devuelve el caso original, sin nuevo movimiento |
 | RF-03 | Registrar los gastos de un caso abierto como datos estructurados (categoría, monto, comercio, soporte) | M | Gasto con categoría inválida, monto ≤ 0 o sin soporte se registra como **no deducible** con el motivo |
 | RF-04 | Clasificar cada gasto en deducible o no deducible con motivo explícito | M | Deducible = categoría aprobada + soporte válido + dentro del tope de categoría |
-| RF-05 | Calcular la liquidación con `Decimal` según la fórmula de [`use-cases.md`](use-cases.md) | M | Los 3 escenarios de la evaluación (§5) dan 380.000 / 210.000 / 20.000 |
+| RF-05 | Calcular la liquidación con `Decimal` según la fórmula de [`use-cases.md`](../use-cases.md) | M | Los 3 escenarios de la evaluación (§5) dan 380.000 / 210.000 / 20.000 |
 | RF-06 | Pedir **una** aprobación por liquidación si el exceso supera la tolerancia o hay no deducibles | M | Escenarios 1 y 2 piden aprobación; el 3 gira sin pedirla |
 | RF-07 | Ejecutar el giro final solo tras aprobación (cuando aplique), registrar el resultado y **cerrar el caso** (`LIQUIDADO`) | M | Rechazo humano → el caso sigue pendiente por legalizar, sin movimiento de fondos |
 | RF-08 | Compensar saldo negativo contra la comisión; si la compensación la supera, giro 0 y registrar saldo pendiente sin cobrarlo | M | Caso de prueba con compensación mayor que la comisión: giro 0, `saldo_pendiente` > 0 |
