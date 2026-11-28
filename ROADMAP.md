@@ -165,21 +165,53 @@ para que el jurado pueda seguir el flujo sin leer la CLI.
 ### Requirement: Construye en Público (reto extra)
 
 **ID:** H3b
-**Cierra:** paralelo a H3 y H4 — hasta Nov 29, 2026
+**Cierra:** paralelo a H3 y H4 — hasta martes 1 de diciembre de 2026
 **Responsable:** Abdil Jacob Hernandez (`@northerjacobs`) — Product / Marketing
+**WhatsApp del reto:** https://chat.whatsapp.com/BKx7TJUDTP4COlMh6KjCax
 
-Participar en el reto extra de visibilidad: publicar el progreso en redes y enviar las
-publicaciones al grupo de WhatsApp de "Construye en Público".
+Este reto NO se elige: el proyecto compite en Banca agéntica y, además, si se publican
+avances en redes y se mandan al grupo de WhatsApp, compite aquí también. Sin formulario.
 
-#### Scenario: Primera publicación
+#### Cómo participar
 
-- **GIVEN** que el repositorio ya tiene arquitectura, casos de uso y demo funcional
-- **WHEN** Abdil publica una foto/video del equipo trabajando con contexto del reto
-- **THEN** la publicación se envía al grupo del hackathon antes del Demo Day
-- **AND** el equipo acumula puntos extra en la evaluación
+1. Unirse al grupo de WhatsApp del reto (link arriba).
+2. Publicar en **LinkedIn, X, Instagram o TikTok** (cuenta personal o del equipo).
+3. Etiquetar a **30X** y **@makers_fellowship** y usar **#Hackathon30X**.
+4. Mandar el link de cada publicación al grupo — **lo que no llegue al grupo no cuenta**.
+5. Publicar desde que arranca el hackathon hasta el martes 1 de diciembre.
+
+#### Qué publicar (en este orden)
+
+| # | Contenido | Material disponible |
+|---|---|---|
+| 1 | El problema y por qué nos importa | `docs/pitch.md` §Problema |
+| 2 | Avances del sábado: arquitectura, lo que no funcionó y cómo lo resolvimos | `docs/architecture.md` + demo CLI |
+| 3 | Lo que aprendimos con GCP / Lovable / Belo MCP | `docs/belo-api.md`, `docs/twin-stablecoins.md` |
+| 4 | Demo final o video corto del agente en acción | Grabar `python -m src.demo.cli` |
+
+#### Criterios de evaluación del reto
+
+- **Constancia** a lo largo del fin de semana (varias publicaciones, no solo una).
+- **Contenido que ayude a otros** a entender lo que se construye.
+- **Creatividad en el formato** (video, carrusel, hilo).
+- **Conversación generada** en la comunidad.
+
+#### Scenario: Publicación de arranque (hoy)
+
+- **GIVEN** que el repo ya tiene arquitectura documentada, casos de uso y demo funcional
+- **WHEN** Abdil publica una primera foto/captura con el problema y el equipo
+- **THEN** el link se envía al grupo de WhatsApp del reto hoy mismo
+- **AND** el equipo queda activo en el reto desde el primer día
+
+#### Scenario: Publicación del Demo Day
+
+- **GIVEN** que H3 (frontend) y H4 (demo completa) están listos
+- **WHEN** Abdil graba un video corto del agente procesando un ingreso y escalando aprobación
+- **THEN** lo publica en redes con #Hackathon30X y @makers_fellowship
+- **AND** lo manda al grupo antes del cierre del 1 de diciembre
 
 > Material disponible ya documentado: `docs/architecture.md`, `docs/use-cases.md`,
-> `docs/pitch.md`, demo de la CLI.
+> `docs/pitch.md`, `docs/belo-api.md`. Demo funcional: `python -m src.demo.cli`.
 
 ---
 
