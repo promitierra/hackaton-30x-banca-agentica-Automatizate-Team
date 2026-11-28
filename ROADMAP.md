@@ -224,12 +224,23 @@ avances en redes y se mandan al grupo de WhatsApp, compite aquí también. Sin f
 La demo DEBE (MUST) correr en 50 segundos sin errores, cubriendo los 4 escenarios del
 pitch, con el equipo completo en CODEOWNERS y la documentación al día.
 
+## Avisos del canal oficial
+
+> **2026-11-27 — Sandra (organización):** Belo confirmó 86 personas habilitadas en el MCP.
+> Quedan 84 sin habilitar; les enviarán un correo con instrucciones. **El plazo del reto
+> Banca agéntica se amplía** — esperan que la mayoría tenga acceso al MCP mañana (Nov 28).
+>
+> **Acción inmediata para el equipo:** los 4 integrantes sin belotag registrado
+> (Abdiel, Abdil, Gandhi, Juan) deben revisar su correo o registrar el belotag en
+> HackRadar hoy para quedar en el lote habilitado de mañana.
+
 ## Bloqueos conocidos
 
 | Bloqueo | Verificado | Acción |
 |---|---|---|
 | `.env.example` bloqueado por permisos de herramienta | 2026-11-27 | Crear manualmente: ver valores en README |
-| Belotags pendientes: Abdiel, Abdil, Gandhi, Juan | 2026-11-27 | Registrar en HackRadar para acceso al MCP real |
+| Belotags pendientes: Abdiel, Abdil, Gandhi, Juan | 2026-11-27 | ⚠️ Revisar correo de Belo o registrar belotag en HackRadar HOY |
+| Acceso MCP real pendiente para 4 integrantes | 2026-11-27 | Belo habilita mañana Nov 28 — hasta entonces usar mock |
 | Frontend H3 sin arrancar | 2026-11-27 | Abdiel + Juan Guillermo: redimir Lovable en HackRadar y arrancar |
 | Créditos GCP sin redimir | 2026-11-27 | Luis: redimir en HackRadar antes del despliegue H3 |
 | Reto "Construye en Público" sin publicar | 2026-11-27 | Abdil: primera publicación hoy con material ya disponible |
