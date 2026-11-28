@@ -68,9 +68,11 @@ Sección nueva en `config/rules.example.yaml` (y en `rules.yaml`). Nada de esto 
 ```yaml
 anticipos:
   tolerancia_pct: 5               # (propuesto) D-01
+  cuenta_empresa: "local"         # cuenta de origen del anticipo (mock); en real, la cuenta conectada al MCP
   autorizados:                    # RF-02
     - person_id: "p-001"
-      role: "vendedor"
+      role: "vendedor"            # vendedor | usuario | conductor, según lo que cada integrante interprete
+      belotag: "golavi5"          # destino del giro con Belo real
   roles:
     vendedor:
       anticipo_cop: 1000000
@@ -82,7 +84,7 @@ anticipos:
     alimentacion: 200000
 ```
 
-Validación al cargar (esquema Pydantic): `comision_pct` en 0–100, montos ≥ 0, cada rol de `autorizados` existe en `roles`. Falla al arrancar, no en la primera liquidación.
+Validación al cargar (esquema Pydantic): `comision_pct` en 0–100, montos ≥ 0, cada rol de `autorizados` existe en `roles`, cada persona tiene `belotag` y no hay belotags repetidos. Falla al arrancar, no en la primera liquidación.
 
 ## 3. Cálculo
 
@@ -121,6 +123,23 @@ Reglas:
 - Las claves no incluyen tiempo; viven mientras viva el proceso.
 
 No se modifica `src/core/idempotency.py` (su clave por minuto sirve para el flujo freelancer). Las tools de anticipo usan su propio almacén de claves de negocio; el giro sí pasa por `TransactionManager` para conservar estado y rollback. **(propuesto, D-06)**
+
+## 4b. Cuentas de origen y destino
+
+Para las pruebas, cada integrante del equipo abre su cuenta en Belo e interpreta un rol (vendedor, usuario o conductor). El giro tiene dos modos con la misma interfaz:
+
+| | Mock (demo sin credenciales) | Belo real |
+|---|---|---|
+| Origen | `cuenta_empresa` (cuenta `local`, COLt) | La cuenta conectada al MCP, con saldo en COLt |
+| Destino | Cuenta por persona creada en el mock al primer giro, con id `persona:{person_id}` | `belotag` de la persona, vía transferencia `BELOTAG` en COLt (fee 0, sin mínimo) |
+| Aprobación del giro | La del flujo propio (§6) | La del dueño de la cuenta de origen en la app de belo (`awaiting_approval`) |
+| Giro final | Mismo destino que el anticipo | Mismo belotag |
+
+- La clase de acceso a Belo (`MockBeloClient` hoy) debe exponer un único método `transfer_cop(destino, monto)` que cubra ambos modos; las tools no conocen la diferencia.
+- Con Belo real, el giro es *preview → confirm* y se muestran destino, monto, comisión y vencimiento antes de confirmar.
+- Se envían COLt, que tiene 0 decimales: el monto en COP es el monto en COLt (1:1).
+- **Por verificar:** la cuenta conectada hoy no tiene saldo. Hay que fondearla en COLt (por ejemplo con un swap desde USDT) y confirmar con `preview_swap` que el par existe; no se probó.
+- **Por resolver:** hoy solo `golavi5` y `mmlufer` tienen belotag. Los otros tres integrantes deben registrarse para participar en pruebas reales.
 
 ## 5. Tools del agente
 

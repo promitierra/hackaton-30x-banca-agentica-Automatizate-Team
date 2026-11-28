@@ -67,6 +67,7 @@ Prioridad: **M** = necesario para la demo, **S** = deseable.
 - El envío del anticipo es una operación de dinero real en producción: pasa por *preview → confirm* igual que el giro final. En la demo con mock se ejecuta directo tras validar reglas.
 - Toda operación real es *preview → confirm* y la persona la aprueba en la app de belo (`awaiting_approval`). Ese es el modelo de aprobación nativo; nuestro `request_human_approval` lo complementa, no lo reemplaza, y hay que decidir cuál es el definitivo.
 - Los montos son strings decimales; los límites vacíos llegan como `""`. Los modelos ya existen en `src/belo/models.py` (PR #9).
+- Para pruebas reales, cada integrante abre su cuenta de Belo y ejerce un rol (vendedor, usuario o conductor); la cuenta conectada al MCP actúa como cuenta de empresa y necesita saldo en COLt. Hoy solo dos integrantes tienen belotag.
 - Las cuentas de vault son solo lectura: no hay ahorro real vía MCP.
 
 ## 7. Decisiones abiertas (bloquean la especificación final)
@@ -77,7 +78,7 @@ Prioridad: **M** = necesario para la demo, **S** = deseable.
 | D-02 | Topes por categoría (hospedaje, transporte, alimentación) | Definir valores en COP en YAML |
 | D-03 | Saldo pendiente cuando la compensación supera la comisión | Registrar y no cobrar (ya en `use-cases.md`, por confirmar) |
 | D-04 | Aprobación: ¿propia del agente, nativa de belo, o ambas? | Propia en la demo con mock; nativa si se usa Belo real |
-| D-05 | ¿El envío del anticipo y el giro final usan belotag en vivo o se quedan en mock? | Mock para la demo, belotag como camino real |
+| D-05 | ¿El envío del anticipo y el giro final usan belotag en vivo o se quedan en mock? | Ambos modos con la misma interfaz (ver especificaciones §4b): mock por defecto, belotag real con cuentas de integrantes que ejercen los roles de prueba |
 | D-06 | ¿Se mergea el PR #8 (idempotencia) o se rehace sobre el modelo de §4? | Rehacer con claves de negocio; el PR #8 no cubre el estado del anticipo |
 
 ## 8. Trazabilidad con la evaluación
