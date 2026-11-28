@@ -1,0 +1,58 @@
+x-app-base: &app-base
+  build:
+    context: .
+    dockerfile: src/Dockerfile
+    target: dev
+  image: autopilot-financiero:dev
+  working_dir: /app
+  volumes:
+    # Etiqueta :z necesaria para SELinux Enforcing en Podman y compatible con Docker
+    - ./src:/app/src:z
+    - ./config:/app/config:z
+    - ./tests:/app/tests:z
+  environment:
+    - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+    - BELO_API_KEY=${BELO_API_KEY:-}
+    - PYTHONUNBUFFERED=1
+    - TERM=${TERM:-xterm-256color}
+
+services:
+  cli:
+    <<: *app-base
+    stdin_open: true
+    tty: true
+    command: ["python", "-m", "src.demo.cli"]
+
+  watch:
+    <<: *app-base
+    profiles: ["dev"]
+    command:
+      - watchfiles
+      - --target-type
+      - command
+      - pytest tests/ -v
+      - src
+      - tests
+      - config
+
+  test:
+    <<: *app-base
+    profiles: ["test"]
+    command: ["pytest", "tests/", "-v"]
+
+  lint:
+    <<: *app-base
+    profiles: ["test"]
+    command: ["ruff", "check", "src", "tests"]
+
+  # Futuro servicio API (FastAPI / H3) — habilitar cuando exista el entrypoint HTTP
+  # api:
+  #   <<: *app-base
+  #   ports:
+  #     - "8000:8000"
+  #   environment:
+  #     - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+  #     - BELO_API_KEY=${BELO_API_KEY:-}
+  #     - PYTHONUNBUFFERED=1
+  #     - PORT=8000
+  #   command: ["uvicorn", "src.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
