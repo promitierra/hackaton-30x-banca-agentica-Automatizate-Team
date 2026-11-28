@@ -11,3 +11,4 @@ config/rules.yaml
 .DS_Store
 CLAUDE.md
 .worktrees/
+.claude/
