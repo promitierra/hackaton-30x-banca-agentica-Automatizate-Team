@@ -189,7 +189,7 @@ class AgentTools:
                 "action_required": "Call request_human_approval before proceeding.",
             }
 
-        ikey = make_idempotency_key(USER_ID, "pay_merchant", amount, "USDC")
+        ikey = make_idempotency_key(USER_ID, "pay_merchant", amount, "USDC", beneficiary=merchant.strip().lower())
         cached = self._idempotency_cache.get(ikey)
         if cached:
             return {"status": "duplicate", "tx_id": cached.tx_id, "note": "Duplicate request — returning cached result."}

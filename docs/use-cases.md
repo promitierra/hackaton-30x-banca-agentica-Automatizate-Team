@@ -147,11 +147,14 @@ anticipos:
   error explícito.
 - **Estado del anticipo** (`EMITIDO` → `LIQUIDADO`) como segunda defensa: no se liquida dos veces
   aunque cambie la clave.
-- **Por qué no basta lo actual** (`src/core/idempotency.py`, `src/core/state_machine.py`):
-  1. La clave es `usuario + operación + monto + moneda` por minuto, sin beneficiario: dos giros
-     iguales a distintos empleados en el mismo minuto chocan.
-  2. Pasado el minuto la clave cambia: un reintento paga otra vez.
-  3. `execute_atomic` crea un cache nuevo en cada llamada, así que no deduplica entre llamadas.
+- **Estado de los tres problemas** (`src/core/idempotency.py`, `src/core/state_machine.py`):
+  1. ~~La clave no incluía beneficiario~~: resuelto, `beneficiary` entra en la clave de ventana de
+     un minuto (aplicado a `pay_merchant`).
+  2. Pasado el minuto la clave cambia y un reintento paga otra vez: `make_idempotency_key(...,
+     reference=...)` ya genera la clave permanente; falta que las tools de anticipo la usen.
+  3. `execute_atomic` crea un cache nuevo en cada llamada, así que no deduplica entre llamadas:
+     pendiente. Arreglarlo exige antes deduplicar `receive_income` completo, porque hoy acredita
+     el ingreso antes de los splits.
 
 ### Alcance de la demo
 

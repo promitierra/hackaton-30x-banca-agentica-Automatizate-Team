@@ -13,10 +13,21 @@ def make_idempotency_key(
     operation_type: str,
     amount: float,
     currency: str,
+    *,
+    beneficiary: str = "",
+    reference: str | None = None,
 ) -> str:
-    """SHA-256 key scoped to the current minute — duplicates within 60s reuse the cache."""
-    minute_bucket = int(time.time()) // 60
-    raw = f"{user_id}:{operation_type}:{amount}:{currency}:{minute_bucket}"
+    """Clave SHA-256 de idempotencia.
+
+    Con `reference` (id de negocio: viaje, anticipo) la clave es permanente: no depende
+    del monto ni del tiempo. Sin `reference` se acota al minuto actual e incluye al
+    beneficiario, para que pagos iguales a destinos distintos no choquen.
+    """
+    if reference is not None:
+        raw = f"ref:{user_id}:{operation_type}:{reference}"
+    else:
+        minute_bucket = int(time.time()) // 60
+        raw = f"win:{user_id}:{operation_type}:{beneficiary}:{amount}:{currency}:{minute_bucket}"
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
