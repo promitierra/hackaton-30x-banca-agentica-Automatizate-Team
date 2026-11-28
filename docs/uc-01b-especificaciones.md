@@ -1,6 +1,6 @@
 # UC-01b · Anticipos con liquidación — Especificaciones
 
-**Status**: DRAFT — 2026-11-28. Sin código ni revisión del equipo. Implementa los requisitos de [`uc-01b-requisitos.md`](uc-01b-requisitos.md); las decisiones D-01 a D-06 de ese archivo siguen abiertas y aquí figuran como valores propuestos marcados **(propuesto)**.
+**Status**: DRAFT — 2026-11-28. Sin código ni revisión del equipo. Implementa los requisitos de [`uc-01b-requisitos.md`] (incluye RF-02b/02c: enviar el anticipo abre el caso)(uc-01b-requisitos.md); las decisiones D-01 a D-06 de ese archivo siguen abiertas y aquí figuran como valores propuestos marcados **(propuesto)**.
 
 Orden de lectura: esquemas → configuración → cálculo → estado e idempotencia → tools → aprobación → pruebas → tareas.
 
@@ -28,13 +28,24 @@ class ClassifiedExpense(BaseModel):
     reason: str | None            # motivo cuando deductible=False
 
 class Advance(BaseModel):
-    advance_id: str               # = tx_id del giro
+    """Caso. EMITIDO = abierto, pendiente por legalizar."""
+    advance_id: str               # = tx_id del giro del anticipo
     trip_id: str
     person_id: str
     role: str
     amount_cop: Decimal
     state: AdvanceState
+    opened_at: datetime
+    closed_at: datetime | None = None
+    settlement: "Settlement | None" = None
+    approved_by: str | None = None
     pending_balance_cop: Decimal = Decimal(0)
+
+class PendingCase(BaseModel):
+    advance_id: str; trip_id: str; person_id: str
+    amount_cop: Decimal
+    days_open: int
+    expenses_registered: int
 
 class Settlement(BaseModel):
     advance_id: str
@@ -98,10 +109,12 @@ Registro en `src/advances/store.py` (en memoria, dict por `advance_id`; sin pers
 
 | Transición | Condición | Clave de idempotencia |
 |---|---|---|
-| (nada) → `EMITIDO` | persona autorizada y monto = anticipo del rol | `giro_anticipo:{trip_id}` |
+| (nada) → `EMITIDO` | persona autorizada y monto = anticipo del rol; el giro se ejecuta y **abre el caso** | `giro_anticipo:{trip_id}` |
 | `EMITIDO` → `LIQUIDADO` | giro ejecutado o `giro_final = 0` | `liquidacion:{advance_id}` |
 
 Reglas:
+- Un viaje tiene un solo caso abierto (RF-02c): un segundo `girar_anticipo` con el mismo `trip_id` devuelve el caso original, sin movimiento.
+- Si el giro del anticipo falla, no se crea el caso (RF-02b); el rollback lo hace `TransactionManager`.
 - Misma clave y mismo monto → devuelve la respuesta original, sin nuevo movimiento.
 - Misma clave con otro monto → `ValueError("idempotency_conflict")`, sin movimiento.
 - Liquidar un anticipo `LIQUIDADO` o inexistente → error, aunque la clave sea nueva.
@@ -115,11 +128,13 @@ Se agregan a `TOOL_DEFINITIONS` y a `AgentTools`. Montos como `string`, no `numb
 
 | Tool | Entrada | Salida | Errores |
 |---|---|---|---|
-| `girar_anticipo` | `person_id`, `trip_id` | `Advance` (`EMITIDO`: caso abierto, pendiente por legalizar) | no autorizado, rol sin config, conflicto de idempotencia |
+| `girar_anticipo` | `person_id`, `trip_id` | `Advance` (`EMITIDO`: caso abierto, pendiente por legalizar) con `tx_id` del giro | no autorizado, rol sin config, fallo del giro (sin caso) |
+| `listar_pendientes` | `person_id?` | `list[PendingCase]` | — |
 | `registrar_gastos` | `advance_id`, `expenses: list[Expense]` | `list[ClassifiedExpense]` + totales | anticipo no `EMITIDO`, gasto inválido (se marca, no falla) |
-| `liquidar_anticipo` | `advance_id`, `sale_value_cop` | `Settlement` + `status` (`pending_approval` o `settled`) | anticipo no `EMITIDO`, sin gastos registrados |
+| `liquidar_anticipo` | `advance_id`, `sale_value_cop` | `Settlement` + `status` (`pending_approval` o `settled`); al cerrar, el caso pasa a `LIQUIDADO` | anticipo no `EMITIDO`, sin gastos registrados |
 
-`girar_anticipo` no recibe el monto: sale de la config del rol (RF-02). `liquidar_anticipo` calcula y, según `needs_approval`:
+`girar_anticipo` no recibe el monto: sale de la config del rol (RF-02). Con Belo real el giro es un preview → confirm (D-05); en la demo con mock se ejecuta tras validar reglas.
+`listar_pendientes` (RF-11) devuelve los casos `EMITIDO` con `days_open` calculado por código. `liquidar_anticipo` calcula y, según `needs_approval`:
 - `False` → ejecuta el giro y pasa a `LIQUIDADO`.
 - `True` → devuelve `status: pending_approval` y deja la liquidación en espera (§6).
 
@@ -154,6 +169,7 @@ Los 3 primeros son los de la evaluación; los 2 últimos son los límites que es
 
 En `tests/test_advances.py`, además de los de `tests/test_smoke.py`:
 1. Vectores de §7 contra `settle` (parametrizado).
+1b. Apertura del caso: giro exitoso crea `Advance` `EMITIDO`; giro fallido no crea caso; persona no autorizada rechazada; segundo `girar_anticipo` del mismo viaje devuelve el caso original; `listar_pendientes` solo muestra casos `EMITIDO` y deja de mostrar el caso al liquidarse.
 2. `classify`: sin soporte, categoría inválida, monto ≤ 0, tope excedido.
 3. Idempotencia: reintento con mismo monto, mismo con otro monto, reintento tras más de 60 s (monkeypatch del reloj), 2ª liquidación.
 4. Flujo de aprobación: aprobado, rechazado, el modelo no puede aprobar.
@@ -162,7 +178,7 @@ En `tests/test_advances.py`, además de los de `tests/test_smoke.py`:
 
 ## 9. Demo
 
-`python -m src.demo.cli` agrega un escenario que **envía el anticipo** (abre el caso pendiente por legalizar) y luego legaliza los 3 primeros casos de §7. Criterio: corre de principio a fin sin pasos manuales ocultos (RNF-07). Punto de control de la evaluación: si a mitad del plazo las 3 tools no reproducen esos casos, UC-01b pasa a slide de «siguientes pasos».
+`python -m src.demo.cli` agrega un escenario que **envía el anticipo** (abre el caso pendiente por legalizar) y luego legaliza los 3 primeros casos de §7. El escenario termina listando pendientes antes y después de liquidar para mostrar que el caso se cierra. Criterio: corre de principio a fin sin pasos manuales ocultos (RNF-07). Punto de control de la evaluación: si a mitad del plazo las 3 tools no reproducen esos casos, UC-01b pasa a slide de «siguientes pasos».
 
 ## 10. Tareas
 
@@ -170,8 +186,8 @@ En `tests/test_advances.py`, además de los de `tests/test_smoke.py`:
 |---|---|---|---|
 | T-01 | `models.py` + carga y validación de la sección `anticipos` | — | §8.6 |
 | T-02 | `classify` y `settle` (funciones puras) | T-01 | §8.1, §8.2 |
-| T-03 | `store.py` con estado y claves de negocio | T-01 | §8.3 |
-| T-04 | Tools `girar_anticipo`, `registrar_gastos`, `liquidar_anticipo` | T-02, T-03 | §8.5 |
+| T-03 | `store.py` con casos, estado y claves de negocio | T-01 | §8.1b, §8.3 |
+| T-04 | Tools `girar_anticipo`, `registrar_gastos`, `liquidar_anticipo`, `listar_pendientes` | T-02, T-03 | §8.1b, §8.5 |
 | T-05 | Aprobación para liquidaciones | T-04 | §8.4 |
 | T-06 | Escenario en `src/demo/cli.py` y resumen generado por código (RF-09) | T-04, T-05 | §9 |
 | T-07 | Decidir D-01 a D-06 | — | bloquea T-01 (valores) y T-05 |
