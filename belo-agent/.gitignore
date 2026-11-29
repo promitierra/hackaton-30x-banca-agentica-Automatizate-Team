@@ -1,0 +1,16 @@
+node_modules/
+dist/
+*.log
+*.tsbuildinfo
+.DS_Store
+
+# Pi runtime state and caches
+.pi/
+.atl/
+.gentle-ai/
+.npm/
+coverage/
+
+# Scratch directories
+tmp/
+scratchpad/

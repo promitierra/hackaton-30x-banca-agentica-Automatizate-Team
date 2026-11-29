@@ -26,9 +26,15 @@
       "./extensions"
     ]
   },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": ">=1.2.0",
+    "@types/node": "^24.0.0",
+    "typescript": "^5.7.0"
+  },
   "scripts": {
     "test": "node --test test/",
-    "verify": "node scripts/verify-package.mjs"
+    "verify": "node scripts/verify-package.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "bin": {
     "belo-agent": "bin/belo-agent.mjs"

@@ -13,6 +13,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import type {
 	ExtensionAPI,
+	ExtensionContext,
+	ToolCallEvent,
 	ToolCallEventResult,
 	ToolResultEvent,
 	ToolResultEventResult,
@@ -273,13 +275,13 @@ export function redactToolResult(
 }
 
 export default function beloGuard(pi: ExtensionAPI): void {
-	pi.on("tool_call", (event, ctx) => {
+	pi.on("tool_call", (event: ToolCallEvent, ctx: ExtensionContext) => {
 		const cwd = ctx?.cwd ?? process.cwd();
 		if (!isBeloAgentRepo(cwd)) return undefined;
 		return evaluateBeloWriteCall(event.toolName, event.input as Record<string, unknown>, cwd);
 	});
 
-	pi.on("tool_result", (event, ctx) => {
+	pi.on("tool_result", (event: ToolResultEvent, ctx: ExtensionContext) => {
 		const cwd = ctx?.cwd ?? process.cwd();
 		if (!isBeloAgentRepo(cwd)) return undefined;
 		return redactToolResult(event);
