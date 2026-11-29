@@ -1,129 +1,142 @@
 # AutoPilot Financiero — Architecture
 
-> Based on Gandhi Olavi Rojas' architecture document and the Hackathon 30X preparation sessions.
+> Describes what is in `src/` on `main` at `c941c4d` (verified 2026-11-28 by reading the code).
+> The four-role Agent Farm from Gandhi Olavi Rojas' architecture document is the **target design** and is not built; see [Target design](#target-design-not-built).
 
 ## Core Principle: "Un prompt no es un sistema"
 
-We do NOT have a single LLM agent. We have an **Agent Farm** with four specialized roles and a deterministic financial core underneath.
+The model interprets the request and explains the result. Every money movement goes through tools backed by a rule engine and a deterministic core; the model never calls Belo directly and cannot approve its own operations.
 
-## Multi-Agent Architecture
+## Current architecture
 
 ```
 ┌──────────────────────────────────────────────────────┐
-│                  HUMAN CONTROL                       │
-│         (Approval gate — required for ops > $100)    │
+│  CLI demo            src/demo/cli.py                 │
+│  input() loop · 4 scripted scenarios · y/N approval  │
 └─────────────────────┬────────────────────────────────┘
-                      │
+                      │ chat() / confirm_approval()
 ┌─────────────────────▼────────────────────────────────┐
-│              ORCHESTRATOR AGENT                      │
-│   Parses user goal · Sets token budget · Delegates   │
-└──────────┬──────────────────────────┬────────────────┘
-           │                          │
-┌──────────▼──────────┐  ┌────────────▼───────────────┐
-│   EXPLORER AGENT    │  │      SHADOW AGENT           │
-│ Queries Belo MCP    │  │ Audits for contradictions   │
-│ Balances · FX rates │  │ Flags anomalies silently    │
-│ Transaction history │  │ No write access             │
-└──────────┬──────────┘  └────────────┬───────────────┘
-           │                          │
-           └──────────────┬───────────┘
-                          │
-┌─────────────────────────▼────────────────────────────┐
-│                  JUDGE AGENT                         │
-│  Applies user rules · Approves or escalates to human │
-└──────────────────────────────────────────────────────┘
-                          │
-┌─────────────────────────▼────────────────────────────┐
-│           DETERMINISTIC FINANCIAL CORE               │
-│  State machine · Idempotency · Atomic TX · Rollback  │
-└──────────────────────────────────────────────────────┘
-                          │
-┌─────────────────────────▼────────────────────────────┐
-│                BELO MCP / API                        │
-│  Accounts · FX · Payments · Twin stablecoins         │
+│  Single agent        src/agent/agent.py              │
+│  AutoPilotAgent: one Claude tool-use loop            │
+│  (claude-sonnet-4-6, SYSTEM_PROMPT, in-memory chat)  │
+└─────────────────────┬────────────────────────────────┘
+                      │ AgentTools.execute(name, input)
+┌─────────────────────▼────────────────────────────────┐
+│  Tools               src/agent/tools.py              │
+│  7 tools · holds the single pending approval         │
+└──────┬───────────────────────────────┬───────────────┘
+       │                               │
+┌──────▼──────────────┐   ┌────────────▼───────────────┐
+│ Rules               │   │ Deterministic core          │
+│ src/rules/engine.py │   │ src/core/state_machine.py   │
+│ RuleEngine reads    │   │ TransactionManager          │
+│ config/rules.yaml   │   │ src/core/idempotency.py     │
+└─────────────────────┘   └────────────┬───────────────┘
+                                       │
+┌──────────────────────────────────────▼───────────────┐
+│  Belo                src/belo/mock.py                │
+│  MockBeloClient: in-memory accounts and movements    │
+│  src/belo/models.py: Pydantic models of real MCP     │
+│  responses (PR #9)                                   │
 └──────────────────────────────────────────────────────┘
 ```
 
-## Four Agent Contracts
+## Components
 
-### 1. Orchestrator
-- Input: raw user message + user rules (YAML)
-- Output: structured execution plan with token budget
-- Budget: max 2 tool calls per step, max 4 steps per request
-- Never writes to Belo — only plans and delegates
+### CLI (`src/demo/cli.py`)
+Copies `config/rules.example.yaml` to `config/rules.yaml` if missing, requires `ANTHROPIC_API_KEY`, and runs a prompt loop. When the agent returns `__APPROVAL_REQUESTED__`, the CLI asks `y/N` and calls `agent.confirm_approval()`.
 
-### 2. Explorer
-- Input: execution plan from Orchestrator
-- Output: factual evidence (balances, FX rates, transaction history)
-- Read-only access to Belo MCP
-- Returns structured JSON — no prose
+### Agent (`src/agent/agent.py`)
+One `AutoPilotAgent` with a single `messages.create` loop. It executes every tool call the model makes and returns early when the model calls `request_human_approval`, so the CLI can ask the person. Conversation state lives in memory for the life of the process.
 
-### 3. Shadow
-- Input: Explorer output + user transaction history
-- Output: anomaly flags (unexpected merchants, amounts out of pattern, duplicate charges)
-- Runs passively — does not block execution unless critical anomaly found
-- Has access to history but no write access
+### Tools (`src/agent/tools.py`)
 
-### 4. Judge
-- Input: Explorer evidence + Shadow flags + user rules
-- Output: `AUTO_APPROVE` | `NEEDS_APPROVAL` | `BLOCKED`
-- Applies rule engine (allocation %, approval threshold, auto-pay list)
-- If `NEEDS_APPROVAL` → pause execution, notify human, await response
+| Tool | What it does | Rules | Core |
+|---|---|---|---|
+| `get_account_balances` | Lists mock accounts | — | — |
+| `get_transactions` | Movements of one account | — | — |
+| `get_fx_quote` | Quote from the mock FX table | — | — |
+| `swap_currency` | Swap in the mock | `evaluate_transfer` | Not tracked by `TransactionManager` |
+| `receive_income` | Credits income, splits it by `allocation` | `compute_income_split` | `execute_atomic` |
+| `pay_merchant` | Pays a merchant from an account | `evaluate_payment` | State machine + idempotency cache |
+| `request_human_approval` | Signals the CLI to ask the person | — | — |
 
-## Deterministic Financial Core
+**Approval flow.** When a rule returns `NEEDS_APPROVAL`, the tool stores the operation in `_pending_approval` and returns `pending_approval`. The model then calls `request_human_approval`; the CLI asks; `confirm_pending_approval(approved)` executes or cancels. That method is not exposed as a tool, so the model cannot approve. Only one operation can be pending at a time.
 
-> "While LLMs are probabilistic, financial systems must have a 100% deterministic core." — Brian García
+### Rules (`src/rules/engine.py`)
+`RuleEngine` loads `config/rules.yaml` with `yaml.safe_load` (no schema validation) and returns `AUTO_APPROVE` or `NEEDS_APPROVAL`; `BLOCKED` is defined but never returned.
+- Transfers and swaps: approval when the amount exceeds `approval_threshold_usd`.
+- Payments: a merchant in `auto_pay` is approved up to its `max_amount_usd`; any other merchant is approved up to the threshold.
+- `budgets` is read but not enforced. `config/policies.example.yaml` is not loaded by any code.
 
-### Transaction State Machine
+### Deterministic core (`src/core/`)
+- **State machine:** `created → pending → confirmed`, or `pending → unknown | failed`, and `failed → rolled_back`. Invalid transitions raise `InvalidTransitionError`. Each transaction keeps its transition history.
+- **`TransactionManager`:** in-memory store of transactions; `execute_atomic(steps)` runs steps in order and stops at the first failure.
+- **Idempotency:** `SHA256(user_id:operation_type:amount:currency:minute)`, cached in process.
 
-```
-Created → Pending → Confirmed
-                 ↘ Unknown
-                 ↘ Failed → Rolled Back
-```
+### Belo (`src/belo/`)
+`MockBeloClient` simulates four accounts (`operating`, `savings`, `taxes` in USDC; `local` in COLt), an FX table, transfers, swaps, external payments and income. `models.py` holds the response formats observed from the real MCP. No code in `src/` calls the real MCP, which is only configured for agent sessions in `.mcp.json`.
 
-### Idempotency
-Every operation has a unique `idempotency_key = SHA256(user_id + operation_type + amount + timestamp_minute)`.
-Duplicate requests within the same minute return the cached result without re-executing.
+## Known limits
 
-### Atomic Transactions
-Multi-step operations (e.g., receive income → split → pay subscription) run as a single atomic unit.
-On failure at any step, all prior steps are rolled back.
+See [`audit-findings.md`](audit-findings.md) for the full list.
 
-### Retry with Exponential Backoff
-Network failures: retry at 2s → 4s → 8s, then mark as `Unknown` and notify human.
+- **Rollback is state-only.** It marks transactions `rolled_back`; it does not reverse balances in the mock, and steps already `confirmed` are left as they are.
+- **Idempotency is narrow.** The key has no beneficiary or merchant and expires each minute. `execute_atomic` builds a new cache on every call, so it does not deduplicate across calls.
+- **Unknown merchants under the threshold are auto-approved.**
+- **Explanations depend on the prompt.** Nothing in code guarantees the plain-language summary.
+- **Amounts are `float`** in the tool schemas and in `Transaction`; the rule engine and the mock use `Decimal`.
+- **Nothing persists.** Accounts, transactions, approvals and the idempotency cache live in memory.
+- **No retry or backoff.** The `unknown` state exists but nothing sets it.
+- **No audit log** beyond each transaction's in-memory history.
 
-## Tech Stack
+## Tech stack
 
 | Layer | Technology |
 |-------|-----------|
-| Agents | Python 3.12 + Anthropic SDK (`claude-sonnet-4-6`) |
-| MCP server | FastMCP (Python) |
-| Financial core | Pure Python (state machine, idempotency) |
-| Rules | YAML config parsed by Pydantic |
-| Demo UI | CLI (Typer) → expandable to web (FastAPI) |
-| Stablecoins | Belo + Twin (ARGt, COLt, BRAt, USDC) |
+| Agent | Python 3.12 + Anthropic SDK (`claude-sonnet-4-6`) |
+| Financial core | Pure Python (dataclasses, in memory) |
+| Rules | YAML read with PyYAML |
+| Belo | In-memory mock; Pydantic v2 models of MCP responses |
+| Demo UI | CLI with `input()` |
+| Packaging | `src/Dockerfile`, `docker-compose.yml` |
 
-## File Structure (aligned with SOLID + Hexagonal)
+## File structure
 
 ```
 src/
-├── agents/
-│   ├── orchestrator.py     # Parses goal, sets budget, delegates
-│   ├── explorer.py         # Read-only Belo queries
-│   ├── shadow.py           # Anomaly auditing
-│   └── judge.py            # Rule enforcement + human escalation
+├── agent/
+│   ├── agent.py            # AutoPilotAgent: Claude tool-use loop
+│   └── tools.py            # Tool definitions + AgentTools
 ├── core/
-│   ├── state_machine.py    # Transaction states + transitions
-│   └── idempotency.py      # Dedup keys + cache
+│   ├── state_machine.py    # Transaction states + TransactionManager
+│   └── idempotency.py      # Key + in-process cache
 ├── belo/
-│   ├── client.py           # Real Belo API client (future)
-│   └── mock.py             # Demo mock
+│   ├── mock.py             # MockBeloClient
+│   └── models.py           # Real MCP response formats
 ├── rules/
-│   └── engine.py           # Rule evaluation
+│   └── engine.py           # RuleEngine
 └── demo/
     └── cli.py              # Entry point
+config/
+├── rules.example.yaml      # Loaded (copied to rules.yaml)
+└── policies.example.yaml   # Not loaded by any code
+tests/
+└── test_smoke.py
 ```
+
+## Target design (not built)
+
+The original design splits the single agent into an **Agent Farm** over the same core:
+
+| Role | Responsibility | Access |
+|---|---|---|
+| Orchestrator | Parses the goal, sets a token budget, delegates | No writes |
+| Explorer | Gathers balances, FX and history as structured JSON | Read-only |
+| Shadow | Audits for anomalies and contradictions | Read-only |
+| Judge | Applies rules: `AUTO_APPROVE`, `NEEDS_APPROVAL` or `BLOCKED` | Escalates to the human |
+
+Also planned and absent from `src/`: a real Belo client (preview → confirm, `awaiting_approval`), retry with exponential backoff, a FastMCP server and a web UI. Today the single agent plus `RuleEngine` covers the Judge's job, and nothing covers the Shadow's.
 
 ## Pitch Structure (2 minutes)
 
