@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from decimal import Decimal
 
+from src.advances.config import AdvancesConfig
+from src.advances.service import AdvanceService
 from src.belo.mock import MockBeloClient
 from src.core import TransactionManager, TxState, get_cache, make_idempotency_key
 from src.rules.engine import Decision, RuleEngine
@@ -92,6 +94,64 @@ TOOL_DEFINITIONS = [
             "required": ["operation_summary", "amount", "reason"],
         },
     },
+    {
+        "name": "girar_anticipo",
+        "description": "Prepara el anticipo del rol para una persona autorizada y un viaje. El monto sale de la config del rol; siempre queda en espera de aprobación humana. Un segundo envío del mismo viaje no mueve dinero.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "person_id": {"type": "string", "description": "ID de la persona autorizada (p. ej. p-001)"},
+                "trip_id": {"type": "string", "description": "ID del viaje (p. ej. V-01)"},
+            },
+            "required": ["person_id", "trip_id"],
+        },
+    },
+    {
+        "name": "listar_pendientes",
+        "description": "Lista los anticipos EMITIDO pendientes por legalizar, con días abiertos y gastos registrados.",
+        "input_schema": {
+            "type": "object",
+            "properties": {"person_id": {"type": "string", "description": "Filtrar por persona (opcional)"}},
+            "required": [],
+        },
+    },
+    {
+        "name": "registrar_gastos",
+        "description": "Registra los gastos de un anticipo EMITIDO y devuelve su clasificación (deducible o no, con motivo). Montos como string.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "advance_id": {"type": "string"},
+                "expenses": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "expense_id": {"type": "string"},
+                            "category": {"type": "string", "description": "hospedaje | transporte | alimentacion"},
+                            "amount_cop": {"type": "string", "description": "Monto en COP como string decimal"},
+                            "merchant": {"type": "string"},
+                            "receipt_id": {"type": ["string", "null"], "description": "ID del soporte; null si no hay"},
+                        },
+                        "required": ["expense_id", "category", "amount_cop", "merchant"],
+                    },
+                },
+            },
+            "required": ["advance_id", "expenses"],
+        },
+    },
+    {
+        "name": "liquidar_anticipo",
+        "description": "Liquida un anticipo EMITIDO con el valor de la venta. El código calcula saldo, comisión y giro final; puede quedar en espera de aprobación humana.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "advance_id": {"type": "string"},
+                "sale_value_cop": {"type": "string", "description": "Valor de la venta en COP como string decimal"},
+            },
+            "required": ["advance_id", "sale_value_cop"],
+        },
+    },
 ]
 
 
@@ -105,12 +165,40 @@ class AgentTools:
         self._pending_approval: dict | None = None
         self._tx_manager = TransactionManager()
         self._idempotency_cache = get_cache()
+        self._advances: AdvanceService | None = None
+        if rules.anticipos is not None:  # valida al arrancar (falla aquí, no en la primera liquidación)
+            cfg = AdvancesConfig.model_validate(rules.anticipos)
+            belo.company_account = cfg.cuenta_empresa
+            self._advances = AdvanceService(cfg, belo)
 
     def execute(self, tool_name: str, tool_input: dict) -> str:
         handler = getattr(self, f"_tool_{tool_name}", None)
         if handler is None:
             return json.dumps({"error": f"Unknown tool: {tool_name}"})
         return json.dumps(handler(**tool_input), ensure_ascii=False, indent=2)
+
+    def _advance_call(self, fn_name: str, *args) -> dict | list:
+        if self._advances is None:
+            return {"error": "La sección 'anticipos' no está configurada en rules.yaml."}
+        try:
+            result = getattr(self._advances, fn_name)(*args)
+        except ValueError as exc:
+            return {"status": "error", "error": str(exc), "explanation": {"what": "Operación bloqueada", "why": str(exc), "amount_cop": None, "tx_id": None}}
+        if isinstance(result, dict) and result.get("status") == "pending_approval":
+            self._pending_approval = {"type": "advance", "key": result["key"]}
+        return result
+
+    def _tool_girar_anticipo(self, person_id: str, trip_id: str) -> dict:
+        return self._advance_call("girar", person_id, trip_id)
+
+    def _tool_listar_pendientes(self, person_id: str | None = None) -> list | dict:
+        return self._advance_call("pendientes", person_id)
+
+    def _tool_registrar_gastos(self, advance_id: str, expenses: list) -> dict:
+        return self._advance_call("registrar_gastos", advance_id, expenses)
+
+    def _tool_liquidar_anticipo(self, advance_id: str, sale_value_cop: str) -> dict:
+        return self._advance_call("liquidar", advance_id, sale_value_cop)
 
     def _tool_get_account_balances(self) -> list:
         return self._belo.list_accounts()
@@ -224,11 +312,13 @@ class AgentTools:
             "note": "DEMO MODE: the CLI will prompt the user for Y/N approval.",
         }
 
-    def confirm_pending_approval(self, approved: bool) -> dict:
+    def confirm_pending_approval(self, approved: bool, approver: str = "demo-approver") -> dict:
         if not self._pending_approval:
             return {"error": "No pending operation to confirm."}
         op = self._pending_approval
         self._pending_approval = None
+        if op.get("type") == "advance":
+            return self._advances.resolve(op["key"], approved, approver)
         if not approved:
             return {"status": "rejected", "message": "Operation cancelled by user."}
 

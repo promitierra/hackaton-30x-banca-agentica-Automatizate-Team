@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from decimal import Decimal
 
-from src.belo.models import Balance, DepositAddress, TransferNetwork
+from src.belo.models import Balance, CopDestination, DepositAddress, TransferNetwork
 
 # Approximate FX rates to USDC (for demo — real Belo uses live oracle prices)
 FX_RATES: dict[str, Decimal] = {
@@ -61,6 +61,7 @@ class MockBeloClient:
 
     accounts: dict[str, Account] = field(default_factory=dict)
     transactions: list[Transaction] = field(default_factory=list)
+    company_account: str = "local"  # origen de los giros COP (anticipos)
 
     def __post_init__(self) -> None:
         self.accounts = {
@@ -201,6 +202,13 @@ class MockBeloClient:
             "sent": f"{amount} {src.currency}",
             "received": received_str,
         }
+
+    def transfer_cop(self, destino: "CopDestination", monto: Decimal) -> dict:
+        """Giro en COLt (1:1 con COP) desde la cuenta de la empresa. Mock: cuenta `persona:{person_id}` creada al primer giro."""
+        dest_id = f"persona:{destino.person_id}"
+        if dest_id not in self.accounts:
+            self.accounts[dest_id] = Account(dest_id, f"Persona {destino.person_id}", "COLt", Decimal("0"))
+        return self.transfer(self.company_account, dest_id, monto, f"Giro COP a {destino.person_id}")
 
     def swap(self, from_account: str, from_currency: str, to_currency: str, amount: float) -> dict:
         """Swap currencies within an account (Belo FX conversion)."""

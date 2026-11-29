@@ -40,6 +40,24 @@ budgets:
   services: 150
   other: 100
 
+# UC-01b · Anticipos con liquidación (montos en COP). Nada de esto va en código.
+anticipos:
+  tolerancia_pct: 5               # exceso sobre el anticipo que se tolera sin pedir aprobación
+  cuenta_empresa: "local"         # cuenta de origen del anticipo (mock); en real, la cuenta conectada al MCP
+  autorizados:
+    - person_id: "p-001"
+      role: "vendedor"            # vendedor | usuario | conductor, según lo que cada integrante interprete
+      belotag: "golavi5"          # destino del giro con Belo real
+  roles:
+    vendedor:
+      anticipo_cop: 1000000
+      comision_pct: 10
+      base_minima_cop: 100000
+  topes_categoria_cop:            # ejemplo; se cambian solo aquí
+    hospedaje: 700000           # D-02 decía 600000; subido para que la demo reproduzca el vector de 1.200.000
+    transporte: 300000
+    alimentacion: 200000
+
 # Notifications
 notify:
   on_income: true

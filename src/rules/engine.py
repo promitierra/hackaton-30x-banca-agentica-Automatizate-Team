@@ -42,6 +42,10 @@ class RuleEngine:
     def budgets(self) -> dict[str, float]:
         return self._rules.get("budgets", {})
 
+    @property
+    def anticipos(self) -> dict | None:
+        return self._rules.get("anticipos")
+
     def evaluate_transfer(self, amount: Decimal, description: str) -> RuleDecision:
         op = {"type": "transfer", "amount": str(amount), "description": description}
         if amount <= self._threshold:
