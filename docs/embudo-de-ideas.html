@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Embudo de ideas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: lista de ideas a la izquierda, embudo de 5 pasos a la derecha; una columna en móvil. */
+:root{
+  --bg:#f4f5f7; --surface:#fff; --ink:#171b24; --muted:#5c6475; --line:#d9dde6;
+  --accent:#2b4fd8; --accent-ink:#fff; --soft:#e8ecfb;
+  --good:#17754a; --good-bg:#dff3e8; --bad:#b3261e; --bad-bg:#fbe3e1;
+  --warn:#8a5a00; --warn-bg:#fbefd0; --info:#1d5fa8; --info-bg:#dfeefb; --wait:#4d5566; --wait-bg:#e6e9ef;
+  --sans:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12151c; --surface:#1b1f29; --ink:#e9ecf3; --muted:#9aa3b5; --line:#2e3441;
+  --accent:#7d98ff; --accent-ink:#0d1226; --soft:#262c44;
+  --good:#6fd6a0; --good-bg:#173a2a; --bad:#ff8f86; --bad-bg:#431f1c;
+  --warn:#f0c46a; --warn-bg:#41330f; --info:#8cc4f5; --info-bg:#173149; --wait:#aab2c3; --wait-bg:#2a2f3b; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12151c; --surface:#1b1f29; --ink:#e9ecf3; --muted:#9aa3b5; --line:#2e3441;
+  --accent:#7d98ff; --accent-ink:#0d1226; --soft:#262c44;
+  --good:#6fd6a0; --good-bg:#173a2a; --bad:#ff8f86; --bad-bg:#431f1c;
+  --warn:#f0c46a; --warn-bg:#41330f; --info:#8cc4f5; --info-bg:#173149; --wait:#aab2c3; --wait-bg:#2a2f3b; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);margin:0;
+  padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1080px;margin:0 auto}
+h1{font-size:22px;margin:0 0 2px;font-weight:600;text-wrap:balance}
+.sub{color:var(--muted);margin:0 0 18px;max-width:65ch}
+.grid{display:grid;grid-template-columns:280px minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.idea{display:block;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:6px;padding:8px 10px;margin-bottom:4px}
+.idea:hover{background:var(--bg)}
+.idea[aria-current="true"]{background:var(--soft);border-color:var(--accent)}
+.idea b{display:block;font-weight:500;overflow-wrap:anywhere}
+.idea small{display:flex;gap:8px;align-items:center;margin-top:4px;color:var(--muted);font-family:var(--mono);font-size:12px}
+.pill{display:inline-block;border-radius:99px;padding:1px 9px;font:500 12px/1.6 var(--sans)}
+.good{background:var(--good-bg);color:var(--good)}.bad{background:var(--bad-bg);color:var(--bad)}
+.warn{background:var(--warn-bg);color:var(--warn)}.info{background:var(--info-bg);color:var(--info)}
+.wait{background:var(--wait-bg);color:var(--wait)}
+.add{display:flex;gap:6px;margin-top:10px}
+input[type=text],textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 9px}
+.btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:6px;padding:7px 12px;font-weight:500;white-space:nowrap}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.result{border-left:4px solid var(--line);padding-left:14px;margin-bottom:6px}
+.result .big{font:600 30px/1.1 var(--mono)}
+.result.good{border-color:var(--good)}.result.bad{border-color:var(--bad)}.result.warn{border-color:var(--warn)}.result.info{border-color:var(--info)}.result.wait{border-color:var(--wait)}
+.result ul{margin:6px 0 0;padding-left:18px;color:var(--muted)}
+.row2{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+section{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 4px;font-weight:600}
+.hint{color:var(--muted);font-size:13px;margin:0 0 8px}
+.q{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.q code{font:600 13px var(--mono);color:var(--accent)}
+.q span small{display:block;color:var(--muted);font-size:13px}
+@media(max-width:520px){.q{grid-template-columns:36px minmax(0,1fr)}.q .seg{grid-column:2}}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{background:none;border:0;padding:5px 11px;border-right:1px solid var(--line);min-width:38px}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.seg button.n[aria-pressed="true"]{background:var(--bad);color:var(--surface)}
+.crit{padding:9px 0;border-bottom:1px solid var(--line)}
+.crit:last-child{border-bottom:0}
+.crit .scale{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;color:var(--muted);font-size:12px;margin-top:6px}
+.w{font-family:var(--mono);color:var(--muted);font-size:12px}
+.bar{position:relative;height:8px;background:var(--wait-bg);border-radius:4px;margin:12px 0 4px}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--accent);border-radius:4px}
+.bar u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.ticks{display:flex;justify-content:space-between;font:12px var(--mono);color:var(--muted)}
+ol.script{margin:0;padding-left:20px;color:var(--muted)}
+.foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.empty{color:var(--muted);padding:24px 4px}
+.toast{color:var(--good);font-size:13px;align-self:center}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .2s}}
+</style>
+
+<div class="wrap">
+  <h1>Embudo de ideas</h1>
+  <p class="sub">Pasa cada idea por las compuertas del reto, puntúala con los criterios oficiales y obtén la decisión. Las tres ideas de ejemplo traen los puntajes preliminares del informe del 28 de noviembre; revísalos en equipo.</p>
+  <div class="grid">
+    <aside class="panel" aria-label="Ideas">
+      <div id="list"></div>
+      <form class="add" id="addForm">
+        <input type="text" id="newName" placeholder="Nueva idea" aria-label="Nombre de la nueva idea" maxlength="80">
+        <button class="btn" type="submit">Añadir</button>
+      </form>
+    </aside>
+    <main class="panel" id="detail"></main>
+  </div>
+</div>
+
+<script>
+const KEY='embudo-ideas-v1';
+const G=[['G1','Reglas claras','La persona define límites y presupuesto (YAML)'],['G2','Control humano','Un umbral dispara aprobación antes de ejecutar'],['G3','Transparencia','Cada acción termina en un resumen simple'],['G4','Entra en el reto','Usa el MCP/API de Belo o datos simulados'],['G5','No sale del reto','Nada opera sin límite ni depende de datos reales']];
+const V=[['V1','Punta a punta','Entrada → regla → ejecución → explicación en ≤ 5 pasos'],['V2','Reutiliza el core','Solo reglas nuevas y 1–3 tools'],['V3','Cabe en el plazo','Estimación menor al tiempo disponible, con margen'],['V4','Sin integraciones frágiles','Sin OCR, WhatsApp ni webhooks reales']];
+const C=[
+ {k:'imp',n:'Impacto en el reto',w:30,q:'¿Resuelve el problema real que planteó Belo?',t:['Tangencial','Resuelve parcialmente','Es banca agéntica']},
+ {k:'inn',n:'Innovación',w:20,q:'¿Va más allá de lo obvio y usa la IA con intención?',t:['Script con LLM','La IA decide en parte','La IA es esencial']},
+ {k:'tec',n:'Viabilidad técnica',w:20,q:'¿Funciona de punta a punta?',t:['Solo diapositivas','Funciona con huecos','Demo completa y estable']},
+ {k:'imp2',n:'Viabilidad de implementación',w:20,q:'¿Belo podría llevarlo a producto o probarlo pronto?',t:['Cambios grandes','Trabajo moderado','Capa delgada']},
+ {k:'pre',n:'Presentación',w:10,q:'¿Se entiende problema, solución y a quién sirve?',t:['Confuso','Se entiende explicado','Claro en 30 s']}];
+const SCRIPT=['Ingreso o disparador','Regla aplicada (el agente la cita)','Operación importante → aprobación → aprueba o rechaza','Ejecución vía core determinístico (con tx_id)','Explicación: qué hizo, por qué y con cuánta plata'];
+const yes=(...k)=>Object.fromEntries(k.map(x=>[x,'yes']));
+const seed=()=>[
+ {id:'a',name:'Freelancer: split de ingresos y suscripciones',line:'Divide cada ingreso según reglas, paga suscripciones conocidas y pide aprobación en cobros desconocidos.',g:yes('G1','G2','G3','G4','G5'),v:yes('V1','V2','V3','V4'),s:{imp:4,inn:3,tec:4,imp2:3,pre:4},demo:null},
+ {id:'b',name:'UC-01 · Anticipos y legalización de gastos',line:'Gira anticipos a vendedores y legaliza gastos analizando soportes.',g:yes('G1','G2','G3','G4','G5'),v:{V1:'no',V2:'no',V3:'no',V4:'no'},s:{imp:3,inn:4,tec:2,imp2:3,pre:4},demo:null},
+ {id:'c',name:'UC-02 · Agente tesorero para Agent Farms',line:'Recarga tokens de API dentro de presupuesto, límite diario y whitelist de proveedores.',g:yes('G1','G2','G3','G4','G5'),v:{V1:'yes',V2:'yes',V3:null,V4:'yes'},s:{imp:4,inn:5,tec:3,imp2:3,pre:4},demo:null}];
+let st; try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!st||!Array.isArray(st.ideas))st={ideas:seed(),sel:'a'};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const cur=()=>st.ideas.find(i=>i.id===st.sel);
+
+function evaluate(i){
+  const sc=C.map(c=>i.s[c.k]),done=sc.every(Boolean);
+  const t100=done?C.reduce((a,c)=>a+c.w*i.s[c.k],0):null, total=t100==null?null:t100/100;
+  const gNo=G.filter(x=>i.g[x[0]]==='no').map(x=>x[0]), vNo=V.filter(x=>i.v[x[0]]==='no').map(x=>x[0]);
+  const r=(label,tone,notes)=>({total,label,tone,notes});
+  if(gNo.length)return r('Descartar o rediseñar','bad',['Falla '+gNo.join(', ')+': compuerta obligatoria del reto.']);
+  if(G.some(x=>!i.g[x[0]]))return r('Pendiente','wait',['Faltan respuestas del paso 1.']);
+  if(!done)return r('Pendiente','wait',['Faltan puntajes del paso 3.']);
+  if(t100<300)return r('Descartar','bad',['Puntaje menor a 3.0.']);
+  if(t100<380)return r('Ajustar y reevaluar','warn',['Puntaje entre 3.0 y 3.7.'].concat(vNo.length?['No cabe como demo: falla '+vNo.join(', ')+'. A lo sumo, mención en siguientes pasos.']:[]));
+  if(vNo.includes('V3')||vNo.includes('V4'))return r('Visión','info',['Puntaje suficiente pero falla '+vNo.join(', ')+': va como slide de siguientes pasos, no como demo.']);
+  if(vNo.length)return r('Ajustar','warn',['Falla '+vNo.join(', ')+': el flujo no se puede mostrar completo.']);
+  const vNull=V.filter(x=>!i.v[x[0]]).map(x=>x[0]);
+  if(vNull.length)return r('Por confirmar','wait',['Puntaje suficiente. Falta confirmar '+vNull.join(', ')+'.']);
+  if(i.demo==='fail')return r('Ajustar','warn',['La prueba de demo del paso 4 falló.']);
+  if(i.demo!=='pass')return r('Falta probar la demo','wait',['Pasa todo salvo el paso 4: ejecuta el guion en vivo.']);
+  return r('Demo principal','good',['Pasa gates, puntaje y prueba de demo.']);
+}
+
+function seg(attr,val,opts){return '<span class="seg" role="group">'+opts.map(([v,l,c])=>`<button class="${c||''}" data-act="${attr}" data-v="${v}" aria-pressed="${val===v}">${l}</button>`).join('')+'</span>'}
+const yn=(k,val)=>seg('ans:'+k,val,[['yes','Sí'],['no','No','n'],['',  '?']]);
+
+function renderList(){
+  $('#list').innerHTML=st.ideas.length?st.ideas.map(i=>{const e=evaluate(i);
+    return `<button class="idea" data-act="sel" data-v="${i.id}" aria-current="${i.id===st.sel}"><b>${esc(i.name)}</b><small><span>${e.total==null?'–':e.total.toFixed(1)}</span><span class="pill ${e.tone}">${e.label}</span></small></button>`}).join(''):'<p class="empty">Sin ideas. Añade la primera.</p>';
+}
+
+function renderDetail(){
+  const i=cur(),d=$('#detail');
+  if(!i){d.innerHTML='<p class="empty">Selecciona o añade una idea.</p>';return}
+  const e=evaluate(i),pct=e.total==null?0:(e.total-1)/4*100;
+  d.innerHTML=`
+  <div class="row2"><div style="flex:1;min-width:200px"><input type="text" id="nm" value="${esc(i.name)}" aria-label="Nombre de la idea" maxlength="80"></div>
+    <button class="btn ghost danger" data-act="del">Eliminar</button></div>
+  <p class="hint" style="margin-top:10px">Paso 0 · Una línea: «Un agente que [acción] para [persona], dentro de [límites], y pide aprobación cuando [condición]».</p>
+  <textarea id="ln" rows="2" aria-label="Descripción en una línea" maxlength="240">${esc(i.line)}</textarea>
+  <section class="result ${e.tone}" style="border-top:0;margin-top:16px;padding-top:0"><div class="row2"><div class="big">${e.total==null?'–':e.total.toFixed(1)}<span class="w"> / 5.0</span></div><span class="pill ${e.tone}">${e.label}</span></div>
+    <ul>${e.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul></section>
+  <section><h2>Paso 1 · Compuerta obligatoria</h2><p class="hint">Un «No» descarta o obliga a rediseñar.</p>
+    ${G.map(([k,n,h])=>`<div class="q"><code>${k}</code><span>${n}<small>${h}</small></span>${yn('g.'+k,i.g[k]||'')}</div>`).join('')}</section>
+  <section><h2>Paso 2 · Viabilidad</h2><p class="hint">Si falla V3 o V4 pero la idea es buena, va como visión y no como demo.</p>
+    ${V.map(([k,n,h])=>`<div class="q"><code>${k}</code><span>${n}<small>${h}</small></span>${yn('v.'+k,i.v[k]||'')}</div>`).join('')}</section>
+  <section><h2>Paso 3 · Puntaje oficial</h2><p class="hint">1 a 5 por criterio. Umbral: 3.8 pasa, 3.0 a 3.7 se ajusta, menos de 3.0 se descarta.</p>
+    ${C.map(c=>`<div class="crit"><div class="row2"><span>${c.n} <span class="w">${c.w} %</span><small style="display:block;color:var(--muted);font-size:13px">${c.q}</small></span>
+      ${seg('sc.'+c.k,String(i.s[c.k]||''),[1,2,3,4,5].map(n=>[String(n),n]))}</div>
+      <div class="scale"><span>1 · ${c.t[0]}</span><span>3 · ${c.t[1]}</span><span>5 · ${c.t[2]}</span></div></div>`).join('')}
+    <div class="bar" aria-hidden="true"><i style="width:${pct}%"></i><u style="left:${(3.8-1)/4*100}%"></u></div>
+    <div class="ticks"><span>1.0</span><span>umbral 3.8</span><span>5.0</span></div></section>
+  <section><h2>Paso 4 · Prueba de demo (2 min)</h2><p class="hint">Ejecuta el guion en vivo, sin pasos manuales ocultos.</p>
+    <ol class="script">${SCRIPT.map(s=>`<li>${s}</li>`).join('')}</ol>
+    <div style="margin-top:10px">${seg('demo',i.demo||'',[['pass','Pasa'],['fail','Falla','n'],['','Sin probar']])}</div></section>
+  <div class="foot"><button class="btn" data-act="copy">Copiar resumen (Markdown)</button><button class="btn ghost" data-act="copyd">Copiar detalle</button><button class="btn ghost" data-act="reset">Restaurar ejemplos</button><span class="toast" id="toast" role="status"></span></div>`;
+}
+const renderAll=()=>{renderList();renderDetail()};
+
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-act]');if(!b)return;
+  const a=b.dataset.act,v=b.dataset.v,i=cur();
+  if(a==='sel'){st.sel=v}
+  else if(a.startsWith('ans:')&&i){const[,p,k]=a.match(/ans:(\w)\.(\w+)/);i[p][k]=v||null}
+  else if(a.startsWith('sc.')&&i){i.s[a.slice(3)]=+v||null}
+  else if(a.startsWith('sc')&&i){}
+  else if(a==='demo'&&i){i.demo=v||null}
+  else if(a==='del'&&i){if(b.dataset.sure){st.ideas=st.ideas.filter(x=>x!==i);st.sel=st.ideas[0]?.id}else{b.dataset.sure=1;b.textContent='Confirmar eliminación';return}}
+  else if(a==='reset'){if(b.dataset.sure){st={ideas:seed(),sel:'a'}}else{b.dataset.sure=1;b.textContent='Confirmar: se pierden los cambios';return}}
+  else if(a==='copy'){copy();return}
+  else if(a==='copyd'){copyDetail();return}
+  save();renderAll();
+});
+function copy(){
+  const rows=st.ideas.map(i=>{const e=evaluate(i);return `| ${i.name} | ${G.map(x=>i.g[x[0]]==='yes'?'Sí':i.g[x[0]]==='no'?'No':'?').join(' ')} | ${V.map(x=>i.v[x[0]]==='yes'?'Sí':i.v[x[0]]==='no'?'No':'?').join(' ')} | ${e.total==null?'–':e.total.toFixed(1)} | ${e.label} |`});
+  const md='| Idea | Gates G1–G5 | Gates V1–V4 | Puntaje | Decisión |\n|---|---|---|---|---|\n'+rows.join('\n');
+  clip(md);
+}
+function clip(text){
+  const t=$('#toast'),ok=()=>{t.textContent='Copiado'},fail=()=>{t.textContent='No se pudo copiar'};
+  try{navigator.clipboard.writeText(text).then(ok,fail)}catch(e){fail()}
+}
+function copyDetail(){
+  const yn=x=>x==='yes'?'Sí':x==='no'?'No':'?', dm={pass:'Pasa',fail:'Falla'};
+  const md='Datos de entrada para evaluar (sin decisión):\n\n'+st.ideas.map(i=>[
+    '### '+i.name,'Una línea: '+(i.line||'(sin descripción)'),
+    'Gates: '+G.map(x=>x[0]+' '+yn(i.g[x[0]])).join(', ')+' | '+V.map(x=>x[0]+' '+yn(i.v[x[0]])).join(', '),
+    'Criterios (1-5): '+C.map(c=>c.n+' '+(i.s[c.k]||'?')+' ('+c.w+' %)').join(', '),
+    'Demo (paso 4): '+(dm[i.demo]||'Sin probar')].join('\n')).join('\n\n');
+  clip(md);
+}
+document.addEventListener('input',ev=>{const i=cur();if(!i)return;
+  if(ev.target.id==='nm'){i.name=ev.target.value;save();renderList()}
+  if(ev.target.id==='ln'){i.line=ev.target.value;save()}});
+$('#addForm').addEventListener('submit',ev=>{ev.preventDefault();const n=$('#newName').value.trim();if(!n)return;
+  const id='i'+Date.now().toString(36);st.ideas.push({id,name:n,line:'',g:{},v:{},s:{},demo:null});st.sel=id;$('#newName').value='';save();renderAll()});
+renderAll();
+</script>

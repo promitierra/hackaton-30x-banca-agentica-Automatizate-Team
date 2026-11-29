@@ -81,6 +81,86 @@ Genera reporte: anticipo, gastos reales, diferencia, soportes adjuntos
 
 ---
 
+## UC-01b · Anticipos con liquidación (reformulación de UC-01)
+
+> Propuesta del 2026-11-28, **borrador preliminar**. Quita el OCR y el canal de chat de UC-01:
+> los gastos entran como datos estructurados (simulados) y el agente cierra el ciclo
+> liquidando en las dos direcciones. Los valores marcados «por definir» van en `config/rules.yaml`.
+
+### Cómo funciona
+
+1. Anticipo definido por rol (ej. 1.000.000 COP), girado con `transfer()` en COLt.
+2. La persona presenta sus gastos. El agente separa **deducibles** (categoría aprobada, soporte
+   válido, dentro de topes) de **no deducibles** (no se reembolsan).
+3. El código, no el modelo, calcula la liquidación con `Decimal`.
+4. Si el exceso sobre el anticipo supera la tolerancia, o hay gastos no deducibles, se pide
+   **una** aprobación por liquidación. Si no, gira directo.
+5. Resumen en lenguaje simple: anticipo, gastos, saldo, comisión, giro y `tx_id`.
+
+### Fórmula
+
+```
+saldo      = gastos_deducibles − anticipo
+utilidad   = valor_venta − gastos_deducibles
+comisión   = comision_pct × max(utilidad, base_minima)
+giro_final = max(0, saldo + comisión)
+```
+
+- Al vendedor siempre se le paga: `base_minima` garantiza una comisión aunque no haya utilidad.
+- Si gastó menos que el anticipo, el saldo es negativo y se **compensa contra la comisión**.
+- Si la compensación supera la comisión, el giro queda en 0 y la diferencia se registra como
+  saldo pendiente sin cobrarla (propuesta, por confirmar).
+
+Ejemplos en COP con `anticipo_cop` 1.000.000, `comision_pct` 10 y `base_minima_cop` 100.000:
+
+| | Con utilidad | Sin utilidad | Sobra anticipo |
+|---|---|---|---|
+| Gastos deducibles | 1.200.000 | 1.200.000 | 800.000 |
+| Valor de la venta | 3.000.000 | 1.100.000 | 3.000.000 |
+| Saldo | +200.000 | +200.000 | −200.000 |
+| Utilidad | 1.800.000 | −100.000 | 2.200.000 |
+| Base de la comisión | 1.800.000 | 100.000 (mínima) | 2.200.000 |
+| Comisión | 180.000 | 10.000 | 220.000 |
+| **Giro final** | **380.000** | **210.000** | **20.000** |
+
+### Variables configurables
+
+El anticipo, la comisión y la base mínima son variables por rol, nunca valores fijos en código:
+
+```yaml
+anticipos:
+  vendedor:
+    anticipo_cop: 1000000
+    comision_pct: 10
+    base_minima_cop: 100000
+```
+
+### Por definir
+
+- Tolerancia (ej. 5 %), topes por categoría y umbrales de aprobación en COP (hoy están en USD).
+- Confirmar el tratamiento del saldo pendiente cuando la compensación supera la comisión.
+
+### Idempotencia
+
+- **Clave de negocio, sin tiempo:** `giro_anticipo:{viaje_id}` y `liquidacion:{anticipo_id}`.
+  Misma clave y mismo monto devuelve la transacción original; misma clave con otro monto es un
+  error explícito.
+- **Estado del anticipo** (`EMITIDO` → `LIQUIDADO`) como segunda defensa: no se liquida dos veces
+  aunque cambie la clave.
+- **Por qué no basta lo actual** (`src/core/idempotency.py`, `src/core/state_machine.py`):
+  1. La clave es `usuario + operación + monto + moneda` por minuto, sin beneficiario: dos giros
+     iguales a distintos empleados en el mismo minuto chocan.
+  2. Pasado el minuto la clave cambia: un reintento paga otra vez.
+  3. `execute_atomic` crea un cache nuevo en cada llamada, así que no deduplica entre llamadas.
+
+### Alcance de la demo
+
+Solo la liquidación, con el anticipo ya girado. Requiere 3 tools (`girar_anticipo`,
+`registrar_gastos`, `liquidar_anticipo`), reglas por rol y el arreglo de idempotencia de arriba.
+Evaluación preliminar en [ideacion.md](ideacion.md).
+
+---
+
 ## UC-02 · Agente tesorero para granjas de agentes de IA
 
 ### Problema

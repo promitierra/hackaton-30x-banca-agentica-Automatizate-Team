@@ -1,0 +1,217 @@
+# UC-01b · Anticipos con liquidación — Especificaciones
+
+**Status**: DRAFT — 2026-11-28. Sin código ni revisión del equipo. Implementa los requisitos de [`uc-01b-requisitos.md`](../prd/uc-01b-requisitos.md) (incluye RF-02b/02c: enviar el anticipo abre el caso); D-01 a D-06 están decididas.
+
+Orden de lectura: esquemas → configuración → cálculo → estado e idempotencia → tools → aprobación → pruebas → tareas.
+
+## 1. Esquemas (fuente de verdad)
+
+Pydantic v2 en `src/advances/models.py`. Todo monto es `Decimal`; en JSON viaja como string.
+
+```python
+class Category(str, Enum):
+    HOSPEDAJE = "hospedaje"; TRANSPORTE = "transporte"; ALIMENTACION = "alimentacion"
+
+class AdvanceState(str, Enum):
+    EMITIDO = "EMITIDO"; LIQUIDADO = "LIQUIDADO"
+
+class Expense(BaseModel):
+    expense_id: str
+    category: str                 # texto libre; se valida contra Category al clasificar
+    amount_cop: Decimal           # > 0
+    merchant: str
+    receipt_id: str | None        # None = sin soporte
+
+class ClassifiedExpense(BaseModel):
+    expense: Expense
+    deductible: bool
+    reason: str | None            # motivo cuando deductible=False
+
+class Advance(BaseModel):
+    """Caso. EMITIDO = abierto, pendiente por legalizar."""
+    advance_id: str               # = tx_id del giro del anticipo
+    trip_id: str
+    person_id: str
+    role: str
+    amount_cop: Decimal
+    state: AdvanceState
+    opened_at: datetime
+    closed_at: datetime | None = None
+    settlement: "Settlement | None" = None
+    approved_by: str | None = None
+    pending_balance_cop: Decimal = Decimal(0)
+
+class PendingCase(BaseModel):
+    advance_id: str; trip_id: str; person_id: str
+    amount_cop: Decimal
+    days_open: int
+    expenses_registered: int
+
+class Settlement(BaseModel):
+    advance_id: str
+    sale_value_cop: Decimal
+    deductible_total: Decimal
+    non_deductible_total: Decimal
+    saldo: Decimal                # deducibles − anticipo
+    utilidad: Decimal             # venta − deducibles
+    comision: Decimal
+    giro_final: Decimal           # >= 0
+    pending_balance_cop: Decimal  # >= 0
+    needs_approval: bool
+    approval_reasons: list[str]
+```
+
+## 2. Configuración
+
+Sección nueva en `config/rules.example.yaml` (y en `rules.yaml`). Nada de esto va en código.
+
+```yaml
+anticipos:
+  tolerancia_pct: 5               # D-01 decidida
+  cuenta_empresa: "local"         # cuenta de origen del anticipo (mock); en real, la cuenta conectada al MCP
+  autorizados:                    # RF-02
+    - person_id: "p-001"
+      role: "vendedor"            # vendedor | usuario | conductor, según lo que cada integrante interprete
+      belotag: "golavi5"          # destino del giro con Belo real
+  roles:
+    vendedor:
+      anticipo_cop: 1000000
+      comision_pct: 10
+      base_minima_cop: 100000
+  topes_categoria_cop:            # D-02: valores de ejemplo confirmados; se cambian solo aquí, sin tocar código
+    hospedaje: 600000
+    transporte: 300000
+    alimentacion: 200000
+```
+
+Validación al cargar (esquema Pydantic): `comision_pct` en 0–100, montos ≥ 0, cada rol de `autorizados` existe en `roles`, cada persona tiene `belotag` y no hay belotags repetidos. Falla al arrancar, no en la primera liquidación.
+
+## 3. Cálculo
+
+Función pura `settle(advance, classified, sale_value, role_cfg, tolerancia_pct) -> Settlement` en `src/advances/calc.py`. Sin acceso a red ni a Belo.
+
+```
+deductible_total = Σ monto de gastos con deductible=True
+saldo            = deductible_total − anticipo
+utilidad         = venta − deductible_total
+comision         = comision_pct/100 × max(utilidad, base_minima)
+neto             = saldo + comision
+giro_final       = max(0, neto)
+pending_balance  = max(0, −neto)       # RF-08, solo se registra
+```
+
+- Redondeo: `ROUND_HALF_UP` al entero (COLt tiene 0 decimales). Confirmado el 2026-11-28.
+- Clasificación (`classify`): no deducible si la categoría no está en `Category`, si `receipt_id` es `None`, si `amount_cop ≤ 0` o si la suma deducible de su categoría supera el tope; el motivo queda en `reason`. Con tope excedido, el exceso del gasto que cruza el tope se trata como no deducible (el resto cuenta).
+- Aprobación: `needs_approval = True` si `saldo > 0` y `saldo / anticipo × 100 > tolerancia_pct`, o si hay algún no deducible. Cada causa se agrega a `approval_reasons`.
+- Verificar los 3 casos de §7 sobre esta función; son el contrato.
+
+## 4. Estado e idempotencia
+
+Registro en `src/advances/store.py` (en memoria, dict por `advance_id`; sin persistencia en la demo).
+
+| Transición | Condición | Clave de idempotencia |
+|---|---|---|
+| (nada) → `EMITIDO` | persona autorizada y monto = anticipo del rol; el giro se ejecuta y **abre el caso** | `giro_anticipo:{trip_id}` |
+| `EMITIDO` → `LIQUIDADO` | giro ejecutado o `giro_final = 0` | `liquidacion:{advance_id}` |
+
+Reglas:
+- Un viaje tiene un solo caso abierto (RF-02c): un segundo `girar_anticipo` con el mismo `trip_id` devuelve el caso original, sin movimiento.
+- Si el giro del anticipo falla, no se crea el caso (RF-02b); el rollback lo hace `TransactionManager`.
+- Misma clave y mismo monto → devuelve la respuesta original, sin nuevo movimiento.
+- Misma clave con otro monto → `ValueError("idempotency_conflict")`, sin movimiento.
+- Liquidar un anticipo `LIQUIDADO` o inexistente → error, aunque la clave sea nueva.
+- Las claves no incluyen tiempo; viven mientras viva el proceso.
+
+No se modifica `src/core/idempotency.py` (su clave por minuto sirve para el flujo freelancer). Las tools de anticipo usan su propio almacén de claves de negocio; el giro sí pasa por `TransactionManager` para conservar estado y rollback. **(decidido, D-06)**
+
+## 4b. Cuentas de origen y destino
+
+Para las pruebas, cada integrante del equipo abre su cuenta en Belo e interpreta un rol (vendedor, usuario o conductor). El giro tiene dos modos con la misma interfaz:
+
+| | Mock (demo sin credenciales) | Belo real |
+|---|---|---|
+| Origen | `cuenta_empresa` (cuenta `local`, COLt) | La cuenta conectada al MCP, con saldo en COLt |
+| Destino | Cuenta por persona creada en el mock al primer giro, con id `persona:{person_id}` | `belotag` de la persona, vía transferencia `BELOTAG` en COLt (fee 0, sin mínimo) |
+| Aprobación del giro | La del flujo propio (§6) | La del dueño de la cuenta de origen en la app de belo (`awaiting_approval`) |
+| Giro final | Mismo destino que el anticipo | Mismo belotag |
+
+- La clase de acceso a Belo (`MockBeloClient` hoy) debe exponer un único método `transfer_cop(destino, monto)` que cubra ambos modos; las tools no conocen la diferencia.
+- Con Belo real, el giro es *preview → confirm* y se muestran destino, monto, comisión y vencimiento antes de confirmar.
+- Se envían COLt, que tiene 0 decimales: el monto en COP es el monto en COLt (1:1).
+- **Por verificar:** la cuenta conectada hoy no tiene saldo. Hay que fondearla en COLt (por ejemplo con un swap desde USDT) y confirmar con `preview_swap` que el par existe; no se probó.
+- **Por resolver:** hoy solo `golavi5` y `mmlufer` tienen belotag. Los otros tres integrantes deben registrarse para participar en pruebas reales.
+
+## 5. Tools del agente
+
+Se agregan a `TOOL_DEFINITIONS` y a `AgentTools`. Montos como `string`, no `number`. Ninguna tool acepta montos calculados (`saldo`, `comision`, `giro_final`): los entrega el código.
+
+| Tool | Entrada | Salida | Errores |
+|---|---|---|---|
+| `girar_anticipo` | `person_id`, `trip_id` | `Advance` (`EMITIDO`: caso abierto, pendiente por legalizar) con `tx_id` del giro | no autorizado, rol sin config, fallo del giro (sin caso) |
+| `listar_pendientes` | `person_id?` | `list[PendingCase]` | — |
+| `registrar_gastos` | `advance_id`, `expenses: list[Expense]` | `list[ClassifiedExpense]` + totales | anticipo no `EMITIDO`, gasto inválido (se marca, no falla) |
+| `liquidar_anticipo` | `advance_id`, `sale_value_cop` | `Settlement` + `status` (`pending_approval` o `settled`); al cerrar, el caso pasa a `LIQUIDADO` | anticipo no `EMITIDO`, sin gastos registrados |
+
+`girar_anticipo` no recibe el monto: sale de la config del rol (RF-02). Con Belo real el giro es un preview → confirm (D-05); en la demo con mock se ejecuta tras validar reglas.
+`listar_pendientes` (RF-11) devuelve los casos `EMITIDO` con `days_open` calculado por código. `liquidar_anticipo` calcula y, según `needs_approval`:
+- `False` → ejecuta el giro y pasa a `LIQUIDADO`.
+- `True` → devuelve `status: pending_approval` y deja la liquidación en espera (§6).
+
+Prerrequisito: un gasto registrado dos veces con el mismo `expense_id` se ignora la segunda vez.
+
+## 6. Aprobación
+
+Se reutiliza `request_human_approval` / `confirm_pending_approval` de `AgentTools`.
+
+1. `liquidar_anticipo` guarda el `Settlement` pendiente y devuelve `pending_approval` con `approval_reasons`.
+2. La app (CLI de la demo) llama `confirm_pending_approval(approved)`; el modelo no puede hacerlo (RNF-05).
+3. Aprobado → ejecuta el giro, `LIQUIDADO`, registra aprobador y momento. Rechazado → sigue `EMITIDO`, sin movimiento.
+4. El umbral de aprobación para esta función es `tolerancia_pct` y la presencia de no deducibles, no `approval_threshold_usd` (RNF-08). El resto de las tools conserva el umbral en USD.
+
+Con Belo real manda la aprobación nativa de belo (el dueño de la cuenta de origen aprueba en la app) y no se pide una segunda (D-04). En la demo con mock se usa el flujo propio de arriba.
+
+## 7. Vectores de prueba (contrato de `settle`)
+
+Rol `vendedor`: anticipo 1.000.000, comisión 10 %, base mínima 100.000, tolerancia 5 %.
+
+| Caso | Deducibles | Venta | Saldo | Utilidad | Comisión | Giro | Pendiente | Aprobación |
+|---|---|---|---|---|---|---|---|---|
+| Con utilidad | 1.200.000 | 3.000.000 | +200.000 | 1.800.000 | 180.000 | **380.000** | 0 | Sí (exceso 20 %) |
+| Sin utilidad | 1.200.000 | 1.100.000 | +200.000 | −100.000 | 10.000 | **210.000** | 0 | Sí (exceso 20 %) |
+| Sobra anticipo | 800.000 | 3.000.000 | −200.000 | 2.200.000 | 220.000 | **20.000** | 0 | No |
+| Compensación mayor | 100.000 | 150.000 | −900.000 | 50.000 | 10.000 | **0** | 890.000 | No |
+| Con no deducible | 1.000.000 (+ 50.000 no ded.) | 3.000.000 | 0 | 2.000.000 | 200.000 | **200.000** | 0 | Sí (no deducible) |
+
+Los 3 primeros son los de la evaluación; los 2 últimos son los límites que esa evaluación dejó sin cubrir.
+
+## 8. Pruebas
+
+En `tests/test_advances.py`, además de los de `tests/test_smoke.py`:
+1. Vectores de §7 contra `settle` (parametrizado).
+1b. Apertura del caso: giro exitoso crea `Advance` `EMITIDO`; giro fallido no crea caso; persona no autorizada rechazada; segundo `girar_anticipo` del mismo viaje devuelve el caso original; `listar_pendientes` solo muestra casos `EMITIDO` y deja de mostrar el caso al liquidarse.
+2. `classify`: sin soporte, categoría inválida, monto ≤ 0, tope excedido.
+3. Idempotencia: reintento con mismo monto, mismo con otro monto, reintento tras más de 60 s (monkeypatch del reloj), 2ª liquidación.
+4. Flujo de aprobación: aprobado, rechazado, el modelo no puede aprobar.
+5. Integración: `liquidar_anticipo` vía `AgentTools.execute` sobre `MockBeloClient`, comprobando el saldo de la cuenta `local`.
+6. Config: valor ausente o fuera de rango falla al cargar.
+
+## 9. Demo
+
+`python -m src.demo.cli` agrega un escenario que **envía el anticipo** (abre el caso pendiente por legalizar) y luego legaliza los 3 primeros casos de §7. El escenario termina listando pendientes antes y después de liquidar para mostrar que el caso se cierra. Criterio: corre de principio a fin sin pasos manuales ocultos (RNF-07). Punto de control de la evaluación: si a mitad del plazo las 3 tools no reproducen esos casos, UC-01b pasa a slide de «siguientes pasos».
+
+## 10. Tareas
+
+| ID | Tarea | Depende de | Prueba |
+|---|---|---|---|
+| T-01 | `models.py` + carga y validación de la sección `anticipos` | — | §8.6 |
+| T-02 | `classify` y `settle` (funciones puras) | T-01 | §8.1, §8.2 |
+| T-03 | `store.py` con casos, estado y claves de negocio | T-01 | §8.1b, §8.3 |
+| T-04 | Tools `girar_anticipo`, `registrar_gastos`, `liquidar_anticipo`, `listar_pendientes` | T-02, T-03 | §8.1b, §8.5 |
+| T-05 | Aprobación para liquidaciones | T-04 | §8.4 |
+| T-06 | Escenario en `src/demo/cli.py` y resumen generado por código (RF-09) | T-04, T-05 | §9 |
+
+T-02 y T-03 son independientes y se pueden repartir. Las decisiones D-01 a D-06 están cerradas; no hay tareas de producto pendientes.
+
+## 11. Fuera de la especificación
+
+Persistencia, cliente real de Belo (hoy no existe en `src/`), giro en vivo por belotag, cobro de saldos pendientes y reglas tributarias reales.

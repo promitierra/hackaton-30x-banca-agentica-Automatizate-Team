@@ -85,6 +85,21 @@ cp .env.example .env
 python -m src.demo.cli
 ```
 
+### With Docker Compose
+
+```bash
+# Start (build and run in background)
+docker compose up --build -d
+
+# Stop containers and remove network
+docker compose down
+
+# Delete everything (containers, networks, volumes, and images)
+docker compose down -v --rmi all --remove-orphans
+```
+
+> Also compatible with `podman-compose`.
+
 ## Project Structure
 
 ```

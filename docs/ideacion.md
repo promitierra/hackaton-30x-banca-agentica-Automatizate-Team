@@ -2,6 +2,8 @@
 
 Embudo para evaluar ideas contra el reto ([reto.md](reto.md)). Cada paso es una compuerta: si la idea no pasa, se descarta o se ajusta antes de seguir. Una idea que pasa los 5 pasos es candidata a demo.
 
+**Versión interactiva:** abrir [`embudo-de-ideas.html`](embudo-de-ideas.html) en el navegador; calcula el puntaje ponderado y la decisión. Los cambios se guardan solo en ese navegador; usar «Copiar resumen» para pasar resultados al registro de abajo.
+
 **Regla de tiempo:** máximo 10 min por idea en los pasos 1 a 3; el paso 4 se hace en equipo.
 
 ---
@@ -119,5 +121,6 @@ Registrar el resultado en la tabla de abajo con fecha y responsable.
 | Freelancer: split de ingresos + suscripciones + aprobación | _pendiente_ | _pendiente_ | _pendiente_ | |
 | UC-01 · Anticipos y legalización de gastos | _pendiente_ | _pendiente_ | _pendiente_ | |
 | UC-02 · Agente tesorero para Agent Farms | _pendiente_ | _pendiente_ | _pendiente_ | |
+| UC-01b · Anticipos con liquidación (reformulación de UC-01) | G1–G5 Sí · V3 por confirmar | 3.8 (preliminar, un solo evaluador) | Por confirmar | 2026-11-28 |
 
 > Las tres ideas existentes ([pitch.md](pitch.md), [use-cases.md](use-cases.md)) están listadas sin puntaje: el puntaje debe asignarlo el equipo, no un solo evaluador.
