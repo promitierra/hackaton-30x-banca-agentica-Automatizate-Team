@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Iniciar sesión | belo Empresas</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fragment+Mono&family=Inter:ital,opsz,wght@0,14..32,300..900;1,14..32,300..900&family=Sofia+Sans+Extra+Condensed:wght@700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/belo-app-v3.css?v=5" />
+  </head>
+  <body>
+    <header class="belo-nav">
+      <div class="belo-nav-inner">
+        <a href="/" class="belo-brand-left" style="text-decoration: none">
+          <img src="/design/logos/belo-wordmark.svg" alt="belo" class="belo-logo-img" />
+          <span class="kicker-badge">Acceso Seguro</span>
+        </a>
+        <div class="belo-nav-right">
+          <a href="/" class="bh-nav-theme" style="text-decoration: none">← Inicio</a>
+          <button id="btn-theme" class="bh-nav-theme" type="button">Modo oscuro</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="auth-page-shell" style="min-height: calc(100dvh - 68px)">
+      <div class="modal-card" style="max-width: 480px; width: 100%; max-height: none">
+        <div class="bm-intro">
+          <h1 class="bm-title" style="font-size: 24px">Entra a tu cuenta Belo</h1>
+          <p class="bm-sub">
+            Accede con tu <strong>$belotag + PIN</strong> a tu cuenta personal (<code>/app</code>) o
+            crea una nueva organización <strong>Belo Empresas</strong>.
+          </p>
+        </div>
+
+        <div class="bm-tabs" role="tablist">
+          <button id="tab-login" class="bm-tab active" type="button">Iniciar sesión (PIN)</button>
+          <button id="tab-org" class="bm-tab" type="button">Crear Organización</button>
+        </div>
+
+        <div id="pane-login" class="bm-pane">
+          <form id="login-form" class="bm-reg-form">
+            <label class="bm-field">
+              <span>$belotag o correo</span>
+              <input
+                id="login-identifier"
+                class="bm-input"
+                type="text"
+                required
+                placeholder="@conductor_01, @supervisor_01 o @admin_flota"
+              />
+            </label>
+            <label class="bm-field">
+              <span>PIN rápido (4 dígitos)</span>
+              <input
+                id="login-pin"
+                class="bm-input"
+                type="password"
+                inputmode="numeric"
+                maxlength="8"
+                required
+                placeholder="1234"
+              />
+            </label>
+            <button class="bm-submit-full" type="submit">Entrar a mi Cuenta Belo →</button>
+          </form>
+
+          <div class="bm-divider">
+            <span>Accesos rápidos de prueba (PIN 1234)</span>
+          </div>
+
+          <div class="bm-role-list">
+            <button type="button" class="bm-role-card" data-quick-tag="@admin_flota">
+              <span class="bm-role-icon is-mint">👑</span>
+              <span class="bm-role-copy">
+                <strong class="bm-role-name">Admin Organización</strong>
+                <span class="bm-role-meta">@admin_flota · Crea equipo y Gobernanza IA</span>
+              </span>
+            </button>
+            <button type="button" class="bm-role-card" data-quick-tag="@supervisor_01">
+              <span class="bm-role-icon is-violet">🛡️</span>
+              <span class="bm-role-copy">
+                <strong class="bm-role-name">Supervisor de Flota</strong>
+                <span class="bm-role-meta">@supervisor_01 · Audita GPS y aprueba giros</span>
+              </span>
+            </button>
+            <button type="button" class="bm-role-card is-primary" data-quick-tag="@conductor_01">
+              <span class="bm-role-icon is-violet">🚛</span>
+              <span class="bm-role-copy">
+                <strong class="bm-role-name">Conductor (con invitación pendiente)</strong>
+                <span class="bm-role-meta">@conductor_01 · Ver notificación de contrato en /app</span>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <div id="pane-org" class="bm-pane" hidden>
+          <form id="org-form" class="bm-reg-form">
+            <label class="bm-field">
+              <span>Nombre de la Organización</span>
+              <input id="comp-name" class="bm-input" type="text" required placeholder="Transportes Andes S.A.S" />
+            </label>
+            <label class="bm-field">
+              <span>$belotag de Tesorería</span>
+              <input id="comp-tag" class="bm-input" type="text" required placeholder="@andes_flota" />
+            </label>
+            <label class="bm-field">
+              <span>Nombre del Admin / Jefe</span>
+              <input id="comp-admin-name" class="bm-input" type="text" required placeholder="Juan Ferrer" />
+            </label>
+            <div class="ba-team-grid">
+              <label class="bm-field">
+                <span>$belotag Admin</span>
+                <input id="comp-admin-tag" class="bm-input" type="text" required placeholder="@juan_admin" />
+              </label>
+              <label class="bm-field">
+                <span>PIN Admin</span>
+                <input id="comp-admin-pin" class="bm-input" type="text" maxlength="6" required value="1234" />
+              </label>
+            </div>
+            <button class="bm-submit-full" type="submit">
+              Crear Organización y entrar a /admin →
+            </button>
+          </form>
+        </div>
+
+        <div id="login-error" class="bm-feedback" hidden>
+          <span id="login-error-text"></span>
+        </div>
+      </div>
+    </main>
+
+    <script src="/belo-session.js"></script>
+    <script>
+      document.addEventListener("DOMContentLoaded", () => {
+        BeloApp.initTheme("btn-theme");
+        const tabLogin = document.getElementById("tab-login");
+        const tabOrg = document.getElementById("tab-org");
+        const paneLogin = document.getElementById("pane-login");
+        const paneOrg = document.getElementById("pane-org");
+        const errBox = document.getElementById("login-error");
+        const errTxt = document.getElementById("login-error-text");
+
+        function setTab(mode) {
+          const isOrg = mode === "org";
+          tabLogin.classList.toggle("active", !isOrg);
+          tabOrg.classList.toggle("active", isOrg);
+          paneLogin.hidden = isOrg;
+          paneOrg.hidden = !isOrg;
+          errBox.hidden = true;
+        }
+        tabLogin.addEventListener("click", () => setTab("login"));
+        tabOrg.addEventListener("click", () => setTab("org"));
+        if (new URLSearchParams(window.location.search).get("tab") === "org") {
+          setTab("org");
+        }
+
+        async function doLogin(identifier, pin) {
+          errBox.hidden = true;
+          try {
+            const res = await BeloApp.apiJson("/api/auth/login", "POST", { identifier, pin });
+            BeloApp.setSession({
+              belotag: res.user.belotag,
+              name: res.user.name,
+              role: res.role,
+              pin,
+            });
+            window.location.href = "/app";
+          } catch (err) {
+            errTxt.textContent = err.message;
+            errBox.hidden = false;
+          }
+        }
+
+        document.getElementById("login-form").addEventListener("submit", (e) => {
+          e.preventDefault();
+          doLogin(
+            document.getElementById("login-identifier").value.trim(),
+            document.getElementById("login-pin").value.trim()
+          );
+        });
+
+        document.querySelectorAll("[data-quick-tag]").forEach((btn) => {
+          btn.addEventListener("click", () => doLogin(btn.dataset.quickTag, "1234"));
+        });
+
+        document.getElementById("org-form").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          errBox.hidden = true;
+          try {
+            const pin = document.getElementById("comp-admin-pin").value.trim();
+            const res = await BeloApp.apiJson("/api/company/setup", "POST", {
+              company_name: document.getElementById("comp-name").value,
+              company_belotag: document.getElementById("comp-tag").value,
+              admin_name: document.getElementById("comp-admin-name").value,
+              admin_belotag: document.getElementById("comp-admin-tag").value,
+              admin_pin: pin,
+            });
+            BeloApp.setSession({
+              belotag: res.admin.belotag,
+              name: res.admin.name,
+              role: "admin",
+              pin,
+            });
+            window.location.href = "/admin";
+          } catch (err) {
+            errTxt.textContent = err.message;
+            errBox.hidden = false;
+          }
+        });
+      });
+    </script>
+  </body>
+</html>

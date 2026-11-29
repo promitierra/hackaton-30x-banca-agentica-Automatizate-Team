@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mi Cuenta Personal | belo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fragment+Mono&family=Inter:ital,opsz,wght@0,14..32,300..900;1,14..32,300..900&family=Sofia+Sans+Extra+Condensed:wght@700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/belo-app-v3.css?v=5" />
+  </head>
+  <body>
+    <header class="belo-nav">
+      <div class="belo-nav-inner">
+        <a href="/app" class="belo-brand-left" style="text-decoration: none">
+          <img src="/design/logos/belo-wordmark.svg" alt="belo" class="belo-logo-img" />
+          <span class="kicker-badge">Cuenta Personal</span>
+        </a>
+
+        <div class="belo-nav-right">
+          <span id="app-user-pill" class="addr-tag">@usuario</span>
+          <button id="btn-logout" class="bh-nav-theme" type="button">Cerrar sesión</button>
+          <button id="btn-theme" class="bh-nav-theme" type="button">Modo oscuro</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="wrap" style="max-width: 980px">
+      <div style="display: grid; gap: 22px">
+        <!-- 1. Cuenta Personal Belo (independiente de la empresa) -->
+        <section class="bcard">
+          <div class="row-between">
+            <div>
+              <span class="bp-label">CUENTA PERSONAL BELO · INDEPENDIENTE</span>
+              <h1 id="personal-greeting" style="font-size: 28px; margin-top: 4px">Hola</h1>
+            </div>
+            <span class="pill pill-ok">Privado · Solo tú lo ves</span>
+          </div>
+
+          <div class="balance-preview">
+            <div class="bp-head">
+              <span class="bp-label">SALDO PERSONAL DISPONIBLE</span>
+              <span id="personal-tag" class="bp-trend">@usuario</span>
+            </div>
+            <p id="personal-balance" class="bp-amount">0 COLt</p>
+            <p class="sub-line">
+              Tu saldo personal está separado de la tesorería de cualquier organización. Los anticipos
+              aprobados por tu empresa llegan aquí por <code>$belotag</code> sin comisión.
+            </p>
+          </div>
+        </section>
+
+        <!-- 2. Notificaciones e Invitaciones de Smart Contract -->
+        <section class="bcard">
+          <div class="row-between">
+            <div>
+              <h2 style="font-size: 19px">Notificaciones y Contratos Inteligentes</h2>
+              <p class="sub-line">
+                Revisa las reglas de gobernanza y cómo te monitorea el agente antes de aceptar.
+              </p>
+            </div>
+            <span id="notif-badge" class="pill pill-wait">0 pendientes</span>
+          </div>
+          <div id="notif-list" style="display: flex; flex-direction: column; gap: 12px"></div>
+        </section>
+
+        <!-- 3. Mis Organizaciones (Belo Empresas) -->
+        <section class="bcard">
+          <div class="row-between">
+            <div>
+              <h2 style="font-size: 19px">Mis Organizaciones · Belo Empresas</h2>
+              <p class="sub-line">
+                Cambia a tu espacio de trabajo empresarial según tu rol asignado.
+              </p>
+            </div>
+            <a href="/login?tab=org" class="btn btn-ghost btn-sm" style="text-decoration: none">
+              + Crear Organización
+            </a>
+          </div>
+
+          <div id="org-workspace-card" class="balance-preview"></div>
+        </section>
+      </div>
+    </main>
+
+    <script src="/belo-session.js"></script>
+    <script>
+      document.addEventListener("DOMContentLoaded", async () => {
+        BeloApp.initTheme("btn-theme");
+        const sess = BeloApp.requireSession();
+        if (!sess) return;
+
+        document.getElementById("btn-logout").addEventListener("click", () => {
+          BeloApp.clearSession();
+          window.location.href = "/login";
+        });
+
+        async function loadAndRender() {
+          const state = await BeloApp.apiJson("/api/state");
+          const user = (state.users || []).find((u) => u.belotag === sess.belotag);
+          if (!user) {
+            BeloApp.clearSession();
+            window.location.href = "/login";
+            return;
+          }
+
+          document.getElementById("app-user-pill").textContent = `${user.belotag} · ${user.role}`;
+          document.getElementById("personal-greeting").textContent = `Hola, ${user.name}`;
+          document.getElementById("personal-tag").textContent = `${user.belotag} · $0 comisión`;
+          document.getElementById("personal-balance").textContent = BeloApp.formatColt(
+            user.personal_balance_colt || 0
+          );
+
+          // Render notificaciones de Smart Contract
+          const notifs = user.notifications || [];
+          const pending = notifs.filter((n) => n.status === "pending").length;
+          const badge = document.getElementById("notif-badge");
+          badge.textContent = pending > 0 ? `${pending} pendiente(s)` : "Al día";
+          badge.className = `pill ${pending > 0 ? "pill-err" : "pill-ok"}`;
+
+          const notifList = document.getElementById("notif-list");
+          if (!notifs.length) {
+            notifList.innerHTML = `<p class="sub-line">No tienes invitaciones ni contratos pendientes por revisar.</p>`;
+          } else {
+            notifList.innerHTML = notifs
+              .map(
+                (n) => `
+                <div class="bh-contract-gate" style="box-shadow: none; border: 1px solid var(--belo-border)">
+                  <div class="row-between">
+                    <span class="bh-contract-badge">${n.org_name} · ${n.contract_id}</span>
+                    <span class="pill ${
+                      n.status === "accepted" ? "pill-ok" : n.status === "rejected" ? "pill-err" : "pill-wait"
+                    }">${n.status === "accepted" ? "Aceptado" : n.status === "rejected" ? "Rechazado" : "Pendiente"}</span>
+                  </div>
+                  <h3 class="bh-contract-title">${n.title}</h3>
+                  <p class="bh-contract-desc"><strong>Cómo te monitorea el agente:</strong> ${n.monitoring_note}</p>
+                  <ul class="bh-contract-list">
+                    ${(n.rules || []).map((r) => `<li>${r}</li>`).join("")}
+                  </ul>
+                  ${
+                    n.status === "pending"
+                      ? `<div style="display:flex; gap:10px; margin-top:6px">
+                           <button class="btn btn-primary btn-sm" data-resp-id="${n.notification_id}" data-decision="accept">Aceptar Smart Contract →</button>
+                           <button class="btn btn-ghost btn-sm" data-resp-id="${n.notification_id}" data-decision="reject">Rechazar</button>
+                         </div>`
+                      : ""
+                  }
+                </div>`
+              )
+              .join("");
+
+            notifList.querySelectorAll("[data-resp-id]").forEach((btn) => {
+              btn.addEventListener("click", async () => {
+                btn.disabled = true;
+                await BeloApp.apiJson("/api/notifications/respond", "POST", {
+                  belotag: user.belotag,
+                  notification_id: btn.dataset.respId,
+                  decision: btn.dataset.decision,
+                });
+                await loadAndRender();
+              });
+            });
+          }
+
+          // Render Organización
+          const orgCard = document.getElementById("org-workspace-card");
+          const comp = state.company;
+          if (user.role === "conductor") {
+            const canEnter = Boolean(user.contract_accepted);
+            orgCard.innerHTML = `
+              <div class="row-between">
+                <div>
+                  <strong style="font-size:16px; color: var(--belo-ink)">${comp.name}</strong>
+                  <div class="tx-meta">Tesorería ${comp.belotag} · Tu rol: <strong>Conductor</strong></div>
+                </div>
+                ${
+                  canEnter
+                    ? `<a href="/conductor" class="btn btn-primary btn-sm" style="text-decoration:none">Entrar a App Conductor →</a>`
+                    : `<span class="pill pill-wait">Acepta el Smart Contract arriba para activar</span>`
+                }
+              </div>`;
+          } else {
+            orgCard.innerHTML = `
+              <div class="row-between">
+                <div>
+                  <strong style="font-size:16px; color: var(--belo-ink)">${comp.name}</strong>
+                  <div class="tx-meta">Tesorería ${comp.belotag} (${BeloApp.formatColt(
+                    state.fleet_balance_colt
+                  )}) · Tu rol: <strong>${user.role.toUpperCase()}</strong></div>
+                </div>
+                <a href="/admin" class="btn btn-primary btn-sm" style="text-decoration:none">
+                  Entrar a Consola Belo Empresas →
+                </a>
+              </div>`;
+          }
+        }
+
+        await loadAndRender();
+      });
+    </script>
+  </body>
+</html>

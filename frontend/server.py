@@ -130,6 +130,17 @@ class GovernanceInput(BaseModel):
     medellin_radius_km: float = Field(default=10.0, ge=1.0, le=50.0)
 
 
+class AiGovernanceInput(BaseModel):
+    prompt: str = Field(..., min_length=4, max_length=1200)
+    apply: bool = Field(default=False)
+
+
+class NotificationRespondInput(BaseModel):
+    belotag: str = Field(..., min_length=2, max_length=60)
+    notification_id: str = Field(..., min_length=3, max_length=64)
+    decision: Literal["accept", "reject"]
+
+
 class LocationPingInput(BaseModel):
     belotag: str = Field(..., min_length=2, max_length=60)
     coords: list[float] = Field(..., min_length=2, max_length=2)
@@ -261,11 +272,13 @@ def _initial_state() -> dict[str, Any]:
                 "belotag": "@admin_flota",
                 "role": "admin",
                 "pin": "1234",
+                "personal_balance_colt": Decimal("850000"),
                 "contract_accepted": True,
                 "trip_id": "ALL",
                 "coords": [-74.1155, 4.6285],
                 "gps_source": "simulated",
                 "last_ping_at": _now_iso(),
+                "notifications": [],
             },
             "@supervisor_01": {
                 "name": "Supervisor Ruta",
@@ -273,11 +286,13 @@ def _initial_state() -> dict[str, Any]:
                 "belotag": "@supervisor_01",
                 "role": "supervisor",
                 "pin": "1234",
+                "personal_balance_colt": Decimal("420000"),
                 "contract_accepted": True,
                 "trip_id": "ALL",
                 "coords": [-74.7375, 5.9011],
                 "gps_source": "simulated",
                 "last_ping_at": _now_iso(),
+                "notifications": [],
             },
             "@conductor_01": {
                 "name": "Carlos R.",
@@ -285,11 +300,34 @@ def _initial_state() -> dict[str, Any]:
                 "belotag": "@conductor_01",
                 "role": "conductor",
                 "pin": "1234",
+                "personal_balance_colt": Decimal("185000"),
                 "contract_accepted": False,
                 "trip_id": "VIAJE-BOG-MED-042",
                 "coords": coords,
                 "gps_source": "simulated",
                 "last_ping_at": _now_iso(),
+                "notifications": [
+                    {
+                        "notification_id": "notif_sc_001",
+                        "type": "contract_invitation",
+                        "org_name": "Transportes Promitierra",
+                        "org_belotag": "@flota_promitierra",
+                        "assigned_role": "conductor",
+                        "contract_id": "SC-BOG-MED-042",
+                        "title": "Invitación + Smart Contract de Ruta (Bogotá → Medellín)",
+                        "monitoring_note": (
+                            "El agente Sol solo valida tu GPS cuando solicitas un anticipo o activas seguimiento en ruta. "
+                            "Nunca accede a tu saldo personal de Belo."
+                        ),
+                        "rules": [
+                            "Hito 1 · Puerto Triunfo: radio 8.0 km · hasta 400.000 COLt",
+                            "Hito 2 · Medellín Central Mayorista: radio 10.0 km · liquidación UC-01b hasta 1.000.000 COLt",
+                            "Desembolso directo por $belotag con $0 comisión (requiere aprobación del Supervisor/Admin)",
+                        ],
+                        "status": "pending",
+                        "created_at": _now_iso(),
+                    }
+                ],
             },
         },
         "drivers": {
@@ -367,11 +405,13 @@ def _serialize_state() -> dict[str, Any]:
                 "email": u.get("email", ""),
                 "role": u["role"],
                 "pin": u["pin"],
+                "personal_balance_colt": str(u.get("personal_balance_colt", Decimal("0"))),
                 "contract_accepted": bool(u.get("contract_accepted", False)),
                 "trip_id": u.get("trip_id", "VIAJE-BOG-MED-042"),
                 "coords": u.get("coords", STATE["active_driver_coords"]),
                 "gps_source": u.get("gps_source", "simulated"),
                 "last_ping_at": u.get("last_ping_at", _now_iso()),
+                "notifications": u.get("notifications", []),
             }
         )
     return {
@@ -502,7 +542,7 @@ app = FastAPI(title="Belo · UC-01 Agente de Anticipos y Geocercas")
 async def disable_static_cache(request, call_next):
     response = await call_next(request)
     path = request.url.path
-    if path == "/" or path.endswith((".html", ".css", ".js", ".json")):
+    if path in ("/", "/login", "/app", "/conductor", "/admin") or path.endswith((".html", ".css", ".js", ".json")):
         response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
         response.headers["Pragma"] = "no-cache"
     return response
@@ -595,11 +635,13 @@ def create_company_user(payload: CreateUserInput) -> dict[str, Any]:
         "belotag": belotag,
         "role": payload.role,
         "pin": pin,
+        "personal_balance_colt": Decimal("0"),
         "contract_accepted": payload.role != "conductor",
         "trip_id": payload.trip_id.strip() or "VIAJE-BOG-MED-042",
         "coords": coords,
         "gps_source": "simulated",
         "last_ping_at": _now_iso(),
+        "notifications": [_make_contract_notification(payload.role)] if payload.role == "conductor" else [],
     }
     STATE["users"][belotag] = user_obj
     if payload.role == "conductor":
@@ -998,6 +1040,9 @@ def admin_decide(payload: AdminDecideInput) -> dict[str, Any]:
     driver = STATE["drivers"].get(target["driver_belotag"])
     if driver:
         driver["balance_colt"] += amount
+    user_rec = STATE["users"].get(target["driver_belotag"])
+    if user_rec:
+        user_rec["personal_balance_colt"] = user_rec.get("personal_balance_colt", Decimal("0")) + amount
 
     target["status"] = "confirmed"
     target["tx_id"] = tx_id
@@ -1119,9 +1164,185 @@ async def sol_live_session(payload: LiveSessionInput) -> JSONResponse:
     return JSONResponse(content=safe_payload, headers={"Cache-Control": "no-store"})
 
 
+def _make_contract_notification(role: str) -> dict[str, Any]:
+    ms = STATE["smart_contract"]["milestones"]
+    rules = [
+        f"{m['label']}: radio {m['radius_km']} km · hasta {_format_colt(Decimal(str(m['max_colt'])))} ({m['rule']})"
+        for m in ms
+    ]
+    rules.append("Desembolso por $belotag con $0 comisión (tu cuenta personal Belo se mantiene independiente)")
+    return {
+        "notification_id": f"notif_{secrets.token_hex(4)}",
+        "type": "contract_invitation",
+        "org_name": STATE["company"]["name"],
+        "org_belotag": STATE["company"]["belotag"],
+        "assigned_role": role,
+        "contract_id": STATE["smart_contract"]["contract_id"],
+        "title": f"Invitación a {STATE['company']['name']} · Smart Contract ({role})",
+        "monitoring_note": (
+            "El agente Sol solo consulta tu ubicación GPS cuando solicitas fondos o activas el monitoreo de ruta. "
+            "Tu saldo personal de Belo nunca es visible ni editable por la empresa."
+        ),
+        "rules": rules,
+        "status": "pending",
+        "created_at": _now_iso(),
+    }
+
+
+@app.post("/api/notifications/respond")
+def respond_notification(payload: NotificationRespondInput) -> dict[str, Any]:
+    belotag = _normalize_belotag(payload.belotag)
+    user = STATE["users"].get(belotag)
+    if not user:
+        raise HTTPException(status_code=404, detail="Usuario no encontrado.")
+    notif = next(
+        (n for n in user.get("notifications", []) if n["notification_id"] == payload.notification_id),
+        None,
+    )
+    if not notif:
+        raise HTTPException(status_code=404, detail="Notificación no encontrada.")
+    accepted = payload.decision == "accept"
+    notif["status"] = "accepted" if accepted else "rejected"
+    if accepted:
+        user["contract_accepted"] = True
+        if belotag in STATE["drivers"]:
+            STATE["drivers"][belotag]["contract_accepted"] = True
+    STATE["audit_log"].append(
+        {
+            "id": f"aud_{secrets.token_hex(4)}",
+            "time": _now_iso(),
+            "action": f"Contrato {'aceptado' if accepted else 'rechazado'} · {belotag}",
+            "status": "CONTRACT_SIGNED" if accepted else "CONTRACT_REJECTED",
+            "tag_type": "ok" if accepted else "block",
+            "detail": f"{user['name']} respondió a la invitación de {notif['org_name']} ({notif['contract_id']}).",
+            "tx_id": "—",
+            "actor": belotag,
+        }
+    )
+    return {"ok": True, "status": notif["status"], "state": _serialize_state()}
+
+
+def _parse_governance_deterministic(prompt: str) -> dict[str, Any]:
+    text = prompt.lower().replace(".", "").replace(",", "")
+    nums = [int(n) for n in re.findall(r"\b(\d{2,7})\b", text)]
+    h1_max = 400000
+    h2_max = 1000000
+    h1_rad = 8.0
+    h2_rad = 10.0
+    for n in nums:
+        if 100000 <= n <= 900000:
+            h1_max = n
+        elif n >= 950000:
+            h2_max = n
+        elif 1 <= n <= 30:
+            h1_rad = float(n)
+    if "supervisor" in text:
+        sup_cap = 300000
+        for n in nums:
+            if 50000 <= n <= 500000:
+                sup_cap = n
+                break
+    else:
+        sup_cap = 400000
+    return {
+        "puerto_triunfo_max_colt": h1_max,
+        "puerto_triunfo_radius_km": h1_rad,
+        "medellin_max_colt": h2_max,
+        "medellin_radius_km": h2_rad,
+        "supervisor_approval_cap_colt": sup_cap,
+        "summary_es": (
+            f"Borrador generado: Hito 1 (Puerto Triunfo) hasta {h1_max:,} COLt en radio {h1_rad} km; "
+            f"Hito 2 (Medellín) hasta {h2_max:,} COLt en radio {h2_rad} km; "
+            f"Supervisor aprueba hasta {sup_cap:,} COLt."
+        ).replace(",", "."),
+        "intent_source": "deterministic",
+    }
+
+
+@app.post("/api/company/governance/ai")
+async def ai_governance(payload: AiGovernanceInput) -> dict[str, Any]:
+    proposal = _parse_governance_deterministic(payload.prompt)
+    if DEEPSEEK_API_KEY:
+        sys_prompt = (
+            "Eres el Agente de Gobernanza de Belo Empresas. Convierte la instrucción del administrador en reglas "
+            "determinísticas de Smart Contract para anticipos de flota en Colombia (moneda COLt). "
+            "Responde SOLO JSON válido con estas claves exactas: "
+            '{"puerto_triunfo_max_colt":400000,"puerto_triunfo_radius_km":8.0,'
+            '"medellin_max_colt":1000000,"medellin_radius_km":10.0,'
+            '"supervisor_approval_cap_colt":400000,"summary_es":"Resumen claro en español de 1 frase"}'
+        )
+        try:
+            async with httpx.AsyncClient(timeout=9.0) as client:
+                resp = await client.post(
+                    "https://api.deepseek.com/chat/completions",
+                    headers={"Authorization": f"Bearer {DEEPSEEK_API_KEY}", "Content-Type": "application/json"},
+                    json={
+                        "model": "deepseek-chat",
+                        "temperature": 0.0,
+                        "response_format": {"type": "json_object"},
+                        "messages": [
+                            {"role": "system", "content": sys_prompt},
+                            {"role": "user", "content": payload.prompt},
+                        ],
+                    },
+                )
+                if resp.status_code == 200:
+                    parsed = json.loads(resp.json()["choices"][0]["message"]["content"])
+                    proposal = {
+                        "puerto_triunfo_max_colt": max(50000, int(parsed.get("puerto_triunfo_max_colt", 400000))),
+                        "puerto_triunfo_radius_km": max(1.0, min(50.0, float(parsed.get("puerto_triunfo_radius_km", 8.0)))),
+                        "medellin_max_colt": max(100000, int(parsed.get("medellin_max_colt", 1000000))),
+                        "medellin_radius_km": max(1.0, min(50.0, float(parsed.get("medellin_radius_km", 10.0)))),
+                        "supervisor_approval_cap_colt": max(50000, int(parsed.get("supervisor_approval_cap_colt", 400000))),
+                        "summary_es": str(parsed.get("summary_es", proposal["summary_es"])),
+                        "intent_source": "deepseek-chat",
+                    }
+        except Exception:
+            pass
+
+    if payload.apply:
+        update_governance(
+            GovernanceInput(
+                puerto_triunfo_max_colt=proposal["puerto_triunfo_max_colt"],
+                puerto_triunfo_radius_km=proposal["puerto_triunfo_radius_km"],
+                medellin_max_colt=proposal["medellin_max_colt"],
+                medellin_radius_km=proposal["medellin_radius_km"],
+            )
+        )
+        # Notificar a los conductores sobre la nueva versión del Smart Contract
+        for u in STATE["users"].values():
+            if u["role"] == "conductor":
+                u.setdefault("notifications", []).insert(0, _make_contract_notification("conductor"))
+                u["contract_accepted"] = False
+                if u["belotag"] in STATE["drivers"]:
+                    STATE["drivers"][u["belotag"]]["contract_accepted"] = False
+
+    return {"ok": True, "applied": payload.apply, "proposal": proposal, "state": _serialize_state()}
+
+
 @app.get("/")
-def index() -> FileResponse:
-    return FileResponse(BASE_DIR / "uc01-map.html")
+def page_landing() -> FileResponse:
+    return FileResponse(BASE_DIR / "index.html")
+
+
+@app.get("/login")
+def page_login() -> FileResponse:
+    return FileResponse(BASE_DIR / "login.html")
+
+
+@app.get("/app")
+def page_personal_app() -> FileResponse:
+    return FileResponse(BASE_DIR / "app.html")
+
+
+@app.get("/conductor")
+def page_conductor() -> FileResponse:
+    return FileResponse(BASE_DIR / "conductor.html")
+
+
+@app.get("/admin")
+def page_admin() -> FileResponse:
+    return FileResponse(BASE_DIR / "admin.html")
 
 
 app.mount("/", StaticFiles(directory=str(BASE_DIR), html=True), name="static")

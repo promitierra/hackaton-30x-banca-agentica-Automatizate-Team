@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>belo Empresas | Banca Agéntica y Gobernanza para Flotas</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fragment+Mono&family=Inter:ital,opsz,wght@0,14..32,300..900;1,14..32,300..900&family=Sofia+Sans+Extra+Condensed:wght@700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/belo-app-v3.css?v=5" />
+  </head>
+  <body>
+    <header class="belo-nav">
+      <div class="belo-nav-inner">
+        <a href="/" class="belo-brand-left" style="text-decoration: none">
+          <img src="/design/logos/belo-wordmark.svg" alt="belo" class="belo-logo-img" />
+          <span class="kicker-badge">belo Empresas</span>
+        </a>
+
+        <div class="belo-nav-right">
+          <a href="/login" class="bh-nav-account" style="text-decoration: none">Iniciar sesión</a>
+          <a href="/login?tab=org" class="btn btn-primary btn-sm" style="text-decoration: none">
+            Crear Organización
+          </a>
+          <button id="btn-theme" class="bh-nav-theme" type="button">Modo oscuro</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="auth-page-shell" style="min-height: calc(100dvh - 68px)">
+      <div class="auth-page-grid">
+        <section class="auth-page-intro">
+          <div class="bh-badge" style="width: fit-content">
+            <span class="bh-badge-pill">
+              <span class="bh-mint-dot" aria-hidden="true"></span>
+              <span>Banca Agéntica · LATAM</span>
+            </span>
+            <span class="bh-badge-text">Gobernanza + Smart Contracts + $belotag</span>
+          </div>
+
+          <h1 class="auth-hero-title">
+            Crea tu organización en <em>belo Empresas</em> y gobierna los anticipos de tu flota
+          </h1>
+
+          <p class="auth-hero-sub">
+            Separa tu <strong>cuenta personal de Belo</strong> de la tesorería empresarial. Invita
+            Supervisores y Conductores, define las reglas del Smart Contract con ayuda de IA y
+            ejecuta giros instantáneos por <code>$belotag</code> con <strong>$0 comisión</strong>.
+          </p>
+
+          <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px">
+            <a href="/login?tab=org" class="bh-btn-primary" style="text-decoration: none">
+              <span class="bh-btn-flare" aria-hidden="true"></span>
+              <span class="bh-btn-content">
+                <span>Crear Organización Belo</span>
+                <span aria-hidden="true">→</span>
+              </span>
+            </a>
+            <a href="/login" class="bh-btn-secondary" style="text-decoration: none">
+              <span>Entrar a mi cuenta Belo</span>
+              <span aria-hidden="true">→</span>
+            </a>
+          </div>
+        </section>
+
+        <section class="auth-workflow-steps">
+          <div class="auth-step-card">
+            <span class="auth-step-num">1</span>
+            <div>
+              <strong>Cuenta Personal Independiente (/app)</strong>
+              <p>
+                Quien ya usa Belo mantiene su saldo personal intacto y recibe en notificaciones las
+                invitaciones y Smart Contracts de su organización para aceptarlos con transparencia.
+              </p>
+            </div>
+          </div>
+
+          <div class="auth-step-card">
+            <span class="auth-step-num">2</span>
+            <div>
+              <strong>Gobernanza asistida por IA (/admin)</strong>
+              <p>
+                El Admin define hitos, geocercas GPS, topes en COLt y límites de Supervisor en
+                lenguaje natural; el agente traduce las reglas al arnés determinístico.
+              </p>
+            </div>
+          </div>
+
+          <div class="auth-step-card">
+            <span class="auth-step-num">3</span>
+            <div>
+              <strong>Anticipos por Voz y GPS en vivo (/conductor)</strong>
+              <p>
+                El conductor solicita por voz a Sol, valida su ubicación contra el contrato y recibe
+                el desembolso tras aprobación humana con trazabilidad total de empresa.
+              </p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <script src="/belo-session.js"></script>
+    <script>
+      document.addEventListener("DOMContentLoaded", () => {
+        BeloApp.initTheme("btn-theme");
+      });
+    </script>
+  </body>
+</html>
