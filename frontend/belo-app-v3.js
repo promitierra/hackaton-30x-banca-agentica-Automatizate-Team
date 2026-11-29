@@ -1,18 +1,17 @@
-// UC-01 · Flota & Anticipos — UI dual Conductor/Administrador con Belo Design System, Mapbox, DeepSeek y Sol Promitierra
+// belo · UC-01 Flota & Anticipos — JS v3 (Identidad oficial belo.app + DeepSeek + Sol Promitierra + Mapbox)
 
 const MAPBOX_PUBLIC_TOKEN =
   (window.__APP_CONFIG__ && window.__APP_CONFIG__.MAPBOX_PUBLIC_TOKEN) || "";
 
 const CHECKPOINTS = {
-  origen: { label: "Bogotá · Puente Aranda (Salida)", coords: [-74.1155, 4.6285], radiusKm: 0 },
+  origen: { label: "Bogotá · Puente Aranda", coords: [-74.1155, 4.6285], radiusKm: 0 },
   puerto_triunfo: { label: "Puerto Triunfo · Parada Logística", coords: [-74.7375, 5.9011], radiusKm: 8.0 },
-  medellin_mayorista: { label: "Medellín · Central Mayorista Itagüí", coords: [-75.5906, 6.1856], radiusKm: 10.0 },
+  medellin_mayorista: { label: "Medellín · Central Mayorista", coords: [-75.5906, 6.1856], radiusKm: 10.0 },
 };
 
 let appState = null;
 let selectedRequestId = null;
-let activeView = "conductor"; // "conductor" | "admin"
-let activeAdminTab = "operar"; // "operar" | "actividad" | "politica"
+let activeView = "conductor";
 let currentTheme = "light";
 let currentDriver = { name: "Carlos R.", belotag: "@conductor_demo_01", email: "carlos@flota.co" };
 let currentGpsCoords = [-74.742, 5.899];
@@ -21,7 +20,7 @@ let map = null;
 let driverMarker = null;
 let currentAudio = null;
 
-// Voz en vivo (Sol WebSocket o fallback Web Speech API)
+// Grabación de voz (Sol WebSocket + fallback Web Speech API)
 let isRecording = false;
 let solWs = null;
 let audioCtx = null;
@@ -61,7 +60,6 @@ async function apiJson(url, method = "GET", body = null) {
   return data;
 }
 
-// Reproducción de voz con Sol Promitierra (+ fallback Web SpeechSynthesis)
 async function speakWithSol(text) {
   if (!text) return;
   if (currentAudio) {
@@ -127,7 +125,7 @@ function setVoiceUi(recording, hint) {
   const label = document.getElementById("btn-voice-label");
   const hintEl = document.getElementById("voice-hint");
   btn.classList.toggle("recording", recording);
-  label.textContent = recording ? "Detener y enviar" : "Hablar con belo";
+  label.textContent = recording ? "Detener grabación" : "Hablar con belo (Sol Promitierra)";
   if (hint) hintEl.textContent = hint;
 }
 
@@ -157,13 +155,13 @@ async function stopVoiceRecording() {
     try { browserRec.stop(); } catch {}
     browserRec = null;
   }
-  setVoiceUi(false, "Transcripción lista · puedes editar o enviar");
+  setVoiceUi(false, "Transcripción lista · pulsa Continuar >");
 }
 
 function startBrowserSpeechFallback() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) {
-    setVoiceUi(false, "Tu navegador no soporta micrófono directo; escribe tu pedido abajo.");
+    setVoiceUi(false, "Usa los botones rápidos o escribe abajo.");
     return;
   }
   browserRec = new SR();
@@ -178,7 +176,7 @@ function startBrowserSpeechFallback() {
     if (isRecording) stopVoiceRecording();
   };
   browserRec.start();
-  setVoiceUi(true, "Escuchando en español (micrófono navegador)...");
+  setVoiceUi(true, "Escuchando en español...");
 }
 
 async function toggleVoiceRecording() {
@@ -186,10 +184,8 @@ async function toggleVoiceRecording() {
     await stopVoiceRecording();
     return;
   }
-
   const inputEl = document.getElementById("conductor-input");
   setVoiceUi(true, "Conectando micrófono con Sol Promitierra...");
-
   try {
     const session = await apiJson("/api/sol/live-sessions", "POST", { language: "es" });
     mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -199,11 +195,9 @@ async function toggleVoiceRecording() {
 
     solWs = new WebSocket(session.url);
     solWs.binaryType = "arraybuffer";
-
     solWs.onopen = () => {
       solWs.send(JSON.stringify({ type: "start", token: session.token }));
     };
-
     solWs.onmessage = (evt) => {
       try {
         const msg = JSON.parse(evt.data);
@@ -217,19 +211,16 @@ async function toggleVoiceRecording() {
         }
       } catch {}
     };
-
     solWs.onerror = () => {
       stopVoiceRecording();
       startBrowserSpeechFallback();
     };
-
     scriptNode.onaudioprocess = (e) => {
       if (!solWs || solWs.readyState !== WebSocket.OPEN) return;
       const samples = e.inputBuffer.getChannelData(0);
       const down = downsampleTo16k(samples, audioCtx.sampleRate);
       solWs.send(floatToPcm16(down));
     };
-
     source.connect(scriptNode);
     scriptNode.connect(audioCtx.destination);
   } catch {
@@ -248,40 +239,37 @@ function renderConductorView() {
   if (!appState) return;
   const driverObj =
     appState.drivers.find((d) => d.belotag === currentDriver.belotag) || appState.drivers[0];
-  if (driverObj) {
-    currentDriver = driverObj;
-  }
+  if (driverObj) currentDriver = driverObj;
 
   document.getElementById("drv-name").textContent = currentDriver.name;
-  document.getElementById("drv-tag").textContent = currentDriver.belotag;
+  document.getElementById("drv-tag").textContent = `${currentDriver.belotag} · Gratis en belo`;
   document.getElementById("drv-trip").textContent = currentDriver.trip_id || "VIAJE-BOG-MED-042";
   document.getElementById("drv-balance").textContent = formatColt(currentDriver.balance_colt || 0);
-  document.getElementById("drv-gps-readout").textContent = `${currentGpsCoords[0].toFixed(
+  document.getElementById("drv-gps-readout").textContent = `GPS: ${currentGpsCoords[0].toFixed(
     4
   )}, ${currentGpsCoords[1].toFixed(4)}`;
 
   const latestMine =
     appState.pending_requests.find((r) => r.driver_belotag === currentDriver.belotag) ||
     appState.pending_requests[0];
-
-  const headerEl = document.getElementById("drv-req-header");
-  const explEl = document.getElementById("drv-req-explanation");
-  const metaEl = document.getElementById("drv-req-meta");
   if (!latestMine) return;
 
-  const badgeMap = {
-    pending_approval: ["PENDIENTE ADMIN", "tag-warn"],
-    confirmed: ["APROBADO", "tag-ok"],
-    rejected: ["RECHAZADO", "tag-block"],
-    blocked_geofence: ["BLOQUEADO GPS", "tag-block"],
-    blocked_cap: ["TOPE EXCEDIDO", "tag-block"],
+  const pillMap = {
+    pending_approval: ["Pendiente Admin", "pill-wait"],
+    confirmed: ["Aprobado · Pagado", "pill-ok"],
+    rejected: ["Rechazado", "pill-err"],
+    blocked_geofence: ["Bloqueado por GPS", "pill-err"],
+    blocked_cap: ["Tope excedido", "pill-err"],
   };
-  const [badgeText, badgeCls] = badgeMap[latestMine.status] || [latestMine.status, "tag-warn"];
-  headerEl.innerHTML = `<strong>${formatColt(latestMine.amount_colt)} · ${
+  const [pText, pCls] = pillMap[latestMine.status] || [latestMine.status, "pill-wait"];
+  document.getElementById("drv-req-header").innerHTML = `
+    <strong style="font-size: 17px">${formatColt(latestMine.amount_colt)} · ${
     latestMine.checkpoint_label
-  }</strong><span class="tag ${badgeCls}">${badgeText}</span>`;
-  explEl.textContent = latestMine.explanation_es;
-  metaEl.textContent = `Motor: ${latestMine.intent_source} · ${
+  }</strong>
+    <span class="pill ${pCls}">${pText}</span>
+  `;
+  document.getElementById("drv-req-explanation").textContent = latestMine.explanation_es;
+  document.getElementById("drv-req-meta").textContent = `Motor: ${latestMine.intent_source} · ${
     latestMine.tx_id ? "tx_id: " + latestMine.tx_id : "id: " + latestMine.request_id
   }`;
 }
@@ -292,9 +280,11 @@ function renderAdminView() {
     appState.fleet_balance_colt
   );
   document.getElementById("policy-code").textContent = appState.policy_yaml;
-  document.getElementById("policy-llm-badge").textContent = appState.capabilities.llm_enabled
-    ? "DeepSeek + Core"
-    : "Parser + Core";
+  document.getElementById("drivers-code").textContent = JSON.stringify(
+    appState.drivers,
+    null,
+    2
+  );
 
   const pendingCount = appState.pending_requests.filter(
     (r) => r.status === "pending_approval"
@@ -303,15 +293,20 @@ function renderAdminView() {
   badge.hidden = pendingCount === 0;
   badge.textContent = String(pendingCount);
 
-  // Pills de selección de solicitudes
+  // Selector de solicitudes estilo .feature-card de belo.app
   const pillsEl = document.getElementById("request-pills");
   pillsEl.innerHTML = "";
   const activeReq = getActiveRequest();
   appState.pending_requests.slice(0, 4).forEach((req) => {
     const b = document.createElement("button");
     b.type = "button";
-    b.className = `req-pill ${activeReq && activeReq.request_id === req.request_id ? "active" : ""}`;
-    b.textContent = `${formatColt(req.amount_colt)} · ${req.status === "confirmed" ? "OK" : req.status === "pending_approval" ? "HITL" : "BLOQ"}`;
+    const isAct = activeReq && activeReq.request_id === req.request_id;
+    b.className = `feature-card ${isAct ? "active" : ""}`;
+    const icon =
+      req.status === "confirmed" ? "✅" : req.status === "pending_approval" ? "⏳" : "⛔";
+    b.innerHTML = `<span class="fc-icon">${icon}</span><span>${formatColt(
+      req.amount_colt
+    )} · ${req.driver_name}</span>`;
     b.addEventListener("click", () => {
       selectedRequestId = req.request_id;
       renderAdminView();
@@ -321,42 +316,52 @@ function renderAdminView() {
   });
 
   if (activeReq) {
-    const isOk = activeReq.status === "pending_approval" || activeReq.status === "confirmed";
-    const card = document.getElementById("explain-card");
-    card.className = `explain-card ${isOk ? "state-ok" : "state-blocked"}`;
     document.getElementById("explain-actor").textContent = `${activeReq.driver_name} (${activeReq.driver_belotag})`;
+    document.getElementById("explain-cue").textContent =
+      activeReq.action === "liquidacion_final"
+        ? "Liquidación final del viaje con gastos verificados (UC-01b)."
+        : "El conductor solicita este anticipo en ruta por $belotag.";
 
     const badgeEl = document.getElementById("explain-badge");
+    const barFill = document.getElementById("explain-bar-fill");
     if (activeReq.status === "confirmed") {
-      badgeEl.className = "tag tag-ok";
-      badgeEl.textContent = "CONFIRMADO";
+      badgeEl.className = "pill pill-ok";
+      badgeEl.textContent = `Confirmado · ${activeReq.tx_id}`;
+      barFill.className = "bar-fill ok";
     } else if (activeReq.status === "pending_approval") {
-      badgeEl.className = "tag tag-ok";
-      badgeEl.textContent = "GEOCERCA OK";
-    } else if (activeReq.status === "rejected") {
-      badgeEl.className = "tag tag-block";
-      badgeEl.textContent = "RECHAZADO";
+      badgeEl.className = "pill pill-ok";
+      badgeEl.textContent = "Geocerca verificada · Listo para aprobar";
+      barFill.className = "bar-fill";
     } else {
-      badgeEl.className = "tag tag-block";
-      badgeEl.textContent = "BLOQUEO PREVENTIVO";
+      badgeEl.className = "pill pill-err";
+      badgeEl.textContent =
+        activeReq.status === "rejected" ? "Rechazado por Admin" : "Bloqueado por geocerca GPS";
+      barFill.className = "bar-fill err";
     }
 
-    document.getElementById("explain-summary").textContent = activeReq.explanation_es;
     document.getElementById("kv-amount").textContent = formatColt(activeReq.amount_colt);
-    document.getElementById("kv-recipient").textContent = `${activeReq.driver_belotag} · Fee 0`;
-    document.getElementById("kv-distance").textContent = `${activeReq.distance_km} km / máx ${activeReq.radius_km} km`;
-    document.getElementById("kv-rule").textContent = `${activeReq.rule_applied} (${activeReq.intent_source})`;
+    document.getElementById("kv-distance").textContent = `${activeReq.distance_km} km`;
+    document.getElementById("kv-radius").textContent = `Máx ${activeReq.radius_km} km`;
+    document.getElementById("kv-rule").textContent = `${activeReq.rule_applied} · ${activeReq.intent_source}`;
+    document.getElementById("explain-summary").textContent = activeReq.explanation_es;
 
     const bdEl = document.getElementById("uc01b-breakdown");
     if (activeReq.breakdown) {
       const b = activeReq.breakdown;
       bdEl.hidden = false;
       bdEl.innerHTML = `
-        <div class="section-label">Desglose UC-01b (Decimal)</div>
-        <div class="breakdown-row"><span>Anticipo inicial</span><span>${formatColt(b.anticipo_inicial)}</span></div>
-        <div class="breakdown-row"><span>Hospedaje + Transp + Alim</span><span>${formatColt(Number(b.hospedaje) + Number(b.transporte) + Number(b.alimentacion))}</span></div>
-        <div class="breakdown-row"><span>No deducible (exceso)</span><span>${formatColt(b.exceso_no_deducible)}</span></div>
-        <div class="breakdown-row"><strong>Giro final liquidado</strong><strong>${formatColt(b.giro_final)}</strong></div>
+        <div class="tx-row">
+          <div><div>Anticipo inicial emitido</div><div class="tx-meta">Apertura de viaje</div></div>
+          <div class="tx-amt-neg">${formatColt(b.anticipo_inicial)}</div>
+        </div>
+        <div class="tx-row">
+          <div><div>Gastos deducibles (Hosp + Transp + Alim)</div><div class="tx-meta">No deducible: ${formatColt(b.exceso_no_deducible)}</div></div>
+          <div class="tx-amt-pos">${formatColt(b.deducibles_total)}</div>
+        </div>
+        <div class="tx-row">
+          <div><div><strong>Giro final a liquidar por $belotag</strong></div><div class="tx-meta">Cálculo puro Decimal</div></div>
+          <div class="tx-amt-pos">${formatColt(b.giro_final)}</div>
+        </div>
       `;
     } else {
       bdEl.hidden = true;
@@ -364,48 +369,39 @@ function renderAdminView() {
 
     const approveBtn = document.getElementById("btn-approve");
     const rejectBtn = document.getElementById("btn-reject");
-    approveBtn.disabled = activeReq.status !== "pending_approval" && activeReq.status !== "confirmed";
+    approveBtn.disabled =
+      activeReq.status !== "pending_approval" && activeReq.status !== "confirmed";
     approveBtn.textContent =
       activeReq.status === "confirmed"
         ? "Re-probar idempotencia >"
         : activeReq.status === "pending_approval"
-        ? "Aprobar giro >"
-        : "Bloqueado por regla";
+        ? "Aprobar giro con belo >"
+        : "Desembolso bloqueado por política";
     rejectBtn.disabled = activeReq.status !== "pending_approval";
 
     document.getElementById("hud-driver-name").textContent = activeReq.driver_name;
     syncMapWithRequest(activeReq, false);
   }
 
-  // Actividad
+  // Auditoría estilo .bp-tx-row de belo.app
   const auditEl = document.getElementById("audit-list");
   auditEl.innerHTML = appState.audit_log
     .slice()
     .reverse()
     .map(
       (entry) => `
-      <div class="audit-row">
-        <div class="audit-top">
-          <strong>${entry.action}</strong>
-          <span class="tag tag-${entry.tag_type}">${entry.status}</span>
-        </div>
-        <div>${entry.detail}</div>
-        <div class="mono-subtle">${entry.time} · tx:${entry.tx_id} · ${entry.actor}</div>
-      </div>`
-    )
-    .join("");
-
-  // Whitelist conductores
-  const wlEl = document.getElementById("whitelist-rows");
-  wlEl.innerHTML = appState.drivers
-    .map(
-      (d) => `
-      <div class="driver-row">
+      <div class="bp-tx-row">
         <div>
-          <strong>${d.name}</strong>
-          <div class="mono-subtle">${d.belotag} · ${d.email}</div>
+          <strong style="color: var(--belo-ink)">${entry.action}</strong>
+          <div class="tx-meta">${entry.detail} (${entry.time})</div>
         </div>
-        <span class="tag tag-ok">${formatColt(d.balance_colt)}</span>
+        <span class="pill ${
+          entry.tag_type === "ok"
+            ? "pill-ok"
+            : entry.tag_type === "block"
+            ? "pill-err"
+            : "pill-wait"
+        }">${entry.status}</span>
       </div>`
     )
     .join("");
@@ -424,7 +420,7 @@ function syncMapWithRequest(req, fly) {
     driverMarker.setLngLat(coords);
   }
   if (fly) {
-    map.flyTo({ center: coords, zoom: isOk ? 11.0 : 9.0, speed: 1.2 });
+    map.flyTo({ center: coords, zoom: isOk ? 10.8 : 8.8, speed: 1.25 });
   }
 }
 
@@ -441,16 +437,6 @@ function switchView(role) {
   }
 }
 
-function switchAdminTab(tab) {
-  activeAdminTab = tab;
-  document.querySelectorAll("#view-admin .seg-tab").forEach((b) => {
-    b.classList.toggle("active", b.dataset.tab === tab);
-  });
-  ["operar", "actividad", "politica"].forEach((name) => {
-    document.getElementById(`tab-${name}`).hidden = name !== tab;
-  });
-}
-
 async function refreshState() {
   try {
     appState = await apiJson("/api/state");
@@ -462,7 +448,7 @@ async function refreshState() {
 async function submitConductorRequest(messageText) {
   const btn = document.getElementById("btn-send-request");
   btn.disabled = true;
-  btn.textContent = "Evaluando con DeepSeek + Core...";
+  btn.textContent = "Validando geocerca y reglas...";
   try {
     const res = await apiJson("/api/agent/request", "POST", {
       driver_belotag: currentDriver.belotag,
@@ -473,6 +459,9 @@ async function submitConductorRequest(messageText) {
     appState = res.state;
     if (res.request) {
       selectedRequestId = res.request.request_id;
+      document.getElementById("phone-preview-amount").textContent = Number(
+        res.request.amount_colt
+      ).toLocaleString("es-CO");
       speakWithSol(res.request.explanation_es);
     } else if (res.explanation_es) {
       speakWithSol(res.explanation_es);
@@ -483,7 +472,7 @@ async function submitConductorRequest(messageText) {
     alert(err.message);
   } finally {
     btn.disabled = false;
-    btn.textContent = "Enviar al agente determinístico >";
+    btn.textContent = "Continuar >";
   }
 }
 
@@ -491,6 +480,7 @@ async function decideActiveRequest(approved) {
   const req = getActiveRequest();
   if (!req) return;
   const banner = document.getElementById("status-banner");
+  const bannerTxt = document.getElementById("status-banner-text");
   try {
     const res = await apiJson("/api/admin/decide", "POST", {
       request_id: req.request_id,
@@ -499,14 +489,14 @@ async function decideActiveRequest(approved) {
     });
     appState = res.state;
     selectedRequestId = res.request.request_id;
-    banner.textContent = res.message;
-    banner.classList.add("visible");
+    bannerTxt.textContent = res.message;
+    banner.hidden = false;
     speakWithSol(res.speech_text);
     renderConductorView();
     renderAdminView();
   } catch (err) {
-    banner.textContent = err.message;
-    banner.classList.add("visible");
+    bannerTxt.textContent = err.message;
+    banner.hidden = false;
   }
 }
 
@@ -519,7 +509,7 @@ async function addRouteAndGeofences() {
       id: "uc01-route-glow",
       type: "line",
       source: "uc01-route",
-      paint: { "line-color": "#5b2fe0", "line-width": 9, "line-opacity": 0.2 },
+      paint: { "line-color": "#5b2fe0", "line-width": 9, "line-opacity": 0.24 },
     });
     map.addLayer({
       id: "uc01-route-line",
@@ -543,7 +533,7 @@ async function addRouteAndGeofences() {
       id: "uc01-geofences-fill",
       type: "fill",
       source: "uc01-geofences",
-      paint: { "fill-color": "#00e5a0", "fill-opacity": 0.17 },
+      paint: { "fill-color": "#00e5a0", "fill-opacity": 0.18 },
     });
     map.addLayer({
       id: "uc01-geofences-stroke",
@@ -561,7 +551,7 @@ function initMap() {
     container: "map",
     style: "mapbox://styles/mapbox/light-v11",
     center: [-74.85, 5.45],
-    zoom: 6.7,
+    zoom: 6.5,
     pitch: 20,
   });
   map.addControl(new mapboxgl.NavigationControl(), "bottom-right");
@@ -581,7 +571,7 @@ function initMap() {
     const activeReq = getActiveRequest();
     const target = activeReq ? activeReq.target_checkpoint : "puerto_triunfo";
     await submitConductorRequest(
-      `Verificación GPS manual en coordenadas ${currentGpsCoords[0]}, ${currentGpsCoords[1]} para ${
+      `Ping GPS en coordenadas ${currentGpsCoords[0]}, ${currentGpsCoords[1]} solicitando 350.000 para ${
         target === "medellin_mayorista" ? "Medellín" : "Puerto Triunfo"
       }.`
     );
@@ -595,7 +585,7 @@ function openAuthModal(tab = "login") {
   document.getElementById("auth-tab-register").classList.toggle("active", isReg);
   document.getElementById("auth-pane-login").hidden = isReg;
   document.getElementById("auth-pane-register").hidden = !isReg;
-  document.getElementById("auth-feedback").classList.remove("visible");
+  document.getElementById("auth-feedback").hidden = true;
 }
 
 function closeAuthModal() {
@@ -608,9 +598,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   document.getElementById("role-btn-conductor").addEventListener("click", () => switchView("conductor"));
   document.getElementById("role-btn-admin").addEventListener("click", () => switchView("admin"));
-  document.querySelectorAll("#view-admin .seg-tab").forEach((b) => {
-    b.addEventListener("click", () => switchAdminTab(b.dataset.tab));
-  });
+  document.getElementById("btn-jump-admin").addEventListener("click", () => switchView("admin"));
 
   document.querySelectorAll(".gps-chip").forEach((chip) => {
     chip.addEventListener("click", () => {
@@ -624,7 +612,12 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   document.querySelectorAll(".prompt-chip").forEach((chip) => {
     chip.addEventListener("click", () => {
+      document.querySelectorAll(".prompt-chip").forEach((c) => c.classList.remove("active"));
+      chip.classList.add("active");
       document.getElementById("conductor-input").value = chip.dataset.msg;
+      if (chip.dataset.amount) {
+        document.getElementById("phone-preview-amount").textContent = chip.dataset.amount;
+      }
       currentGpsCoords = chip.dataset.coords.split(",").map(Number);
       currentCheckpointHint = chip.dataset.checkpoint;
       document.querySelectorAll(".gps-chip").forEach((c) => {
@@ -656,9 +649,23 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("btn-reset-demo").addEventListener("click", async () => {
     appState = await apiJson("/api/reset-demo", "POST", {});
     selectedRequestId = null;
-    document.getElementById("status-banner").classList.remove("visible");
+    document.getElementById("status-banner").hidden = true;
     renderConductorView();
     renderAdminView();
+  });
+
+  // Tabs del .code-card oscuro
+  document.getElementById("code-tab-yaml").addEventListener("click", () => {
+    document.getElementById("code-tab-yaml").classList.add("on");
+    document.getElementById("code-tab-drivers").classList.remove("on");
+    document.getElementById("policy-code").hidden = false;
+    document.getElementById("drivers-code").hidden = true;
+  });
+  document.getElementById("code-tab-drivers").addEventListener("click", () => {
+    document.getElementById("code-tab-drivers").classList.add("on");
+    document.getElementById("code-tab-yaml").classList.remove("on");
+    document.getElementById("drivers-code").hidden = false;
+    document.getElementById("policy-code").hidden = true;
   });
 
   document.getElementById("btn-theme").addEventListener("click", () => {
@@ -673,9 +680,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   });
 
-  // Auth modal bindings
+  // Modal Auth
   document.getElementById("btn-open-auth").addEventListener("click", () => openAuthModal("login"));
   document.getElementById("btn-open-register").addEventListener("click", () => openAuthModal("register"));
+  document.getElementById("btn-open-register-2").addEventListener("click", () => openAuthModal("register"));
   document.getElementById("btn-close-auth").addEventListener("click", closeAuthModal);
   document.getElementById("auth-tab-login").addEventListener("click", () => openAuthModal("login"));
   document.getElementById("auth-tab-register").addEventListener("click", () => openAuthModal("register"));
@@ -691,7 +699,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   document.getElementById("btn-quick-admin").addEventListener("click", async () => {
     await apiJson("/api/auth/login", "POST", { role: "admin", identifier: "Dueño de Flota" });
-    document.getElementById("user-pill-label").textContent = "Administrador · Flota";
+    document.getElementById("user-pill-label").textContent = "Consola Empresa";
     switchView("admin");
     closeAuthModal();
   });
@@ -699,6 +707,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("login-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const fb = document.getElementById("auth-feedback");
+    const fbTxt = document.getElementById("auth-feedback-text");
     try {
       const ident = document.getElementById("login-identifier").value.trim();
       const res = await apiJson("/api/auth/login", "POST", { role: "conductor", identifier: ident });
@@ -708,14 +717,15 @@ document.addEventListener("DOMContentLoaded", async () => {
       closeAuthModal();
       renderConductorView();
     } catch (err) {
-      fb.textContent = err.message;
-      fb.classList.add("visible");
+      fbTxt.textContent = err.message;
+      fb.hidden = false;
     }
   });
 
   document.getElementById("register-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const fb = document.getElementById("auth-feedback");
+    const fbTxt = document.getElementById("auth-feedback-text");
     try {
       const res = await apiJson("/api/drivers/register", "POST", {
         name: document.getElementById("reg-name").value,
@@ -726,15 +736,15 @@ document.addEventListener("DOMContentLoaded", async () => {
       currentDriver = res.driver;
       document.getElementById("user-pill-label").textContent = currentDriver.belotag;
       await refreshState();
-      fb.textContent = `Conductor verificado (código ${res.verification_code}). Ya puedes operar como ${currentDriver.belotag}.`;
-      fb.classList.add("visible");
+      fbTxt.textContent = `Verificado con código ${res.verification_code}. Sesión activa como ${currentDriver.belotag}.`;
+      fb.hidden = false;
       setTimeout(() => {
         switchView("conductor");
         closeAuthModal();
       }, 900);
     } catch (err) {
-      fb.textContent = err.message;
-      fb.classList.add("visible");
+      fbTxt.textContent = err.message;
+      fb.hidden = false;
     }
   });
 

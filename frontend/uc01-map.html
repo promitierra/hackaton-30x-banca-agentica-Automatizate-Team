@@ -3,426 +3,671 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>belo · UC-01 Flota &amp; Anticipos</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Fragment+Mono&family=Inter:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
+    <title>belo | Tu dinero sin fronteras — Flota UC-01</title>
     <link
       href="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./uc01-map.css?v=20261129-2" />
+    <link rel="stylesheet" href="./belo-app-v3.css" />
   </head>
   <body>
-    <div class="app-shell">
-      <!-- Topbar limpio estilo Belo -->
-      <header class="topbar">
-        <div class="brand-group">
+    <!-- Barra superior oficial estilo belo.app -->
+    <header class="belo-nav">
+      <div class="belo-nav-inner">
+        <div class="belo-brand-left">
           <img
             src="./design/logos/belo-wordmark.svg"
             alt="belo"
-            class="brand-logo"
+            class="belo-logo-img"
           />
-          <div class="brand-divider"></div>
-          <div class="brand-title">
-            <strong>UC-01 · Flota</strong>
-            <span id="user-pill-label">@conductor_demo_01</span>
-          </div>
-          <button id="btn-open-auth" class="btn-chip" type="button">
-            Cambiar cuenta
-          </button>
+          <span class="kicker-badge">belo as a Service · UC-01</span>
         </div>
 
-        <nav class="role-switcher" aria-label="Selector de vista">
+        <nav class="belo-mode-switch" aria-label="Cambiar rol">
           <button
             id="role-btn-conductor"
-            class="role-tab active"
-            data-role="conductor"
+            class="belo-mode-btn active"
             type="button"
           >
-            Conductor
+            App Conductor
           </button>
-          <button
-            id="role-btn-admin"
-            class="role-tab"
-            data-role="admin"
-            type="button"
-          >
-            Administrador
-            <span id="pending-count-badge" class="count-badge" hidden>1</span>
+          <button id="role-btn-admin" class="belo-mode-btn" type="button">
+            Consola Empresa
+            <span id="pending-count-badge" class="nav-count-pill">1</span>
           </button>
         </nav>
 
-        <div class="topbar-actions">
-          <span class="pill-badge">
-            <span class="dot"></span>
-            $BELOTAG · $0
-          </span>
-          <button id="btn-theme" class="btn-ghost" type="button">
+        <div class="belo-nav-right">
+          <span id="user-pill-label" class="addr-tag">@conductor_demo_01</span>
+          <button id="btn-open-auth" class="btn btn-ghost btn-sm" type="button">
+            Cambiar / Registrar
+          </button>
+          <button id="btn-theme" class="btn btn-ghost btn-sm" type="button">
             Modo oscuro
           </button>
         </div>
-      </header>
+      </div>
+    </header>
 
-      <!-- VISTA 1: CONDUCTOR (estética móvil Belo) -->
-      <main id="view-conductor" class="conductor-stage">
-        <div class="conductor-phone-shell">
-          <!-- Hero Card Violeta Belo ($belotag) -->
-          <section class="belo-hero-card">
-            <div class="hero-top-row">
-              <div>
-                <span class="hero-kicker">Cuenta verificada · <span id="drv-trip">VIAJE-BOG-MED-042</span></span>
-                <h1 id="drv-name" class="hero-name">Carlos R.</h1>
-                <div id="drv-tag" class="hero-tag">@conductor_demo_01</div>
-              </div>
-              <span class="hero-badge-mint">En ruta</span>
-            </div>
-            <div class="hero-balance-row">
-              <div>
-                <span class="hero-kicker">Anticipos recibidos hoy</span>
-                <div id="drv-balance" class="hero-balance">0 COLt</div>
-              </div>
-              <div class="hero-rail-note">Red $belotag · Fee 0</div>
-            </div>
-          </section>
+    <!-- ===================================================================
+         VISTA 1: CONDUCTOR (Editorial belo.app + iPhone App Real de belo)
+         =================================================================== -->
+    <main id="view-conductor" class="wrap">
+      <div class="conductor-layout">
+        <!-- Columna izquierda: Editorial Belo + Hub de Voz Sol en .network-panel (#170B33) -->
+        <div class="hero-editorial">
+          <div class="hero-kicker-line">
+            <span class="mint-dot"></span>
+            LA INFRAESTRUCTURA DE LA APP CON +3 MILLONES DE USUARIOS EN LATAM
+          </div>
 
-          <!-- Simulador rápido de ubicación GPS para demo -->
-          <section class="conductor-card">
-            <div class="card-row-head">
-              <span class="section-label">1. Ubicación GPS del vehículo</span>
-              <span id="drv-gps-readout" class="mono-subtle">-74.7420, 5.8990</span>
-            </div>
-            <div class="gps-chips">
-              <button
-                class="gps-chip active"
-                data-coords="-74.742,5.899"
-                data-checkpoint="puerto_triunfo"
-                type="button"
-              >
-                Puerto Triunfo (0.55 km)
-              </button>
-              <button
-                class="gps-chip"
-                data-coords="-75.263,6.136"
-                data-checkpoint="medellin_mayorista"
-                type="button"
-              >
-                Marinilla (36.6 km)
-              </button>
-              <button
-                class="gps-chip"
-                data-coords="-75.588,6.187"
-                data-checkpoint="medellin_mayorista"
-                type="button"
-              >
-                Medellín · Central (0.32 km)
-              </button>
-            </div>
-          </section>
+          <h1 class="hero-h1">
+            Tu flota solicita, valida y liquida anticipos
+            <em>sin salir de belo</em>
+          </h1>
 
-          <!-- Voz (Sol Promitierra) + Lenguaje natural -->
-          <section class="conductor-card">
-            <div class="card-row-head">
-              <span class="section-label">2. Pide tu anticipo o liquidación por voz</span>
-              <span id="sol-status-pill" class="tag tag-ok">Sol · Listo</span>
-            </div>
+          <p class="hero-sub">
+            El conductor habla por voz con <strong>Sol Promitierra</strong> o
+            escribe desde su app. El agente interpreta la intención con
+            <strong>DeepSeek</strong> y el arnés determinístico verifica su
+            geocerca GPS antes de escalar el giro por <code>$belotag</code> al
+            administrador.
+          </p>
 
-            <div class="voice-hub">
-              <button id="btn-voice-sol" class="btn-voice-pill" type="button">
-                <span class="voice-pulse"></span>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
-                  <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
-                  <line x1="12" x2="12" y1="19" y2="22"/>
+          <!-- Hub de Voz en el .network-panel oficial (#170B33) de belo.app/en-us/apis -->
+          <div class="demo-card">
+            <div class="network-panel">
+              <div class="voice-network-grid">
+                <div class="row-between">
+                  <span style="font-size: 12px; font-weight: 600; color: #00e5a0">
+                    ● CANAL DE VOZ &amp; GEOCERCA EN VIVO
+                  </span>
+                  <span id="drv-gps-readout" class="addr-tag">
+                    GPS: -74.7420, 5.8990
+                  </span>
+                </div>
+
+                <!-- Cables SVG brillantes oficiales de belo.app/en-us/apis -->
+                <svg class="wires-decor" viewBox="0 0 600 54">
+                  <defs>
+                    <filter id="belo-glow" x="-50%" y="-50%" width="200%" height="200%">
+                      <feGaussianBlur stdDeviation="2" result="blur" />
+                      <feMerge>
+                        <feMergeNode in="blur" />
+                        <feMergeNode in="SourceGraphic" />
+                      </feMerge>
+                    </filter>
+                  </defs>
+                  <path class="trunk" d="M 16 27 L 180 27" />
+                  <path class="branch-active" d="M 180 27 L 420 27" />
+                  <path class="trunk" d="M 420 27 L 584 27" />
+                  <circle class="fork-dot" cx="180" cy="27" r="4" />
+                  <circle class="fork-dot" cx="420" cy="27" r="4" />
+                  <circle fill="#00E5A0" r="4.5" filter="url(#belo-glow)">
+                    <animateMotion
+                      dur="2.4s"
+                      repeatCount="indefinite"
+                      path="M 16 27 L 584 27"
+                    />
+                  </circle>
                 </svg>
-                <span id="btn-voice-label">Hablar con belo</span>
-              </button>
-              <span id="voice-hint" class="voice-hint">Transcripción en vivo con Sol Promitierra</span>
+
+                <!-- Botones .feature-card oficiales para simular el punto GPS del camión -->
+                <div>
+                  <div style="font-size: 11.5px; color: rgba(255,255,255,0.65); margin-bottom: 8px">
+                    1. Selecciona la ubicación GPS simulada del camión en la ruta Bogotá → Medellín:
+                  </div>
+                  <div class="feature-row">
+                    <button
+                      type="button"
+                      class="feature-card gps-chip active"
+                      data-coords="-74.742,5.899"
+                      data-checkpoint="puerto_triunfo"
+                    >
+                      <span class="fc-icon">📍</span>
+                      <span>Puerto Triunfo (0.55 km · En zona)</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="feature-card gps-chip"
+                      data-coords="-75.263,6.136"
+                      data-checkpoint="medellin_mayorista"
+                    >
+                      <span class="fc-icon">⚠️</span>
+                      <span>Marinilla (36.6 km · Fuera de zona)</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="feature-card gps-chip"
+                      data-coords="-75.588,6.187"
+                      data-checkpoint="medellin_mayorista"
+                    >
+                      <span class="fc-icon">🏁</span>
+                      <span>Medellín Mayorista (0.32 km · Liquidar)</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Estado de la última solicitud del conductor (tarjeta blanca .scene-card dentro de #170B33) -->
+                <div class="scene-card" style="padding: 20px 22px">
+                  <div class="row-between">
+                    <p id="drv-scene-cue" class="scene-cue" style="margin: 0">
+                      Estado de tu solicitud actual en belo
+                    </p>
+                    <button
+                      id="btn-play-driver-sol"
+                      type="button"
+                      class="copy-btn"
+                    >
+                      🔊 Escuchar (Sol)
+                    </button>
+                  </div>
+                  <div id="drv-req-header" class="row-between">
+                    <strong style="font-size: 17px">350.000 COLt · Puerto Triunfo</strong>
+                    <span class="pill pill-wait">Pendiente Admin</span>
+                  </div>
+                  <p id="drv-req-explanation" class="sub-line"></p>
+                  <div class="link-row">
+                    <span id="drv-req-meta">Motor: deterministic · Red $belotag · Fee $0</span>
+                    <button
+                      type="button"
+                      class="copy-btn"
+                      id="btn-jump-admin"
+                    >
+                      Ver en Consola Empresa &gt;
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tira de 3 métricas oficial (.stats de belo.app/en-us/apis) -->
+          <div class="stats">
+            <div class="stat">
+              <div class="num">$0 COLt</div>
+              <div class="cap">Comisión instantánea entre cuentas por $belotag</div>
+            </div>
+            <div class="stat">
+              <div class="num">430.2 km</div>
+              <div class="cap">Corredor Bogotá → Medellín validado con Mapbox</div>
+            </div>
+            <div class="stat">
+              <div class="num">100%</div>
+              <div class="cap">Cálculo Decimal determinístico con aprobación humana</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Columna derecha: Teléfono iPhone con la interfaz REAL de la app móvil de belo -->
+        <div class="belo-phone-frame" aria-label="App móvil de belo del conductor">
+          <div class="belo-phone-screen">
+            <div class="phone-statusbar">
+              <span>21:21</span>
+              <div class="dynamic-island"></div>
+              <div class="phone-Battery">
+                <span>5G</span>
+                <span class="phone-Battery-pill">100</span>
+              </div>
             </div>
 
-            <form id="conductor-form" class="chat-form">
+            <div class="phone-appbar">
+              <span style="font-size: 18px; font-weight: 600">&lsaquo;</span>
+              <span id="drv-trip" class="pill pill-ok" style="font-size: 11px">
+                VIAJE-BOG-MED-042
+              </span>
+            </div>
+
+            <h2 class="phone-title">Solicitar anticipo</h2>
+
+            <!-- Banner Violeta $belotag idéntico a app-collections.png -->
+            <div class="belo-app-tag-banner">
+              <span class="convenient-ribbon">Más conveniente ✨</span>
+              <div class="tag-banner-left">
+                <div class="tag-smile-circle">◡</div>
+                <div class="tag-banner-text">
+                  <strong id="drv-name">Carlos R.</strong>
+                  <span id="drv-tag">@conductor_demo_01 · Gratis en belo</span>
+                </div>
+              </div>
+              <div style="text-align: right">
+                <span style="font-size: 10px; opacity: 0.8; display: block">Recibido</span>
+                <strong id="drv-balance" style="font-size: 13.5px; font-variant-numeric: tabular-nums">
+                  0 COLt
+                </strong>
+              </div>
+            </div>
+
+            <!-- Cajas duales estilo "Intercambiar" de app-fx-swaps.png -->
+            <div class="belo-swap-stack">
+              <div class="belo-input-card">
+                <div class="input-card-top">
+                  <span>Monto estimado por el agente</span>
+                  <span style="color: #5b2fe0; font-weight: 700">Tope 400.000</span>
+                </div>
+                <div class="input-card-main">
+                  <span id="phone-preview-amount" class="belo-big-num">350.000</span>
+                  <span class="currency-pill">
+                    <span class="flag-co"></span>
+                    COLt
+                  </span>
+                </div>
+              </div>
+
+              <div class="swap-divider-badge">⇅</div>
+
+              <div class="belo-input-card">
+                <div class="input-card-top">
+                  <span>Casos rápidos de demostración</span>
+                  <span>1 clic</span>
+                </div>
+                <div class="phone-pills">
+                  <button
+                    class="phone-pill-btn prompt-chip active"
+                    data-coords="-74.742,5.899"
+                    data-checkpoint="puerto_triunfo"
+                    data-amount="350.000"
+                    data-msg="Estoy en Puerto Triunfo, necesito 350.000 para combustible y peajes."
+                    type="button"
+                  >
+                    Puerto Triunfo · 350k
+                  </button>
+                  <button
+                    class="phone-pill-btn prompt-chip"
+                    data-coords="-75.263,6.136"
+                    data-checkpoint="medellin_mayorista"
+                    data-amount="650.000"
+                    data-msg="Ya llegué a Medellín, necesito 650.000 pesos."
+                    type="button"
+                  >
+                    Marinilla (Bloqueo GPS)
+                  </button>
+                  <button
+                    class="phone-pill-btn prompt-chip"
+                    data-coords="-75.588,6.187"
+                    data-checkpoint="medellin_mayorista"
+                    data-amount="380.000"
+                    data-msg="Llegué a Medellín Central Mayorista, por favor liquida el viaje con mis gastos."
+                    type="button"
+                  >
+                    Liquidar viaje · 380k
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Dictado por voz (Sol Promitierra) + Texto libre -->
+            <form id="conductor-form" class="phone-voice-card">
+              <button id="btn-voice-sol" class="phone-mic-btn" type="button">
+                <span>🎙️</span>
+                <span id="btn-voice-label">Hablar con belo (Sol Promitierra)</span>
+              </button>
+              <span
+                id="voice-hint"
+                style="font-size: 11px; color: #7c7594; text-align: center"
+              >
+                Dicta tu solicitud en español o escríbela abajo
+              </span>
               <textarea
                 id="conductor-input"
+                class="phone-textarea"
                 rows="2"
                 placeholder="Ej: Estoy en Puerto Triunfo, necesito 350.000 para combustible y peajes."
-              ></textarea>
-              <div class="quick-prompts">
-                <button
-                  class="prompt-chip"
-                  data-coords="-74.742,5.899"
-                  data-checkpoint="puerto_triunfo"
-                  data-msg="Estoy en Puerto Triunfo, necesito 350.000 para combustible y peajes."
-                  type="button"
-                >
-                  Anticipo Puerto Triunfo (350k)
-                </button>
-                <button
-                  class="prompt-chip"
-                  data-coords="-75.263,6.136"
-                  data-checkpoint="medellin_mayorista"
-                  data-msg="Ya llegué a Medellín, necesito 650.000 pesos."
-                  type="button"
-                >
-                  Probar bloqueo GPS (650k)
-                </button>
-                <button
-                  class="prompt-chip"
-                  data-coords="-75.588,6.187"
-                  data-checkpoint="medellin_mayorista"
-                  data-msg="Llegué a Medellín Central Mayorista, por favor liquida el viaje con mis gastos."
-                  type="button"
-                >
-                  Liquidar viaje UC-01b (380k)
-                </button>
-              </div>
-              <button id="btn-send-request" class="btn-primary btn-full" type="submit">
-                Enviar al agente determinístico &gt;
+              >Estoy en Puerto Triunfo, necesito 350.000 para combustible y peajes.</textarea>
+
+              <button id="btn-send-request" class="phone-cta-bottom" type="submit">
+                Continuar &gt;
               </button>
             </form>
-          </section>
+          </div>
+        </div>
+      </div>
+    </main>
 
-          <!-- Respuesta en vivo del agente + audio Sol -->
-          <section id="conductor-status-card" class="conductor-card">
-            <div class="card-row-head">
-              <span class="section-label">3. Respuesta y estado de aprobación</span>
-              <button id="btn-play-driver-sol" class="btn-mini-audio" type="button">
-                Escuchar (Sol)
+    <!-- ===================================================================
+         VISTA 2: CONSOLA EMPRESA / ADMINISTRADOR (.bid-Rbmmlp B2B + Mapbox)
+         =================================================================== -->
+    <main id="view-admin" class="wrap" hidden>
+      <div class="admin-hero-bar">
+        <div>
+          <div class="hero-kicker-line">
+            <span class="mint-dot"></span>
+            ACCESO DIRECTO A LA TESORERÍA DE FLOTA · BELO AS A SERVICE
+          </div>
+          <h1 style="font-size: clamp(26px, 3.2vw, 38px); margin-top: 6px">
+            Explica antes de pagar, <em>con control humano y geocerca</em>
+          </h1>
+        </div>
+        <div style="display: flex; gap: 10px; align-items: center">
+          <button id="btn-open-register" class="btn btn-ghost btn-sm" type="button">
+            + Registrar conductor
+          </button>
+          <button id="btn-reset-demo" class="btn btn-ghost btn-sm" type="button">
+            Reiniciar demo
+          </button>
+        </div>
+      </div>
+
+      <!-- Panel interactivo principal idéntico a .demo-card > .network-panel (#170B33) de belo.app/en-us/apis -->
+      <section class="demo-card">
+        <div class="network-panel">
+          <!-- Selector de solicitudes activas estilo .feature-card de belo.app -->
+          <div
+            class="row-between"
+            style="margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.12)"
+          >
+            <div id="request-pills" class="feature-row"></div>
+            <span style="font-family: var(--font-mono); font-size: 12px; color: #00e5a0">
+              ● Arnés YAML + Mapbox GPS activo
+            </span>
+          </div>
+
+          <div class="admin-network-grid">
+            <!-- Izquierda: Mapa Mapbox del corredor Bogotá -> Medellín dentro del panel #170B33 -->
+            <div class="map-column">
+              <div class="map-frame-wrap">
+                <div id="map"></div>
+                <div class="map-pill-overlay">
+                  <span class="mint-dot"></span>
+                  <span>Bogotá → Medellín · 430.2 km · Conductor:</span>
+                  <strong id="hud-driver-name">Carlos R.</strong>
+                </div>
+                <div class="map-bottom-hint">
+                  💡 Haz clic en cualquier punto del mapa para simular un ping GPS del camión
+                </div>
+              </div>
+            </div>
+
+            <!-- Derecha: Tarjeta blanca flotante .scene-card ("Explica antes de pagar") idéntica a belo.app/en-us/apis -->
+            <div id="explain-card" class="scene-card">
+              <div>
+                <div class="row-between">
+                  <p id="explain-cue" class="scene-cue">
+                    El conductor solicita este giro por $belotag.
+                  </p>
+                  <button
+                    id="btn-play-admin-sol"
+                    class="copy-btn"
+                    type="button"
+                  >
+                    🔊 Escuchar (Sol)
+                  </button>
+                </div>
+
+                <div class="row-between" style="margin-top: 8px">
+                  <span id="explain-badge" class="pill pill-ok">
+                    Geocerca verificada
+                  </span>
+                  <span id="kv-rule" class="addr-tag">
+                    geofence_ok_and_within_cap
+                  </span>
+                </div>
+
+                <p id="kv-amount" class="big-amount">350.000 COLt</p>
+
+                <div class="transfer-dest" style="margin: 10px 0 12px">
+                  <div class="bank-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="3" y="6" width="18" height="13" rx="2.5" />
+                      <path d="M3 10h18" />
+                    </svg>
+                  </div>
+                  <div>
+                    <div
+                      id="explain-actor"
+                      style="color: rgb(23, 11, 77); font-weight: 600; font-size: 14px"
+                    >
+                      Carlos R. (@conductor_demo_01)
+                    </div>
+                    <div id="kv-recipient" class="tx-meta">
+                      Rail BELOTAG · Comisión $0 COLt · Instantáneo
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Cajas .fx-row / .fx-box oficiales de belo.app -->
+                <div class="fx-row">
+                  <div class="fx-box">
+                    <p class="cap">Distancia GPS al punto</p>
+                    <p id="kv-distance" class="val">0.55 km</p>
+                  </div>
+                  <span class="fx-arrow">→</span>
+                  <div class="fx-box">
+                    <p class="cap">Radio geocerca YAML</p>
+                    <p id="kv-radius" class="val">Máx 8.0 km</p>
+                  </div>
+                </div>
+
+                <p
+                  id="explain-summary"
+                  class="sub-line"
+                  style="margin-top: 12px"
+                ></p>
+
+                <!-- Desglose UC-01b cuando es liquidación -->
+                <div id="uc01b-breakdown" class="tx-list" style="margin-top: 10px" hidden></div>
+              </div>
+
+              <div>
+                <div class="bar-track" style="margin-bottom: 12px">
+                  <div id="explain-bar-fill" class="bar-fill"></div>
+                </div>
+
+                <div class="row-between">
+                  <button
+                    id="btn-approve"
+                    class="btn btn-primary"
+                    type="button"
+                    style="flex: 1"
+                  >
+                    Aprobar giro con belo &gt;
+                  </button>
+                  <button
+                    id="btn-reject"
+                    class="btn btn-ghost"
+                    type="button"
+                  >
+                    Rechazar
+                  </button>
+                </div>
+
+                <div
+                  id="status-banner"
+                  class="link-row"
+                  style="margin-top: 10px"
+                  hidden
+                >
+                  <span id="status-banner-text"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sección inferior: Bento 2 columnas oficial (.balance-preview + .code-card de belo.app/en-us/apis) -->
+      <section class="bento-two">
+        <!-- Columna 1: Tesorería & Log de Auditoría (.balance-preview) -->
+        <div class="bcard">
+          <div class="row-between">
+            <div style="display: flex; align-items: center; gap: 12px">
+              <div class="icon-badge">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <rect x="3" y="6" width="18" height="13" rx="2.5" />
+                  <path d="M3 10h18" />
+                </svg>
+              </div>
+              <div>
+                <h3 style="font-size: 1.08rem">Cuentas, saldos y auditoría</h3>
+                <p style="font-size: 12.5px; color: var(--belo-muted)">
+                  Trazabilidad inmutable de cada decisión, regla e idempotencia
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="balance-preview">
+            <div class="bp-head">
+              <span class="bp-label">SALDO DISPONIBLE TESORERÍA DE FLOTA</span>
+              <span class="bp-trend">● BELOTAG · Fee $0</span>
+            </div>
+            <p id="admin-fleet-balance" class="bp-amount">3.500.000 COLt</p>
+            <div id="audit-list" class="bp-tx"></div>
+          </div>
+        </div>
+
+        <!-- Columna 2: Inspector .code-card oscuro (#170B4D) oficial de belo.app/en-us/apis -->
+        <div class="code-card">
+          <div class="code-tabs">
+            <div class="tabs-left">
+              <button
+                id="code-tab-yaml"
+                class="tab-btn on"
+                type="button"
+              >
+                policies.yaml (Arnés)
+              </button>
+              <button
+                id="code-tab-drivers"
+                class="tab-btn"
+                type="button"
+              >
+                conductores_whitelist.json
               </button>
             </div>
-            <div id="drv-req-header" class="drv-req-header">
-              <strong>Sin solicitudes nuevas</strong>
-              <span class="tag tag-warn">LISTO</span>
-            </div>
-            <p id="drv-req-explanation" class="explain-summary">
-              Habla o envía una solicitud arriba para que el arnés valide tu GPS y escale al administrador.
-            </p>
-            <div id="drv-req-meta" class="mono-subtle"></div>
-          </section>
-        </div>
-      </main>
-
-      <!-- VISTA 2: ADMINISTRADOR / CONTRATISTA (Mapa Mapbox + Panel 3 Tabs Belo) -->
-      <main id="view-admin" class="workspace" hidden>
-        <section class="map-stage" aria-label="Mapa de seguimiento y geocercas UC-01">
-          <div id="map"></div>
-
-          <div class="map-overlay-top">
-            <div class="route-hud">
-              <div class="hud-metric">
-                <span>Corredor</span>
-                <strong>Bogotá → Medellín</strong>
-              </div>
-              <div class="hud-sep"></div>
-              <div class="hud-metric">
-                <span>Distancia real</span>
-                <strong>430.2 km</strong>
-              </div>
-              <div class="hud-sep"></div>
-              <div class="hud-metric">
-                <span>Conductor</span>
-                <strong id="hud-driver-name">Carlos R.</strong>
-              </div>
-            </div>
-          </div>
-
-          <div class="map-legend">
-            <span class="legend-item">
-              <span class="swatch swatch-route"></span> Ruta Mapbox
-            </span>
-            <span class="legend-item">
-              <span class="swatch swatch-ok"></span> Geocerca (8–10 km)
-            </span>
-            <span class="legend-item">
-              <span class="swatch swatch-block"></span> Fuera de zona
-            </span>
-            <span class="legend-tip">Clic en el mapa = mover GPS</span>
-          </div>
-        </section>
-
-        <aside class="control-panel">
-          <!-- Header compacto de Tesorería -->
-          <div class="treasury-card">
-            <div>
-              <span class="section-label">Tesorería de Flota</span>
-              <div id="admin-fleet-balance" class="treasury-balance">3.500.000 COLt</div>
-            </div>
-            <button id="btn-reset-demo" class="btn-ghost" type="button" title="Reiniciar estado demo">
-              Reiniciar
+            <button id="btn-open-register-2" class="code-copy" type="button">
+              + Nuevo conductor
             </button>
           </div>
+          <pre id="policy-code" class="code-block"></pre>
+          <pre id="drivers-code" class="code-block" hidden></pre>
+        </div>
+      </section>
 
-          <!-- 3 Tabs estilo píldora Belo -->
-          <div class="segmented-tabs" role="tablist">
-            <button class="seg-tab active" data-tab="operar" type="button">Operar</button>
-            <button class="seg-tab" data-tab="actividad" type="button">Actividad</button>
-            <button class="seg-tab" data-tab="politica" type="button">Política</button>
-          </div>
-
-          <!-- TAB 1: OPERAR -->
-          <section id="tab-operar" class="tab-pane active">
-            <div id="request-pills" class="request-pills"></div>
-
-            <div id="explain-card" class="explain-card state-ok">
-              <div class="explain-header">
-                <div>
-                  <h2 id="explain-title">Explica antes de pagar</h2>
-                  <span id="explain-actor" class="mono-subtle">@conductor_demo_01</span>
-                </div>
-                <span id="explain-badge" class="tag tag-warn">PENDIENTE HITL</span>
-              </div>
-
-              <div class="explain-box-wrap">
-                <p id="explain-summary" class="explain-summary"></p>
-                <button id="btn-play-admin-sol" class="btn-mini-audio" type="button">
-                  Escuchar explicación (Sol)
-                </button>
-              </div>
-
-              <div class="kv-grid">
-                <div class="kv-item">
-                  <span>Monto</span>
-                  <strong id="kv-amount">—</strong>
-                </div>
-                <div class="kv-item">
-                  <span>Destino / Rail</span>
-                  <strong id="kv-recipient">—</strong>
-                </div>
-                <div class="kv-item">
-                  <span>GPS vs Geocerca</span>
-                  <strong id="kv-distance">—</strong>
-                </div>
-                <div class="kv-item">
-                  <span>Regla / Motor</span>
-                  <strong id="kv-rule">—</strong>
-                </div>
-              </div>
-
-              <div id="uc01b-breakdown" class="breakdown-box" hidden></div>
-
-              <div class="action-row">
-                <button id="btn-approve" class="btn-primary" type="button">
-                  Aprobar giro &gt;
-                </button>
-                <button id="btn-reject" class="btn-secondary" type="button">
-                  Rechazar
-                </button>
-              </div>
-
-              <div id="status-banner" class="status-banner" role="status"></div>
-            </div>
-          </section>
-
-          <!-- TAB 2: ACTIVIDAD -->
-          <section id="tab-actividad" class="tab-pane" hidden>
-            <div id="audit-list" class="audit-list"></div>
-          </section>
-
-          <!-- TAB 3: POLÍTICA -->
-          <section id="tab-politica" class="tab-pane" hidden>
-            <div class="policy-summary-grid">
-              <div class="kv-item">
-                <span>Geocerca paradas</span>
-                <strong>8 – 10 km</strong>
-              </div>
-              <div class="kv-item">
-                <span>Idempotencia</span>
-                <strong>60 s · SHA / key</strong>
-              </div>
-              <div class="kv-item">
-                <span>Rail preferido</span>
-                <strong>BELOTAG ($0)</strong>
-              </div>
-              <div class="kv-item">
-                <span>Agente IA</span>
-                <strong id="policy-llm-badge">DeepSeek + Core</strong>
-              </div>
-            </div>
-
-            <div class="whitelist-card">
-              <div class="card-row-head">
-                <span class="section-label">Conductores autorizados</span>
-                <button id="btn-open-register" class="btn-chip" type="button">
-                  + Registrar conductor
-                </button>
-              </div>
-              <div id="whitelist-rows" class="whitelist-rows"></div>
-            </div>
-
-            <details class="policy-box">
-              <summary>Ver política YAML (emulación smart contract)</summary>
-              <pre id="policy-code" class="policy-code"></pre>
-            </details>
-          </section>
-        </aside>
-      </main>
-    </div>
+      <!-- Ticker inferior oficial (.ticker-wrap) de belo.app/en-us/apis -->
+      <div class="ticker-wrap">
+        <div class="ticker-track">
+          <span class="ticker-item"><span class="dot"></span>Un anticipo fue solicitado por $belotag sin comisión</span>
+          <span class="ticker-item"><span class="dot"></span>Geocerca Mapbox verificada en el corredor Bogotá → Medellín</span>
+          <span class="ticker-item"><span class="dot"></span>Voz sintetizada en vivo con Sol Promitierra (es-CO)</span>
+          <span class="ticker-item"><span class="dot"></span>Intención interpretada por DeepSeek + Core determinístico Decimal</span>
+          <span class="ticker-item"><span class="dot"></span>Protección de idempotencia activa contra giros duplicados</span>
+          <span class="ticker-item"><span class="dot"></span>Un anticipo fue solicitado por $belotag sin comisión</span>
+          <span class="ticker-item"><span class="dot"></span>Geocerca Mapbox verificada en el corredor Bogotá → Medellín</span>
+          <span class="ticker-item"><span class="dot"></span>Voz sintetizada en vivo con Sol Promitierra (es-CO)</span>
+        </div>
+      </div>
+    </main>
 
     <!-- MODAL LOGIN / REGISTRO ESTILO BELO -->
     <div id="auth-modal" class="modal-backdrop" hidden>
-      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
-        <div class="modal-head">
-          <img src="./design/logos/belo-wordmark.svg" alt="belo" class="brand-logo" />
-          <button id="btn-close-auth" class="btn-ghost" type="button">Cerrar</button>
+      <div class="modal-card" role="dialog" aria-modal="true">
+        <div class="row-between">
+          <img
+            src="./design/logos/belo-wordmark.svg"
+            alt="belo"
+            class="belo-logo-img"
+          />
+          <button id="btn-close-auth" class="btn btn-ghost btn-sm" type="button">
+            Cerrar
+          </button>
         </div>
-        <h2 id="auth-modal-title" class="modal-title">Acceso por rol · Flota UC-01</h2>
-        <p class="modal-sub">
-          Demuestra la jerarquía Conductor ↔ Contratista con validación de lista blanca antes de mover fondos.
+
+        <h2 style="font-size: 22px">Identidad y jerarquía UC-01</h2>
+        <p style="font-size: 13px; color: rgb(91, 85, 112)">
+          Alterna entre el conductor en ruta y el dueño/administrador de la
+          empresa transportadora, o registra un conductor en la lista blanca.
         </p>
 
-        <div class="segmented-tabs">
-          <button id="auth-tab-login" class="seg-tab active" type="button">Ingresar</button>
-          <button id="auth-tab-register" class="seg-tab" type="button">Registrar conductor</button>
+        <div class="belo-mode-switch" style="width: 100%">
+          <button
+            id="auth-tab-login"
+            class="belo-mode-btn active"
+            style="flex: 1; justify-content: center"
+            type="button"
+          >
+            Cambiar sesión
+          </button>
+          <button
+            id="auth-tab-register"
+            class="belo-mode-btn"
+            style="flex: 1; justify-content: center"
+            type="button"
+          >
+            Registrar conductor
+          </button>
         </div>
 
-        <div id="auth-pane-login" class="modal-pane">
-          <div class="quick-login-grid">
-            <button id="btn-quick-driver" class="quick-role-btn" type="button">
-              <strong>Entrar como Conductor</strong>
-              <span>Carlos R. · @conductor_demo_01</span>
-            </button>
-            <button id="btn-quick-admin" class="quick-role-btn admin" type="button">
-              <strong>Entrar como Administrador</strong>
-              <span>Dueño de Flota · Aprueba y audita</span>
-            </button>
-          </div>
-          <form id="login-form" class="modal-form">
-            <label class="field-label">
-              O ingresa otro conductor registrado ($belotag o correo)
-              <input id="login-identifier" type="text" placeholder="@conductor_demo_01" />
+        <div id="auth-pane-login" style="display: flex; flex-direction: column; gap: 10px">
+          <button id="btn-quick-driver" class="btn btn-primary" type="button">
+            Entrar como Conductor (Carlos R. · @conductor_demo_01)
+          </button>
+          <button id="btn-quick-admin" class="btn btn-ghost" type="button">
+            Entrar como Administrador (Consola Empresa)
+          </button>
+
+          <form id="login-form" style="margin-top: 6px; display: flex; flex-direction: column; gap: 8px">
+            <label style="font-size: 12px; font-weight: 600">
+              Validar otro $belotag o correo registrado
+              <input
+                id="login-identifier"
+                class="modal-input"
+                type="text"
+                placeholder="@conductor_demo_01"
+              />
             </label>
-            <button class="btn-secondary" type="submit">Validar conductor</button>
+            <button class="btn btn-ghost btn-sm" type="submit">
+              Verificar acceso en lista blanca
+            </button>
           </form>
         </div>
 
-        <div id="auth-pane-register" class="modal-pane" hidden>
-          <form id="register-form" class="modal-form">
-            <label class="field-label">
-              Nombre completo
-              <input id="reg-name" type="text" required placeholder="Ej: Mateo Gómez" />
+        <div id="auth-pane-register" hidden>
+          <form id="register-form" style="display: flex; flex-direction: column; gap: 10px">
+            <label style="font-size: 12px; font-weight: 600">
+              Nombre del conductor
+              <input
+                id="reg-name"
+                class="modal-input"
+                type="text"
+                required
+                placeholder="Ej: Mateo Gómez"
+              />
             </label>
-            <label class="field-label">
+            <label style="font-size: 12px; font-weight: 600">
               Correo electrónico
-              <input id="reg-email" type="email" required placeholder="mateo@flota.co" />
+              <input
+                id="reg-email"
+                class="modal-input"
+                type="email"
+                required
+                placeholder="mateo@flota.co"
+              />
             </label>
-            <label class="field-label">
+            <label style="font-size: 12px; font-weight: 600">
               $belotag
-              <input id="reg-belotag" type="text" required placeholder="@mateo_ruta" />
+              <input
+                id="reg-belotag"
+                class="modal-input"
+                type="text"
+                required
+                placeholder="@mateo_ruta"
+              />
             </label>
-            <button class="btn-primary btn-full" type="submit">
-              Registrar y verificar conductor &gt;
+            <button class="btn btn-primary" type="submit">
+              Registrar en lista blanca y activar &gt;
             </button>
           </form>
         </div>
 
-        <div id="auth-feedback" class="status-banner"></div>
+        <div id="auth-feedback" class="link-row" hidden>
+          <span id="auth-feedback-text"></span>
+        </div>
       </div>
     </div>
 
     <script src="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js"></script>
     <script src="./config.js"></script>
-    <script src="./uc01-map.js?v=20261129-2"></script>
+    <script src="./belo-app-v3.js"></script>
   </body>
 </html>
