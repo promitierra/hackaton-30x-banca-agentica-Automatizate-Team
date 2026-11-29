@@ -22,7 +22,7 @@ VALID_TRANSITIONS: dict[TxState, set[TxState]] = {
     TxState.PENDING: {TxState.CONFIRMED, TxState.UNKNOWN, TxState.FAILED},
     TxState.UNKNOWN: {TxState.CONFIRMED, TxState.FAILED},
     TxState.FAILED: {TxState.ROLLED_BACK},
-    TxState.CONFIRMED: set(),
+    TxState.CONFIRMED: {TxState.ROLLED_BACK},
     TxState.ROLLED_BACK: set(),
 }
 
@@ -103,6 +103,9 @@ class TransactionManager:
 
     def rollback(self, tx_id: str, reason: str = "rollback requested") -> Transaction:
         tx = self._store[tx_id]
+        if tx.state == TxState.CONFIRMED:
+            tx.transition(TxState.ROLLED_BACK, reason)
+            return tx
         if tx.state != TxState.FAILED:
             tx.transition(TxState.FAILED, "pre-rollback failure")
         tx.transition(TxState.ROLLED_BACK, reason)
@@ -134,13 +137,16 @@ class TransactionManager:
                     metadata=step.get("metadata"),
                 )
                 self.transition(tx.tx_id, TxState.PENDING)
+                created.append(tx)
                 step["fn"](tx)
                 self.transition(tx.tx_id, TxState.CONFIRMED)
                 cache.set(ikey, tx)
-                created.append(tx)
         except Exception as exc:
             for tx in reversed(created):
-                if not tx.is_terminal:
-                    self.rollback(tx.tx_id, reason=str(exc))
+                if tx.state != TxState.ROLLED_BACK:
+                    try:
+                        self.rollback(tx.tx_id, reason=str(exc))
+                    except Exception:
+                        pass
             raise
         return created

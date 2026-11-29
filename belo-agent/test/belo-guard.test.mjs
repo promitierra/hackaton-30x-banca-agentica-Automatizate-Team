@@ -150,6 +150,43 @@ describe("R1 — approval threshold", () => {
 		assert.equal(result?.block, true);
 		assert.match(result?.reason ?? "", /cp config\/rules\.example\.yaml/);
 	});
+	it("does not throw on null or undefined input", () => {
+		writeRules("approval_threshold_usd: 100\n");
+		for (const inp of [null, undefined]) {
+			let r;
+			try { r = evaluateBeloWriteCall("pay_merchant", inp, repo); } catch (e) { r = { block: false, threw: true }; }
+			assert.equal(r?.block, true, `input ${JSON.stringify(inp)}`);
+			assert.equal(r?.threw, undefined, `input ${JSON.stringify(inp)} threw`);
+		}
+	});
+
+	it("blocks a negative amount", () => {
+		writeRules("approval_threshold_usd: 100\n");
+		assert.equal(evaluateBeloWriteCall("pay_merchant", { amount: -500 }, repo)?.block, true);
+		assert.equal(evaluateBeloWriteCall("pay_merchant", { amount: -1 }, repo)?.block, true);
+	});
+
+	it("fails closed on multiple threshold lines", () => {
+		writeRules("approval_threshold_usd: 1000000\napproval_threshold_usd: 100\n");
+		assert.equal(readThreshold(repo).ok, false);
+		assert.equal(evaluateBeloWriteCall("pay_merchant", { amount: 500 }, repo)?.block, true);
+	});
+
+	it("normalizes tool name variants", () => {
+		writeRules("approval_threshold_usd: 100\n");
+		for (const name of ["pay_merchant", "PayMerchant", "payMerchant", "pay-merchant", "pay merchant", "mcp__belo__Pay_Merchant", "belo/pay_merchant", "mcp:belo:pay_merchant"]) {
+			assert.equal(isBeloWriteTool(name), true, name);
+			assert.equal(evaluateBeloWriteCall(name, { amount: 500 }, repo)?.block, true, name);
+		}
+	});
+
+	it("rejects near-miss tool names", () => {
+		assert.equal(isBeloWriteTool("pay_merchant_v2"), false);
+		assert.equal(isBeloWriteTool("pay_merchants"), false);
+		assert.equal(isBeloWriteTool("xpay_merchant"), false);
+		assert.equal(isBeloWriteTool("payMerchantX"), false);
+	});
+
 
 	it("blocks a dual-amount call on the larger value", () => {
 		writeRules("approval_threshold_usd: 100\n");
@@ -256,6 +293,76 @@ describe("R2 — secret redaction", () => {
 		);
 		assert.equal(result, undefined);
 	});
+	it("redacts non-text parts (image, binary, url)", () => {
+		const result = redactToolResult(
+			{
+				type: "tool_result",
+				toolCallId: "3",
+				toolName: "bash",
+				input: {},
+				content: [{ type: "image", data: "belo-key-abcdefgh", url: "https://x/belo-key-abcdefgh" }],
+				isError: false,
+				details: undefined,
+			},
+			env,
+		);
+		assert.notEqual(result, undefined);
+		assert.equal(result?.content?.[0]?.data, "[REDACTED]");
+		assert.equal(result?.content?.[0]?.url, "https://x/[REDACTED]");
+	});
+
+	it("redacts shared references (no leak on second encounter)", () => {
+		const shared = { secret: "belo-key-abcdefgh" };
+		const result = redactToolResult(
+			{
+				type: "tool_result",
+				toolCallId: "4",
+				toolName: "bash",
+				input: {},
+				content: [{ type: "text", text: "ok" }],
+				structuredContent: { a: shared, a2: shared },
+				isError: false,
+				details: undefined,
+			},
+			env,
+		);
+		assert.equal(result?.structuredContent?.a?.secret, "[REDACTED]");
+		assert.equal(result?.structuredContent?.a2?.secret, "[REDACTED]");
+	});
+
+	it("redacts object keys that contain secrets", () => {
+		const result = redactToolResult(
+			{
+				type: "tool_result",
+				toolCallId: "5",
+				toolName: "bash",
+				input: {},
+				content: [{ type: "text", text: "ok" }],
+				structuredContent: { "belo-key-abcdefgh": "value" },
+				isError: false,
+				details: undefined,
+			},
+			env,
+		);
+		assert.deepEqual(result?.structuredContent, { "[REDACTED]": "value" });
+	});
+
+	it("redacts the details field", () => {
+		const result = redactToolResult(
+			{
+				type: "tool_result",
+				toolCallId: "6",
+				toolName: "bash",
+				input: {},
+				content: [{ type: "text", text: "ok" }],
+				details: { key: "belo-key-abcdefgh" },
+				isError: false,
+			},
+			env,
+		);
+		assert.equal(result?.details?.key, "[REDACTED]");
+	});
+
 });
 
 describe("extension registration", () => {

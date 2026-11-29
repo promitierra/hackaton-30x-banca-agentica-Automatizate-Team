@@ -78,16 +78,21 @@ export function isBeloAgentRepo(cwd: string): boolean {
 	return resolveRepoRoot(cwd) !== undefined;
 }
 
+/** Normalizes a tool name for comparison: camelCase -> snake_case, non-alphanumeric -> underscore. */
+function normalizeToolName(name: string): string {
+	return name
+		.replace(/([a-z])([A-Z])/g, "$1_$2")
+		.toLowerCase()
+		.trim()
+		.replace(/[^a-z0-9]/g, "_")
+		.replace(/_+/g, "_")
+		.replace(/^_|_$/g, "");
+}
+
 /** True for tool names that can move money, including MCP-prefixed spellings. */
 export function isBeloWriteTool(toolName: string): boolean {
-	const normalized = toolName.toLowerCase();
-	return WRITE_TOOL_NAMES.some(
-		(name) =>
-			normalized === name ||
-			normalized.endsWith(`_${name}`) ||
-			normalized.endsWith(`.${name}`) ||
-			normalized.endsWith(`:${name}`),
-	);
+	const normalized = normalizeToolName(toolName);
+	return WRITE_TOOL_NAMES.some((name) => normalized === name || normalized.endsWith("_" + name));
 }
 
 /**
@@ -107,14 +112,22 @@ export function readThreshold(cwd: string): ThresholdResult {
 	} catch {
 		return { ok: false, value: 0, reason: `no config/rules.yaml at ${path}` };
 	}
-	const match = /^approval_threshold_usd:[ \t]*["']?([0-9]+(?:\.[0-9]+)?)["']?[ \t]*(?:#.*)?$/m.exec(text);
-	if (!match) {
+	const matches = [...text.matchAll(/^approval_threshold_usd:[ \t]*["']?([0-9]+(?:\.[0-9]+)?)["']?[ \t]*(?:#.*)?$/gm)];
+	if (matches.length === 0) {
 		return {
 			ok: false,
 			value: 0,
 			reason: "approval_threshold_usd is missing or not a plain number in config/rules.yaml",
 		};
 	}
+	if (matches.length > 1) {
+		return {
+			ok: false,
+			value: 0,
+			reason: "approval_threshold_usd appears more than once in config/rules.yaml",
+		};
+	}
+	const match = matches[0];
 	const value = Number(match[1]);
 	if (!Number.isFinite(value) || value < 0) {
 		return { ok: false, value: 0, reason: "approval_threshold_usd is not a non-negative number" };
@@ -129,7 +142,10 @@ export function readThreshold(cwd: string): ThresholdResult {
  * amount keys (`amount` and `amount_usd`), the first-match version would compare the smaller
  * one and let a large write through. The maximum can only over-block, never under-block.
  */
-export function extractAmount(input: Record<string, unknown>): number | undefined {
+export function extractAmount(input: Record<string, unknown> | null | undefined): number | undefined {
+	if (input === null || input === undefined || typeof input !== "object" || Array.isArray(input)) {
+		return undefined;
+	}
 	let largest: number | undefined;
 	for (const key of AMOUNT_KEYS) {
 		const raw = input[key];
@@ -161,7 +177,8 @@ export function evaluateBeloWriteCall(
 		};
 	}
 
-	const amount = extractAmount(input);
+	const safeInput = (input && typeof input === "object" && !Array.isArray(input)) ? input : {};
+	const amount = extractAmount(safeInput as Record<string, unknown>);
 	if (amount === undefined) {
 		return {
 			block: true,
@@ -169,6 +186,12 @@ export function evaluateBeloWriteCall(
 		};
 	}
 
+	if (amount < 0) {
+		return {
+			block: true,
+			reason: `Belo Agent guard: negative amount ${amount} is not a valid payment. Blocked.`,
+		};
+	}
 	if (amount > threshold.value) {
 		return {
 			block: true,
@@ -203,6 +226,7 @@ function redactValue(
 	value: unknown,
 	depth: number,
 	seen: WeakSet<object>,
+	cache: Map<object, Redaction<unknown>>,
 	env: NodeJS.ProcessEnv,
 ): Redaction<unknown> {
 	// Fail closed: past the depth limit the subtree is replaced by a marker rather than
@@ -215,27 +239,41 @@ function redactValue(
 		return { value: next, changed: next !== value };
 	}
 	if (value === null || typeof value !== "object") return { value, changed: false };
-	if (seen.has(value)) return { value, changed: false };
+
+	// Shared/circular reference: return the already-redacted copy. If the object was
+	// encountered before its redacted form was cached (true circular reference), replace
+	// it with a marker instead of returning the original unredacted object.
+	if (seen.has(value)) {
+		const cached = cache.get(value);
+		if (cached) return cached;
+		return { value: "[REDACTED: circular reference]", changed: true };
+	}
 	seen.add(value);
 
 	if (Array.isArray(value)) {
 		let changed = false;
 		const items = value.map((item) => {
-			const result = redactValue(item, depth + 1, seen, env);
+			const result = redactValue(item, depth + 1, seen, cache, env);
 			if (result.changed) changed = true;
 			return result.value;
 		});
-		return { value: items, changed };
+		const result: Redaction<unknown> = { value: items, changed };
+		cache.set(value, result);
+		return result;
 	}
 
 	let changed = false;
 	const output: Record<string, unknown> = {};
 	for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
-		const result = redactValue(item, depth + 1, seen, env);
+		const redactedKey = redactSecrets(key, env);
+		if (redactedKey !== key) changed = true;
+		const result = redactValue(item, depth + 1, seen, cache, env);
 		if (result.changed) changed = true;
-		output[key] = result.value;
+		output[redactedKey] = result.value;
 	}
-	return { value: output, changed };
+	const result: Redaction<unknown> = { value: output, changed };
+	cache.set(value, result);
+	return result;
 }
 
 /**
@@ -250,19 +288,48 @@ export function redactToolResult(
 ): ToolResultEventResult | undefined {
 	let changed = false;
 	const content = event.content.map((part) => {
-		if (part.type !== "text") return part;
-		const next = redactSecrets(part.text, env);
-		if (next === part.text) return part;
-		changed = true;
-		return { ...part, text: next };
+		if (part.type === "text") {
+			const next = redactSecrets(part.text, env);
+			if (next === part.text) return part;
+			changed = true;
+			return { ...part, text: next };
+		}
+		// Redact non-text parts (image, binary, url, etc.) — check string fields.
+		const redacted = { ...part } as Record<string, unknown>;
+		let partChanged = false;
+		for (const key of ["data", "url", "source", "text"]) {
+			const val = redacted[key];
+			if (typeof val === "string") {
+				const next = redactSecrets(val, env);
+				if (next !== val) {
+					redacted[key] = next;
+					partChanged = true;
+				}
+			}
+		}
+		if (partChanged) {
+			changed = true;
+			return redacted as unknown as typeof part;
+		}
+		return part;
 	});
 
 	let structured: unknown;
 	if (event.structuredContent !== undefined) {
-		const result = redactValue(event.structuredContent, 0, new WeakSet(), env);
+		const result = redactValue(event.structuredContent, 0, new WeakSet(), new Map(), env);
 		if (result.changed) {
 			changed = true;
 			structured = result.value;
+		}
+	}
+
+	// Redact details field (tool-specific, may contain secrets).
+	let details: unknown;
+	if (event.details !== undefined) {
+		const result = redactValue(event.details, 0, new WeakSet(), new Map(), env);
+		if (result.changed) {
+			changed = true;
+			details = result.value;
 		}
 	}
 
@@ -270,6 +337,9 @@ export function redactToolResult(
 	const result: ToolResultEventResult = { content };
 	if (structured !== undefined) {
 		result.structuredContent = structured as ToolResultEventResult["structuredContent"];
+	}
+	if (details !== undefined) {
+		result.details = details as ToolResultEventResult["details"];
 	}
 	return result;
 }

@@ -136,13 +136,17 @@ class AgentTools:
 
         def _run_split(split: dict):
             def _fn(tx):
-                self._belo.transfer(
+                result = self._belo.transfer(
                     "operating", split["account"], split["amount"],
                     f"Income split from {source}"
                 )
+                if isinstance(result, dict) and "error" in result:
+                    raise RuntimeError(result["error"])
             return _fn
 
-        self._belo.receive_income("operating", total, "USDC", source)
+        deposit_result = self._belo.receive_income("operating", total, "USDC", source)
+        if isinstance(deposit_result, dict) and "error" in deposit_result:
+            return {"error": deposit_result["error"], "status": "failed"}
 
         steps = [
             {
@@ -198,6 +202,9 @@ class AgentTools:
         try:
             self._tx_manager.transition(tx.tx_id, TxState.PENDING)
             result = self._belo.pay_external(from_account, merchant, amt, "USDC")
+            if isinstance(result, dict) and "error" in result:
+                self._tx_manager.rollback(tx.tx_id, reason=result["error"])
+                return {"error": result["error"], "status": "rolled_back", "tx_id": tx.tx_id}
             self._tx_manager.transition(tx.tx_id, TxState.CONFIRMED)
             self._idempotency_cache.set(ikey, tx)
             result["tx_id"] = tx.tx_id
@@ -238,6 +245,9 @@ class AgentTools:
             result = self._belo.pay_external(
                 op["from_account"], op["merchant"], Decimal(str(op["amount"])), "USDC"
             )
+            if isinstance(result, dict) and "error" in result:
+                self._tx_manager.rollback(tx.tx_id, reason=result["error"])
+                return {"error": result["error"], "status": "rolled_back", "tx_id": tx.tx_id}
             self._tx_manager.transition(tx.tx_id, TxState.CONFIRMED)
             self._idempotency_cache.set(ikey, tx)
             result["status"] = "approved_and_executed"
