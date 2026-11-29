@@ -39,8 +39,8 @@ Cada capa aporta sus propias skills y agentes; ninguna reemplaza a la otra.
 | T1 | S1, S3 | inline | ✅ | `belo-agent/package.json` + README; manifest parseado |
 | T2 | S2, S4 | inline | ✅ | `skills/belo-repo-harness`, `skills/belo-financial-safety` |
 | T3 | S2, S5 | inline | ✅ | `product/skills/belo-mcp-contract`, `belo-rules-engine`, `belo-agent-farm` |
-| T4 | S2, S4 | inline | ⏳ | agentes: 3 harness + 4 producto |
-| T5 | S3 | inline | ⏳ | prompts `/belo:demo`, `/belo:smoke`, `/belo:audit` |
+| T4 | S2, S4 | inline | ✅ | `agents/belo-money-verifier`, 4 roles en `product/agents/`, `bin/belo-agent.mjs` sync con manifest |
+| T5 | S3 | inline | ✅ | `prompts/belo-demo`, `belo-smoke`, `belo-audit`; manifest declara `prompts` |
 | T6 | S4, S5 | inline | ⏳ | extensión `belo-guard` (requiere verificar API de Pi) |
 | T7 | S6 | inline | ⏳ | `scripts/verify-package.mjs` |
 | T8 | S1 | inline | ⏳ | rebrand de docs del repo |
@@ -62,3 +62,11 @@ Cada capa aporta sus propias skills y agentes; ninguna reemplaza a la otra.
 **L5 — Restricción de calendario.** Demo Day 2026-11-29 (mañana). La secuencia prioriza markdown sin runtime (T1–T3, T5) y deja la extensión (T6) para el final, porque requiere verificar la API de extensiones de Pi.
 
 **L6 — Rama.** El worktree estaba en `HEAD` detached; se creó `feat/belo-agent-package` antes del primer commit para no perder work units.
+
+**L7 — Decisión de diseño: no forkear el harness.** La capa harness no reenvía `explore/worker/verify` de gentle-ai. Aporta solo `belo-money-verifier`, el rol que gentle-ai no tiene y que conoce el risk map del dinero. Los otros tres son de la capa producto (Agent Farm).
+
+**L8 — Bug encontrado y corregido en `bin/belo-agent.mjs`.** La primera versión comparaba el hash del manifest contra el hash del source, así que un archivo editado por el usuario se reportaba como `unchanged`. Ahora compara contra el contenido real del destino: `skip-modified` + exit 1, y `--force` lo restaura. Verificado: modified → skip, force → overwrite, prune de un archivo editado no lo borra.
+
+**L9 — Evidencia T4–T5.** `manifest OK -> skills:2 prompts:1`, `bin: true`, dry run lista 5 agentes. Commits `0d5ea98` y `5692f40`.
+
+**L10 — Pendiente.** T6 (extensión `belo-guard`) requiere verificar la API de extensiones de Pi antes de escribir código; T7 (script de verificación del paquete); T8 (rebrand de docs del repo). El renombrado del repositorio remoto sigue fuera de alcance.
