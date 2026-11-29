@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>belo · UC-01 Anticipos con Geocerca (Mapbox)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fragment+Mono&family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./uc01-map.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand-group">
+          <img
+            src="./design/logos/belo-wordmark.svg"
+            alt="belo"
+            class="brand-logo"
+          />
+          <div class="brand-divider"></div>
+          <div class="brand-title">
+            <strong>UC-01 · Anticipos y Legalización con Geocerca</strong>
+            <span>Emulación determinística en YAML (sin smart contract on-chain)</span>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <span class="pill-badge">
+            <span class="dot"></span>
+            Política YAML + Mapbox GPS
+          </span>
+          <button id="btn-fit-route" class="btn-ghost" type="button">
+            Ver corredor completo
+          </button>
+          <button id="btn-theme" class="btn-ghost" type="button">
+            Modo oscuro
+          </button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <section class="map-stage" aria-label="Mapa de seguimiento y geocercas UC-01">
+          <div id="map"></div>
+
+          <div class="map-overlay-top">
+            <div class="route-hud">
+              <div class="hud-metric">
+                <span>Corredor</span>
+                <strong>Bogotá → Medellín</strong>
+              </div>
+              <div class="hud-sep"></div>
+              <div class="hud-metric">
+                <span>Distancia real</span>
+                <strong>430.2 km</strong>
+              </div>
+              <div class="hud-sep"></div>
+              <div class="hud-metric">
+                <span>Duración est.</span>
+                <strong>10 h 19 m</strong>
+              </div>
+              <div class="hud-sep"></div>
+              <div class="hud-metric">
+                <span>Rail Belo</span>
+                <strong>BELOTAG · $0</strong>
+              </div>
+            </div>
+
+            <div class="map-tip">
+              <strong>Tip:</strong> haz clic en el mapa para simular un ping GPS
+            </div>
+          </div>
+
+          <div class="map-legend">
+            <span class="legend-item">
+              <span class="swatch swatch-route"></span> Ruta Mapbox (430.2 km)
+            </span>
+            <span class="legend-item">
+              <span class="swatch swatch-ok"></span> Geocerca autorizada (8–10 km)
+            </span>
+            <span class="legend-item">
+              <span class="swatch swatch-block"></span> GPS fuera de política
+            </span>
+          </div>
+        </section>
+
+        <aside class="control-panel">
+          <div>
+            <div class="section-label">1. Escenarios UC-01 (Demo)</div>
+            <div id="scenario-list" class="scenario-list"></div>
+          </div>
+
+          <div>
+            <div class="section-label">2. Tarjeta "Explica antes de pagar"</div>
+            <div id="explain-card" class="explain-card state-ok">
+              <div class="explain-header">
+                <h2>Validación del Arnés</h2>
+                <span id="explain-badge" class="tag tag-ok">GEOCERCA OK</span>
+              </div>
+
+              <p id="explain-summary" class="explain-summary"></p>
+
+              <div class="kv-grid">
+                <div class="kv-item">
+                  <span>Monto solicitado</span>
+                  <strong id="kv-amount">—</strong>
+                </div>
+                <div class="kv-item">
+                  <span>Destino / Rail</span>
+                  <strong id="kv-recipient">—</strong>
+                </div>
+                <div class="kv-item">
+                  <span>Distancia al punto</span>
+                  <strong id="kv-distance">—</strong>
+                </div>
+                <div class="kv-item">
+                  <span>Regla YAML aplicada</span>
+                  <strong id="kv-rule">—</strong>
+                </div>
+              </div>
+
+              <div class="action-row">
+                <button id="btn-approve" class="btn-primary" type="button">
+                  Aprobar giro (HITL)
+                </button>
+                <button id="btn-reject" class="btn-secondary" type="button">
+                  Rechazar
+                </button>
+              </div>
+
+              <div id="status-banner" class="status-banner" role="status"></div>
+            </div>
+          </div>
+
+          <details class="policy-box">
+            <summary>Ver política YAML (reemplaza smart contract on-chain)</summary>
+            <pre id="policy-code" class="policy-code"></pre>
+          </details>
+
+          <div>
+            <div class="section-label">3. Log de Auditoría en vivo</div>
+            <div id="audit-list" class="audit-list"></div>
+          </div>
+        </aside>
+      </main>
+    </div>
+
+    <script src="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js"></script>
+    <script src="./config.js"></script>
+    <script src="./uc01-map.js"></script>
+  </body>
+</html>
