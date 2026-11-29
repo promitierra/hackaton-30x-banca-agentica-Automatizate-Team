@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>belo Empresas | Banca Agéntica y Gobernanza para Flotas</title>
+    <title>belo Empresas | Anticipos en ruta validados por Voz y GPS</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -30,83 +30,249 @@
       </div>
     </header>
 
-    <main class="auth-page-shell" style="min-height: calc(100dvh - 68px)">
-      <div class="auth-page-grid">
-        <section class="auth-page-intro">
-          <div class="bh-badge" style="width: fit-content">
-            <span class="bh-badge-pill">
-              <span class="bh-mint-dot" aria-hidden="true"></span>
-              <span>Banca Agéntica · LATAM</span>
-            </span>
-            <span class="bh-badge-text">Gobernanza + Smart Contracts + $belotag</span>
-          </div>
+    <main class="bh-hero">
+      <div class="bh-bg-glow" aria-hidden="true"></div>
+      <div class="bh-phone-bloom" aria-hidden="true"></div>
 
-          <h1 class="auth-hero-title">
-            Crea tu organización en <em>belo Empresas</em> y gobierna los anticipos de tu flota
-          </h1>
+      <section class="bh-center" aria-label="Resumen de Belo Empresas">
+        <div class="bh-badge">
+          <span class="bh-badge-pill">
+            <span class="bh-mint-dot" aria-hidden="true"></span>
+            <span>Belo Empresas</span>
+          </span>
+          <span class="bh-badge-text">Gobernanza IA + Smart Contracts + $belotag</span>
+        </div>
 
-          <p class="auth-hero-sub">
-            Separa tu <strong>cuenta personal de Belo</strong> de la tesorería empresarial. Invita
-            Supervisores y Conductores, define las reglas del Smart Contract con ayuda de IA y
-            ejecuta giros instantáneos por <code>$belotag</code> con <strong>$0 comisión</strong>.
-          </p>
+        <h1 class="bh-title">
+          <span class="bh-title-line">
+            <span class="bh-title-accent">Anticipos en ruta</span>
+            <span class="bh-title-light">con belo</span>
+          </span>
+          <span class="bh-title-line">
+            <span class="bh-title-light">Validados por</span>
+            <span class="bh-title-bold">Voz y GPS</span>
+          </span>
+        </h1>
 
-          <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px">
-            <a href="/login?tab=org" class="bh-btn-primary" style="text-decoration: none">
-              <span class="bh-btn-flare" aria-hidden="true"></span>
-              <span class="bh-btn-content">
-                <span>Crear Organización Belo</span>
-                <span aria-hidden="true">→</span>
-              </span>
-            </a>
-            <a href="/login" class="bh-btn-secondary" style="text-decoration: none">
-              <span>Entrar a mi cuenta Belo</span>
+        <p class="bh-subtitle">
+          Crea tu organización en <strong>Belo Empresas</strong>, define reglas con IA y paga
+          anticipos en COLt con $0 comisión manteniendo independiente tu cuenta personal.
+        </p>
+
+        <div class="bh-cta-group">
+          <a href="/login?tab=org" class="bh-btn-primary" style="text-decoration: none">
+            <span class="bh-btn-flare" aria-hidden="true"></span>
+            <span class="bh-btn-content">
+              <span>Crear Organización</span>
               <span aria-hidden="true">→</span>
-            </a>
-          </div>
-        </section>
+            </span>
+          </a>
+          <a href="/login" class="bh-btn-secondary" style="text-decoration: none">
+            <span>Iniciar sesión</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
+      </section>
 
-        <section class="auth-workflow-steps">
-          <div class="auth-step-card">
-            <span class="auth-step-num">1</span>
-            <div>
-              <strong>Cuenta Personal Independiente (/app)</strong>
-              <p>
-                Quien ya usa Belo mantiene su saldo personal intacto y recibe en notificaciones las
-                invitaciones y Smart Contracts de su organización para aceptarlos con transparencia.
-              </p>
+      <!-- Demo interactiva en el iPhone de Belo -->
+      <div class="bh-stage">
+        <aside class="bh-vitals-tray" aria-label="Vista previa de validación">
+          <div class="bh-vital-card">
+            <div class="bh-vital-top">
+              <span class="bh-vital-label">Recibido</span>
+              <span class="bh-status-pill is-mint">Fee $0</span>
+            </div>
+            <strong id="demo-balance" class="bh-vital-value">350.000 COLt</strong>
+            <div class="bh-vital-footer">
+              <span class="bh-vital-sub">@conductor_01 · Cuenta Personal</span>
             </div>
           </div>
 
-          <div class="auth-step-card">
-            <span class="auth-step-num">2</span>
-            <div>
-              <strong>Gobernanza asistida por IA (/admin)</strong>
-              <p>
-                El Admin define hitos, geocercas GPS, topes en COLt y límites de Supervisor en
-                lenguaje natural; el agente traduce las reglas al arnés determinístico.
-              </p>
+          <div class="bh-vital-card">
+            <div class="bh-vital-top">
+              <span class="bh-vital-label">Validación Smart Contract</span>
             </div>
+            <div class="bh-req-header">
+              <div class="bh-req-row">
+                <strong id="demo-amount">350.000 COLt</strong>
+                <span id="demo-pill" class="pill pill-ok">En geocerca</span>
+              </div>
+              <span id="demo-loc" class="bh-req-loc">Puerto Triunfo · 0.55 km</span>
+            </div>
+            <p id="demo-desc" class="bh-req-desc">
+              Ubicación verificada dentro del radio de 8 km. Listo para aprobación del Supervisor sin comisión.
+            </p>
           </div>
+        </aside>
 
-          <div class="auth-step-card">
-            <span class="auth-step-num">3</span>
-            <div>
-              <strong>Anticipos por Voz y GPS en vivo (/conductor)</strong>
-              <p>
-                El conductor solicita por voz a Sol, valida su ubicación contra el contrato y recibe
-                el desembolso tras aprobación humana con trazabilidad total de empresa.
-              </p>
+        <div class="bh-phone-wrap" aria-label="Demo interactiva de Sol en belo">
+          <div class="bh-phone">
+            <div class="bh-phone-screen">
+              <div class="bh-ios-bar" aria-hidden="true">
+                <span class="bh-ios-time">9:41</span>
+                <div class="bh-dynamic-island"></div>
+                <div class="bh-ios-status">
+                  <span>5G</span>
+                  <span class="bh-battery"></span>
+                </div>
+              </div>
+
+              <div class="bh-phone-appbar">
+                <div class="bh-driver-id">
+                  <span class="bh-avatar-smile" aria-hidden="true">◡</span>
+                  <div class="bh-ai-id-copy">
+                    <strong class="bh-ai-name">Sol · belo AI</strong>
+                    <span class="bh-ai-driver">Demo interactiva</span>
+                  </div>
+                </div>
+                <span class="bh-trip-pill">SC-BOG-MED-042</span>
+              </div>
+
+              <div class="bh-phone-meta-row">
+                <span class="bh-meta-label">Anticipo simulado</span>
+                <span class="bh-meta-amount">
+                  <strong id="demo-phone-amt">350.000</strong>
+                  <span class="bh-currency-pill">COLt</span>
+                </span>
+              </div>
+
+              <div class="sol-orb-stage" style="padding: 4px 0">
+                <button id="demo-orb-btn" class="sol-orb-btn" type="button" aria-label="Probar voz de Sol">
+                  <span class="sol-orb-ring" aria-hidden="true"></span>
+                  <span class="sol-orb-core" aria-hidden="true">
+                    <span class="sol-orb-blob sol-blob-a"></span>
+                    <span class="sol-orb-blob sol-blob-b"></span>
+                    <span class="sol-orb-grain"></span>
+                  </span>
+                  <span class="sol-orb-icon" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                      <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                      <line x1="12" x2="12" y1="19" y2="22" />
+                    </svg>
+                  </span>
+                </button>
+                <p id="demo-orb-quote" class="sol-orb-status">
+                  "Estoy en Puerto Triunfo, necesito 350.000 para combustible"
+                </p>
+              </div>
+
+              <div class="bh-chips-row" role="group" aria-label="Probar escenarios">
+                <button type="button" class="bh-chip active" data-demo="ok">Puerto Triunfo · 350k</button>
+                <button type="button" class="bh-chip" data-demo="block">Marinilla · Bloqueo</button>
+                <button type="button" class="bh-chip" data-demo="liq">Medellín · 380k</button>
+              </div>
+
+              <a href="/login" class="bh-contract-btn" style="text-align: center; text-decoration: none">
+                Probar flujo real con Login →
+              </a>
+
+              <div class="bh-home-indicator" aria-hidden="true"></div>
             </div>
           </div>
-        </section>
+        </div>
+
+        <aside class="bh-gps-card" aria-label="Telemetría GPS y Gobernanza">
+          <div class="bh-gps-copy">
+            <div class="bh-gps-title">Geocerca GPS</div>
+            <div id="demo-gps" class="bh-gps-coords">GPS: -74.7420, 5.8990</div>
+            <div id="demo-rule" class="bh-gps-meta">Regla: geofence_ok_and_within_cap</div>
+          </div>
+        </aside>
       </div>
+
+      <!-- 3 Pilares de Belo Empresas debajo del muestreo -->
+      <section class="wrap" style="max-width: 1060px; padding-top: 12px">
+        <div class="stats">
+          <div class="stat">
+            <div class="num" style="font-size: 1.15rem">1. Cuenta Personal (/app)</div>
+            <div class="cap">
+              Saldo personal privado + notificaciones de Smart Contracts enviados por tu organización para aceptar o rechazar.
+            </div>
+          </div>
+          <div class="stat">
+            <div class="num" style="font-size: 1.15rem">2. Gobernanza IA (/admin)</div>
+            <div class="cap">
+              El Admin crea Supervisores y Conductores con PIN y define reglas de anticipos en lenguaje natural.
+            </div>
+          </div>
+          <div class="stat">
+            <div class="num" style="font-size: 1.15rem">3. Voz + GPS (/conductor)</div>
+            <div class="cap">
+              El conductor solicita a Sol por voz, texto o tarjetas mientras comparte su ubicación real en ruta.
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
 
     <script src="/belo-session.js"></script>
     <script>
       document.addEventListener("DOMContentLoaded", () => {
         BeloApp.initTheme("btn-theme");
+        const scenarios = {
+          ok: {
+            amount: "350.000",
+            balance: "350.000 COLt",
+            pill: "En geocerca",
+            pillCls: "pill pill-ok",
+            loc: "Puerto Triunfo · 0.55 km",
+            desc: "Ubicación verificada dentro del radio de 8 km. Listo para aprobación del Supervisor sin comisión.",
+            quote: '"Estoy en Puerto Triunfo, necesito 350.000 para combustible"',
+            gps: "GPS: -74.7420, 5.8990",
+            rule: "Regla: geofence_ok_and_within_cap",
+          },
+          block: {
+            amount: "650.000",
+            balance: "0 COLt",
+            pill: "Bloqueado por GPS",
+            pillCls: "pill pill-err",
+            loc: "Marinilla · 36.6 km de Medellín",
+            desc: "Desembolso detenido por seguridad: GPS fuera del radio permitido (10 km). Cero movimientos.",
+            quote: '"Ya llegué a Medellín, necesito 650.000 pesos"',
+            gps: "GPS: -75.2630, 6.1360",
+            rule: "Regla: require_gps_inside_geofence",
+          },
+          liq: {
+            amount: "380.000",
+            balance: "380.000 COLt",
+            pill: "Liquidación UC-01b",
+            pillCls: "pill pill-ok",
+            loc: "Medellín Mayorista · 0.32 km",
+            desc: "Cálculo determinístico Decimal listo: anticipo, deducibles verificados y giro final por $belotag.",
+            quote: '"Llegué a Medellín Mayorista, liquida el viaje con mis gastos"',
+            gps: "GPS: -75.5880, 6.1870",
+            rule: "Regla: uc01b_tolerance_exceeded_hitl",
+          },
+        };
+
+        let activeKey = "ok";
+        function applyDemo(key) {
+          activeKey = key;
+          const s = scenarios[key];
+          document.getElementById("demo-phone-amt").textContent = s.amount;
+          document.getElementById("demo-amount").textContent = `${s.amount} COLt`;
+          document.getElementById("demo-balance").textContent = s.balance;
+          const pill = document.getElementById("demo-pill");
+          pill.textContent = s.pill;
+          pill.className = s.pillCls;
+          document.getElementById("demo-loc").textContent = s.loc;
+          document.getElementById("demo-desc").textContent = s.desc;
+          document.getElementById("demo-orb-quote").textContent = s.quote;
+          document.getElementById("demo-gps").textContent = s.gps;
+          document.getElementById("demo-rule").textContent = s.rule;
+          document.querySelectorAll("[data-demo]").forEach((b) => {
+            b.classList.toggle("active", b.dataset.demo === key);
+          });
+        }
+
+        document.querySelectorAll("[data-demo]").forEach((btn) => {
+          btn.addEventListener("click", () => applyDemo(btn.dataset.demo));
+        });
+
+        document.getElementById("demo-orb-btn").addEventListener("click", () => {
+          BeloApp.speakWithSol(scenarios[activeKey].desc);
+        });
       });
     </script>
   </body>
