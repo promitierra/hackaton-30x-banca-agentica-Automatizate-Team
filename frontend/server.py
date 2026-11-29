@@ -1,0 +1,813 @@
+"""Micro-backend FastAPI para UC-01 · Anticipos y Legalización con identidad Belo.
+
+Expone el núcleo determinístico (geocercas, políticas YAML, cálculo Decimal e idempotencia),
+gestión de roles Conductor <-> Administrador, puente seguro hacia Sol Promitierra (TTS + STT en vivo)
+e interpretación de lenguaje natural vía Gemini con respaldo determinístico local.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import os
+import re
+import secrets
+from datetime import datetime, timezone
+from decimal import Decimal, ROUND_HALF_UP
+from pathlib import Path
+from typing import Any, Literal
+
+import httpx
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+BASE_DIR = Path(__file__).resolve().parent
+
+SOL_API_KEY = os.getenv("SOL_API_KEY", "").strip()
+SOL_VOICE_ID = os.getenv("SOL_VOICE_ID", "v_aaasbr3650tioh").strip()
+DEEPSEEK_API_KEY = os.getenv("DEEPSEEK_API_KEY", "").strip()
+MAPBOX_PUBLIC_TOKEN = os.getenv("MAPBOX_PUBLIC_TOKEN", "").strip()
+
+POLICY_YAML = """uc01_geofence_policy:
+  mode: "yaml_deterministic_harness" # Emulación de smart contract (sin blockchain on-chain)
+  rail: "BELOTAG"                    # Fee 0 COLt (verificado en belo_get_transfer_networks)
+  currency: "COLt"                   # 1:1 COP, 0 decimales
+  require_registered_driver: true
+  require_gps_inside_geofence: true
+  idempotency_window_seconds: 60
+  checkpoints:
+    puerto_triunfo:
+      label: "Parada Logística Puerto Triunfo"
+      center: [-74.7375, 5.9011]
+      radius_km: 8.0
+      max_advance_colt: 400000
+    medellin_mayorista:
+      label: "Central Mayorista Itagüí (Medellín)"
+      center: [-75.5906, 6.1856]
+      radius_km: 10.0
+      max_settlement_colt: 1000000
+  uc01b_settlement:
+    anticipo_base_colt: 1000000
+    comision_pct: 10
+    tolerancia_exceso_pct: 5
+    topes_categoria_colt:
+      hospedaje: 600000
+      transporte: 300000
+      alimentacion: 200000"""
+
+CHECKPOINTS: dict[str, dict[str, Any]] = {
+    "origen": {
+        "id": "origen",
+        "label": "Bogotá · Puente Aranda (Salida)",
+        "coords": [-74.1155, 4.6285],
+        "radius_km": 0.0,
+        "max_colt": Decimal("1000000"),
+    },
+    "puerto_triunfo": {
+        "id": "puerto_triunfo",
+        "label": "Puerto Triunfo · Parada Logística",
+        "coords": [-74.7375, 5.9011],
+        "radius_km": 8.0,
+        "max_colt": Decimal("400000"),
+    },
+    "medellin_mayorista": {
+        "id": "medellin_mayorista",
+        "label": "Medellín · Central Mayorista Itagüí",
+        "coords": [-75.5906, 6.1856],
+        "radius_km": 10.0,
+        "max_colt": Decimal("1000000"),
+    },
+}
+
+UC01B_BREAKDOWN: dict[str, Any] = {
+    "anticipo_inicial": "1000000",
+    "hospedaje": "500000",
+    "transporte": "300000",
+    "alimentacion": "200000",
+    "exceso_no_deducible": "200000",
+    "deducibles_total": "1000000",
+    "comision_base": "380000",
+    "tolerancia_pct": 5,
+    "exceso_pct": 20,
+    "tolerance_exceeded": True,
+    "giro_final": "380000",
+}
+
+
+class LoginInput(BaseModel):
+    role: Literal["conductor", "admin"]
+    identifier: str = Field(..., min_length=2, max_length=120)
+
+
+class RegisterDriverInput(BaseModel):
+    name: str = Field(..., min_length=2, max_length=80)
+    email: str = Field(..., min_length=4, max_length=120)
+    belotag: str = Field(..., min_length=2, max_length=60)
+    role: str = Field(default="conductor", max_length=40)
+
+
+class AgentRequestInput(BaseModel):
+    driver_belotag: str = Field(..., min_length=2, max_length=60)
+    message: str = Field(..., min_length=2, max_length=1000)
+    gps_coords: list[float] = Field(..., min_length=2, max_length=2)
+    checkpoint_hint: str | None = None
+
+
+class AdminDecideInput(BaseModel):
+    request_id: str = Field(..., min_length=3, max_length=64)
+    approved: bool
+    admin_name: str = Field(default="Dueño de Flota", max_length=80)
+
+
+class SpeechInput(BaseModel):
+    text: str = Field(..., min_length=1, max_length=3000)
+    speed: float = Field(default=1.05, ge=0.5, le=2.0)
+
+
+class LiveSessionInput(BaseModel):
+    language: str = Field(default="es", max_length=10)
+
+
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).strftime("%H:%M:%S UTC")
+
+
+def _normalize_belotag(tag: str) -> str:
+    clean = tag.strip().lower()
+    return clean if clean.startswith("@") else f"@{clean}"
+
+
+def _format_colt(value: Decimal) -> str:
+    rounded = int(value.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+    return f"{rounded:,}".replace(",", ".") + " COLt"
+
+
+def _haversine_km(c1: list[float], c2: list[float]) -> float:
+    lon1, lat1 = c1
+    lon2, lat2 = c2
+    r = 6371.0088
+    dlat = math.radians(lat2 - lat1)
+    dlon = math.radians(lon2 - lon1)
+    a = (
+        math.sin(dlat / 2) ** 2
+        + math.cos(math.radians(lat1))
+        * math.cos(math.radians(lat2))
+        * math.sin(dlon / 2) ** 2
+    )
+    return 2.0 * r * math.asin(math.sqrt(a))
+
+
+def _initial_state() -> dict[str, Any]:
+    default_req_id = "req_puerto_triunfo_01"
+    cp = CHECKPOINTS["puerto_triunfo"]
+    coords = [-74.742, 5.899]
+    dist = _haversine_km(coords, cp["coords"])
+    initial_req = {
+        "request_id": default_req_id,
+        "trip_id": "VIAJE-BOG-MED-042",
+        "driver_name": "Carlos R.",
+        "driver_belotag": "@conductor_demo_01",
+        "message": "Estoy en Puerto Triunfo, necesito 350.000 pesos para combustible y peajes.",
+        "action": "anticipo_ruta",
+        "target_checkpoint": "puerto_triunfo",
+        "checkpoint_label": cp["label"],
+        "gps_coords": coords,
+        "distance_km": round(dist, 2),
+        "radius_km": cp["radius_km"],
+        "amount_colt": "350000",
+        "status": "pending_approval",
+        "rule_applied": "geofence_ok_and_within_cap",
+        "explanation_es": (
+            f"Ubicación verificada dentro de {cp['label']} ({dist:.2f} km ≤ {cp['radius_km']} km). "
+            "Se preparó anticipo de 350.000 COLt a @conductor_demo_01 por red BELOTAG con comisión $0. "
+            "Pulsa Aprobar giro para liberar el desembolso."
+        ),
+        "idempotency_key": "VIAJE-BOG-MED-042:anticipo_ruta:puerto_triunfo:350000",
+        "tx_id": None,
+        "approved_by": None,
+        "breakdown": None,
+        "intent_source": "deterministic",
+        "created_at": _now_iso(),
+    }
+    return {
+        "fleet_balance_colt": Decimal("3500000"),
+        "drivers": {
+            "@conductor_demo_01": {
+                "name": "Carlos R.",
+                "email": "carlos@flota.co",
+                "belotag": "@conductor_demo_01",
+                "role": "conductor",
+                "balance_colt": Decimal("0"),
+                "max_colt": Decimal("400000"),
+                "verified": True,
+                "trip_id": "VIAJE-BOG-MED-042",
+            }
+        },
+        "active_driver_coords": coords,
+        "pending_requests": [initial_req],
+        "idempotency_index": {},
+        "audit_log": [
+            {
+                "id": "aud_init_01",
+                "time": _now_iso(),
+                "action": "Solicitud recibida · 350.000 COLt",
+                "status": "PENDING_HITL",
+                "tag_type": "warn",
+                "detail": "Carlos R. (@conductor_demo_01) dentro de geocerca Puerto Triunfo (0.55 km).",
+                "tx_id": "—",
+                "actor": "@conductor_demo_01",
+            }
+        ],
+    }
+
+
+STATE: dict[str, Any] = _initial_state()
+
+
+def _serialize_state() -> dict[str, Any]:
+    drivers_out = []
+    for d in STATE["drivers"].values():
+        drivers_out.append(
+            {
+                "name": d["name"],
+                "email": d["email"],
+                "belotag": d["belotag"],
+                "role": d["role"],
+                "balance_colt": str(d["balance_colt"]),
+                "max_colt": str(d["max_colt"]),
+                "verified": d["verified"],
+                "trip_id": d["trip_id"],
+            }
+        )
+    return {
+        "fleet_balance_colt": str(STATE["fleet_balance_colt"]),
+        "drivers": drivers_out,
+        "active_driver_coords": STATE["active_driver_coords"],
+        "pending_requests": STATE["pending_requests"],
+        "audit_log": STATE["audit_log"],
+        "policy_yaml": POLICY_YAML,
+        "capabilities": {
+            "sol_enabled": bool(SOL_API_KEY),
+            "llm_enabled": bool(DEEPSEEK_API_KEY),
+            "llm_provider": "deepseek-chat",
+            "mapbox_enabled": bool(MAPBOX_PUBLIC_TOKEN),
+        },
+    }
+
+
+def _parse_intent_deterministic(message: str, checkpoint_hint: str | None) -> dict[str, Any]:
+    text = message.lower()
+
+    if checkpoint_hint in ("puerto_triunfo", "medellin_mayorista"):
+        target = checkpoint_hint
+    elif "puerto" in text or "triunfo" in text:
+        target = "puerto_triunfo"
+    elif "medell" in text or "itag" in text or "marinilla" in text or "mayorista" in text:
+        target = "medellin_mayorista"
+    else:
+        target = "puerto_triunfo"
+
+    if "liquid" in text or "gasto" in text or "380" in text:
+        action = "liquidacion_final"
+        target = "medellin_mayorista"
+        amount = 380000
+    elif "inicial" in text or "arranc" in text or "salgo" in text or "1.000" in text or "1000" in text:
+        action = "anticipo_inicial"
+        amount = 1000000
+    else:
+        action = "anticipo_ruta"
+        # Extrae montos escritos por el usuario (ej: "350.000", "650000", "350 mil")
+        cleaned = text.replace(".", "").replace(",", "")
+        match = re.search(r"(\d{2,7})\s*(mil|k)?", cleaned)
+        if match:
+            num = int(match.group(1))
+            if match.group(2) or num < 2000:
+                num *= 1000
+            amount = num
+        elif target == "medellin_mayorista":
+            amount = 650000
+        else:
+            amount = 350000
+
+    return {
+        "action": action,
+        "target_checkpoint": target,
+        "amount_colt": amount,
+        "intent_source": "deterministic",
+    }
+
+
+async def _parse_intent_with_deepseek(
+    message: str, checkpoint_hint: str | None
+) -> dict[str, Any]:
+    if not DEEPSEEK_API_KEY:
+        return _parse_intent_deterministic(message, checkpoint_hint)
+
+    system_prompt = (
+        "Eres el analizador de intención de un agente financiero de transporte en Colombia (moneda COLt/COP). "
+        "Extrae la intención del conductor y responde SOLO JSON válido con esta estructura exacta: "
+        '{"action":"anticipo_ruta|liquidacion_final|anticipo_inicial",'
+        '"target_checkpoint":"puerto_triunfo|medellin_mayorista",'
+        '"amount_colt":350000}. '
+        "Reglas: si habla de liquidar viaje o gastos usa action=liquidacion_final, target_checkpoint=medellin_mayorista, amount_colt=380000. "
+        "Si habla de Puerto Triunfo usa target_checkpoint=puerto_triunfo. "
+        "Si habla de Medellín, Itagüí o Marinilla usa target_checkpoint=medellin_mayorista."
+    )
+    user_prompt = f'Pista de ubicación actual: {checkpoint_hint or "ninguna"}. Mensaje del conductor: "{message}"'
+    payload = {
+        "model": "deepseek-chat",
+        "temperature": 0.0,
+        "response_format": {"type": "json_object"},
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ],
+    }
+    headers = {
+        "Authorization": f"Bearer {DEEPSEEK_API_KEY}",
+        "Content-Type": "application/json",
+    }
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as client:
+            resp = await client.post(
+                "https://api.deepseek.com/chat/completions",
+                headers=headers,
+                json=payload,
+            )
+            if resp.status_code != 200:
+                return _parse_intent_deterministic(message, checkpoint_hint)
+            data = resp.json()
+            raw_text = data["choices"][0]["message"]["content"]
+            parsed = json.loads(raw_text)
+            action = parsed.get("action", "anticipo_ruta")
+            target = parsed.get("target_checkpoint", "puerto_triunfo")
+            if target not in ("puerto_triunfo", "medellin_mayorista"):
+                target = "puerto_triunfo"
+            amount = int(parsed.get("amount_colt", 350000))
+            if action == "liquidacion_final":
+                amount = 380000
+                target = "medellin_mayorista"
+            return {
+                "action": action,
+                "target_checkpoint": target,
+                "amount_colt": max(1000, amount),
+                "intent_source": "deepseek-chat",
+            }
+    except Exception:
+        return _parse_intent_deterministic(message, checkpoint_hint)
+
+
+app = FastAPI(title="Belo · UC-01 Agente de Anticipos y Geocercas")
+
+
+@app.get("/health")
+def health() -> dict[str, Any]:
+    return {
+        "status": "ok",
+        "service": "belo-uc01-app",
+        "sol_enabled": bool(SOL_API_KEY),
+        "llm_enabled": bool(DEEPSEEK_API_KEY),
+        "llm_provider": "deepseek-chat",
+    }
+
+
+@app.get("/config.js")
+def runtime_config() -> Response:
+    payload = json.dumps({"MAPBOX_PUBLIC_TOKEN": MAPBOX_PUBLIC_TOKEN})
+    return Response(
+        content=f"window.__APP_CONFIG__ = {payload};\n",
+        media_type="application/javascript",
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@app.get("/api/state")
+def get_state() -> dict[str, Any]:
+    return _serialize_state()
+
+
+@app.post("/api/reset-demo")
+def reset_demo() -> dict[str, Any]:
+    global STATE
+    STATE = _initial_state()
+    return _serialize_state()
+
+
+@app.post("/api/auth/login")
+def login(payload: LoginInput) -> dict[str, Any]:
+    if payload.role == "admin":
+        return {
+            "authenticated": True,
+            "role": "admin",
+            "user": {
+                "name": payload.identifier.strip() or "Dueño de Flota",
+                "email": "admin@flota.co",
+                "belotag": "@flota_admin",
+                "role": "admin",
+            },
+        }
+
+    ident = payload.identifier.strip().lower()
+    matched = None
+    for d in STATE["drivers"].values():
+        if ident in (d["belotag"].lower(), d["belotag"].lstrip("@").lower(), d["email"].lower(), d["name"].lower()):
+            matched = d
+            break
+
+    if not matched:
+        raise HTTPException(
+            status_code=403,
+            detail=(
+                f"El conductor '{payload.identifier}' no está en la lista blanca ni verificado. "
+                "Regístralo primero para habilitar solicitudes de anticipo."
+            ),
+        )
+
+    return {
+        "authenticated": True,
+        "role": "conductor",
+        "user": {
+            "name": matched["name"],
+            "email": matched["email"],
+            "belotag": matched["belotag"],
+            "role": matched["role"],
+            "balance_colt": str(matched["balance_colt"]),
+            "trip_id": matched["trip_id"],
+        },
+    }
+
+
+@app.post("/api/drivers/register")
+def register_driver(payload: RegisterDriverInput) -> dict[str, Any]:
+    belotag = _normalize_belotag(payload.belotag)
+    code = f"{secrets.randbelow(900000) + 100000}"
+    driver = {
+        "name": payload.name.strip(),
+        "email": payload.email.strip().lower(),
+        "belotag": belotag,
+        "role": payload.role.strip() or "conductor",
+        "balance_colt": Decimal("0"),
+        "max_colt": Decimal("400000"),
+        "verified": True,
+        "trip_id": "VIAJE-BOG-MED-042",
+    }
+    STATE["drivers"][belotag] = driver
+    STATE["audit_log"].append(
+        {
+            "id": f"aud_{secrets.token_hex(4)}",
+            "time": _now_iso(),
+            "action": f"Conductor registrado · {belotag}",
+            "status": "WHITELISTED",
+            "tag_type": "ok",
+            "detail": f"{driver['name']} ({driver['email']}) verificado con código {code}.",
+            "tx_id": "—",
+            "actor": belotag,
+        }
+    )
+    return {
+        "ok": True,
+        "verification_code": code,
+        "driver": {
+            "name": driver["name"],
+            "email": driver["email"],
+            "belotag": driver["belotag"],
+            "role": driver["role"],
+            "balance_colt": str(driver["balance_colt"]),
+            "trip_id": driver["trip_id"],
+        },
+    }
+
+
+@app.post("/api/agent/request")
+async def create_agent_request(payload: AgentRequestInput) -> dict[str, Any]:
+    belotag = _normalize_belotag(payload.driver_belotag)
+    driver = STATE["drivers"].get(belotag)
+    if not driver:
+        STATE["audit_log"].append(
+            {
+                "id": f"aud_{secrets.token_hex(4)}",
+                "time": _now_iso(),
+                "action": f"Acceso bloqueado · {belotag}",
+                "status": "UNREGISTERED",
+                "tag_type": "block",
+                "detail": "Conductor no registrado en la política YAML. Cero movimientos.",
+                "tx_id": "none",
+                "actor": belotag,
+            }
+        )
+        return {
+            "status": "blocked_unregistered",
+            "explanation_es": (
+                f"Solicitud rechazada: {belotag} no está registrado ni verificado en la lista blanca de conductores."
+            ),
+            "state": _serialize_state(),
+        }
+
+    intent = await _parse_intent_with_deepseek(payload.message, payload.checkpoint_hint)
+    cp = CHECKPOINTS[intent["target_checkpoint"]]
+    amount = Decimal(str(intent["amount_colt"]))
+    coords = [round(float(payload.gps_coords[0]), 4), round(float(payload.gps_coords[1]), 4)]
+    STATE["active_driver_coords"] = coords
+
+    dist_km = _haversine_km(coords, cp["coords"])
+    inside = dist_km <= cp["radius_km"]
+    within_cap = amount <= cp["max_colt"]
+    within_fleet = amount <= STATE["fleet_balance_colt"]
+    idem_key = f"{driver['trip_id']}:{intent['action']}:{cp['id']}:{int(amount)}"
+
+    breakdown = UC01B_BREAKDOWN if intent["action"] == "liquidacion_final" else None
+
+    if not inside:
+        status = "blocked_geofence"
+        rule_applied = "require_gps_inside_geofence"
+        explanation = (
+            f"Desembolso detenido por seguridad: el GPS está a {dist_km:.2f} km de {cp['label']} "
+            f"(radio permitido: {cp['radius_km']} km). No se movió dinero."
+        )
+        audit_status = "BLOCKED_GPS"
+        audit_tag = "block"
+    elif not within_cap:
+        status = "blocked_cap"
+        rule_applied = "max_advance_colt_exceeded"
+        explanation = (
+            f"Ubicación verificada ({dist_km:.2f} km), pero {_format_colt(amount)} supera el tope de la "
+            f"política YAML para este punto ({_format_colt(cp['max_colt'])})."
+        )
+        audit_status = "BLOCKED_CAP"
+        audit_tag = "block"
+    elif not within_fleet:
+        status = "blocked_balance"
+        rule_applied = "insufficient_fleet_balance"
+        explanation = (
+            f"Saldo insuficiente en tesorería de flota ({_format_colt(STATE['fleet_balance_colt'])}) "
+            f"para cubrir {_format_colt(amount)}."
+        )
+        audit_status = "BLOCKED_FUNDS"
+        audit_tag = "block"
+    else:
+        status = "pending_approval"
+        rule_applied = (
+            "uc01b_tolerance_exceeded_hitl"
+            if intent["action"] == "liquidacion_final"
+            else "geofence_ok_and_within_cap"
+        )
+        if intent["action"] == "liquidacion_final":
+            explanation = (
+                f"Llegada verificada en {cp['label']} ({dist_km:.2f} km). "
+                "Liquidación determinística calculada: anticipo 1.000.000, gastos deducibles 1.000.000 "
+                "(exceso 20 % > tolerancia 5 %), giro final 380.000 COLt por BELOTAG con fee $0. "
+                "Requiere aprobación del administrador."
+            )
+        else:
+            explanation = (
+                f"Ubicación verificada en {cp['label']} ({dist_km:.2f} km ≤ {cp['radius_km']} km). "
+                f"Se preparó giro de {_format_colt(amount)} a {belotag} por red BELOTAG con comisión $0. "
+                "Pendiente de aprobación del administrador."
+            )
+        audit_status = "PENDING_HITL"
+        audit_tag = "warn"
+
+    req_obj = {
+        "request_id": f"req_{secrets.token_hex(4)}",
+        "trip_id": driver["trip_id"],
+        "driver_name": driver["name"],
+        "driver_belotag": belotag,
+        "message": payload.message.strip(),
+        "action": intent["action"],
+        "target_checkpoint": cp["id"],
+        "checkpoint_label": cp["label"],
+        "gps_coords": coords,
+        "distance_km": round(dist_km, 2),
+        "radius_km": cp["radius_km"],
+        "amount_colt": str(int(amount)),
+        "status": status,
+        "rule_applied": rule_applied,
+        "explanation_es": explanation,
+        "idempotency_key": idem_key,
+        "tx_id": None,
+        "approved_by": None,
+        "breakdown": breakdown,
+        "intent_source": intent["intent_source"],
+        "created_at": _now_iso(),
+    }
+    STATE["pending_requests"].insert(0, req_obj)
+    STATE["audit_log"].append(
+        {
+            "id": f"aud_{secrets.token_hex(4)}",
+            "time": _now_iso(),
+            "action": f"Solicitud · {_format_colt(amount)}",
+            "status": audit_status,
+            "tag_type": audit_tag,
+            "detail": f"{driver['name']} ({belotag}) · {cp['label']} ({dist_km:.2f} km) · vía {intent['intent_source']}.",
+            "tx_id": "—",
+            "actor": belotag,
+        }
+    )
+
+    return {"request": req_obj, "state": _serialize_state()}
+
+
+@app.post("/api/admin/decide")
+def admin_decide(payload: AdminDecideInput) -> dict[str, Any]:
+    target = next(
+        (r for r in STATE["pending_requests"] if r["request_id"] == payload.request_id),
+        None,
+    )
+    if not target:
+        raise HTTPException(status_code=404, detail="Solicitud no encontrada.")
+
+    idem_key = target["idempotency_key"]
+
+    if payload.approved and target["status"] in ("confirmed",) or (
+        payload.approved and idem_key in STATE["idempotency_index"]
+    ):
+        prev_tx = target.get("tx_id") or STATE["idempotency_index"][idem_key]
+        STATE["audit_log"].append(
+            {
+                "id": f"aud_{secrets.token_hex(4)}",
+                "time": _now_iso(),
+                "action": "Reintento bloqueado (Idempotencia)",
+                "status": "DEDUP",
+                "tag_type": "warn",
+                "detail": f"Se devolvió el giro original {prev_tx} sin debitar dos veces.",
+                "tx_id": prev_tx,
+                "actor": payload.admin_name,
+            }
+        )
+        return {
+            "deduplicated": True,
+            "tx_id": prev_tx,
+            "message": f"Idempotencia activa: ya existe el giro {prev_tx}. No se duplicó el pago.",
+            "speech_text": "Idempotencia activa. Este giro ya fue ejecutado y no se duplicó el desembolso.",
+            "request": target,
+            "state": _serialize_state(),
+        }
+
+    if not payload.approved:
+        target["status"] = "rejected"
+        target["approved_by"] = payload.admin_name
+        STATE["audit_log"].append(
+            {
+                "id": f"aud_{secrets.token_hex(4)}",
+                "time": _now_iso(),
+                "action": f"Rechazado · {_format_colt(Decimal(target['amount_colt']))}",
+                "status": "REJECTED",
+                "tag_type": "block",
+                "detail": f"Rechazado manualmente por {payload.admin_name}. Cero movimientos de fondos.",
+                "tx_id": "none",
+                "actor": payload.admin_name,
+            }
+        )
+        return {
+            "deduplicated": False,
+            "tx_id": None,
+            "message": f"Operación rechazada por {payload.admin_name}. No se movió dinero.",
+            "speech_text": "Operación rechazada por el administrador. No se realizó ningún movimiento de dinero.",
+            "request": target,
+            "state": _serialize_state(),
+        }
+
+    if target["status"] != "pending_approval":
+        raise HTTPException(
+            status_code=400,
+            detail=f"La solicitud está en estado '{target['status']}' y no puede aprobarse.",
+        )
+
+    amount = Decimal(target["amount_colt"])
+    if amount > STATE["fleet_balance_colt"]:
+        raise HTTPException(status_code=400, detail="Saldo insuficiente en la cuenta de flota.")
+
+    tx_id = f"belo_{secrets.token_hex(4)}"
+    STATE["fleet_balance_colt"] -= amount
+    driver = STATE["drivers"].get(target["driver_belotag"])
+    if driver:
+        driver["balance_colt"] += amount
+
+    target["status"] = "confirmed"
+    target["tx_id"] = tx_id
+    target["approved_by"] = payload.admin_name
+    STATE["idempotency_index"][idem_key] = tx_id
+
+    STATE["audit_log"].append(
+        {
+            "id": f"aud_{secrets.token_hex(4)}",
+            "time": _now_iso(),
+            "action": f"Aprobado · {_format_colt(amount)}",
+            "status": "CONFIRMED",
+            "tag_type": "ok",
+            "detail": (
+                f"Autorizado por {payload.admin_name} → {target['driver_belotag']} "
+                f"({target['distance_km']} km en {target['checkpoint_label']}) · Fee $0."
+            ),
+            "tx_id": tx_id,
+            "actor": payload.admin_name,
+        }
+    )
+
+    return {
+        "deduplicated": False,
+        "tx_id": tx_id,
+        "message": f"Giro confirmado por {_format_colt(amount)} hacia {target['driver_belotag']} · tx_id: {tx_id}",
+        "speech_text": (
+            f"Giro confirmado por {_format_colt(amount)} hacia {target['driver_name']} sin comisión por belotag."
+        ),
+        "request": target,
+        "state": _serialize_state(),
+    }
+
+
+@app.post("/api/sol/speech")
+async def sol_speech(payload: SpeechInput) -> Response:
+    if not SOL_API_KEY:
+        raise HTTPException(status_code=503, detail="SOL_API_KEY no configurada en el servidor.")
+
+    body = {
+        "text": payload.text.strip(),
+        "voice_id": SOL_VOICE_ID,
+        "country": "CO",
+        "gender": "female",
+        "age": "young",
+        "speed": payload.speed,
+        "output_format": "mp3",
+    }
+    headers = {
+        "Authorization": f"Bearer {SOL_API_KEY}",
+        "Content-Type": "application/json",
+    }
+    try:
+        async with httpx.AsyncClient(timeout=25.0) as client:
+            resp = await client.post(
+                "https://api.buildsol.ai/v1/text-to-speech",
+                headers=headers,
+                json=body,
+            )
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Error de red llamando a Sol TTS: {exc}")
+
+    if resp.status_code != 200:
+        raise HTTPException(
+            status_code=resp.status_code,
+            detail=f"Sol TTS devolvió HTTP {resp.status_code}",
+        )
+
+    out_headers = {"Cache-Control": "no-store"}
+    for h in ("X-Request-Id", "X-Voice-Id", "X-Characters"):
+        if h in resp.headers:
+            out_headers[h] = resp.headers[h]
+
+    return Response(
+        content=resp.content,
+        media_type=resp.headers.get("content-type", "audio/mpeg"),
+        headers=out_headers,
+    )
+
+
+@app.post("/api/sol/live-sessions")
+async def sol_live_session(payload: LiveSessionInput) -> JSONResponse:
+    if not SOL_API_KEY:
+        raise HTTPException(status_code=503, detail="SOL_API_KEY no configurada en el servidor.")
+
+    headers = {
+        "Authorization": f"Bearer {SOL_API_KEY}",
+        "Content-Type": "application/json",
+    }
+    body = {
+        "model": "sol-transcribe-v1",
+        "language": payload.language or "es",
+    }
+    try:
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            resp = await client.post(
+                "https://api.buildsol.ai/v1/audio/transcription-sessions",
+                headers=headers,
+                json=body,
+            )
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Error de red creando sesión Sol: {exc}")
+
+    if resp.status_code not in (200, 201):
+        raise HTTPException(
+            status_code=resp.status_code,
+            detail=f"Sol live-sessions devolvió HTTP {resp.status_code}",
+        )
+
+    data = resp.json()
+    safe_payload = {
+        "url": data.get("url"),
+        "token": data.get("token"),
+        "expires_in": data.get("expires_in"),
+        "max_seconds": data.get("max_seconds"),
+        "model": data.get("model"),
+        "audio_format": data.get("audio_format"),
+    }
+    return JSONResponse(content=safe_payload, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/")
+def index() -> FileResponse:
+    return FileResponse(BASE_DIR / "uc01-map.html")
+
+
+app.mount("/", StaticFiles(directory=str(BASE_DIR), html=True), name="static")

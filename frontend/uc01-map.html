@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>belo · UC-01 Anticipos con Geocerca (Mapbox)</title>
+    <title>belo · UC-01 Flota &amp; Anticipos</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -18,6 +18,7 @@
   </head>
   <body>
     <div class="app-shell">
+      <!-- Topbar limpio estilo Belo -->
       <header class="topbar">
         <div class="brand-group">
           <img
@@ -27,26 +28,184 @@
           />
           <div class="brand-divider"></div>
           <div class="brand-title">
-            <strong>UC-01 · Anticipos y Legalización con Geocerca</strong>
-            <span>Emulación determinística en YAML (sin smart contract on-chain)</span>
+            <strong>UC-01 · Flota</strong>
+            <span id="user-pill-label">@conductor_demo_01</span>
           </div>
+          <button id="btn-open-auth" class="btn-chip" type="button">
+            Cambiar cuenta
+          </button>
         </div>
+
+        <nav class="role-switcher" aria-label="Selector de vista">
+          <button
+            id="role-btn-conductor"
+            class="role-tab active"
+            data-role="conductor"
+            type="button"
+          >
+            Conductor
+          </button>
+          <button
+            id="role-btn-admin"
+            class="role-tab"
+            data-role="admin"
+            type="button"
+          >
+            Administrador
+            <span id="pending-count-badge" class="count-badge" hidden>1</span>
+          </button>
+        </nav>
 
         <div class="topbar-actions">
           <span class="pill-badge">
             <span class="dot"></span>
-            Política YAML + Mapbox GPS
+            $BELOTAG · $0
           </span>
-          <button id="btn-fit-route" class="btn-ghost" type="button">
-            Ver corredor completo
-          </button>
           <button id="btn-theme" class="btn-ghost" type="button">
             Modo oscuro
           </button>
         </div>
       </header>
 
-      <main class="workspace">
+      <!-- VISTA 1: CONDUCTOR (estética móvil Belo) -->
+      <main id="view-conductor" class="conductor-stage">
+        <div class="conductor-phone-shell">
+          <!-- Hero Card Violeta Belo ($belotag) -->
+          <section class="belo-hero-card">
+            <div class="hero-top-row">
+              <div>
+                <span class="hero-kicker">Cuenta verificada · <span id="drv-trip">VIAJE-BOG-MED-042</span></span>
+                <h1 id="drv-name" class="hero-name">Carlos R.</h1>
+                <div id="drv-tag" class="hero-tag">@conductor_demo_01</div>
+              </div>
+              <span class="hero-badge-mint">En ruta</span>
+            </div>
+            <div class="hero-balance-row">
+              <div>
+                <span class="hero-kicker">Anticipos recibidos hoy</span>
+                <div id="drv-balance" class="hero-balance">0 COLt</div>
+              </div>
+              <div class="hero-rail-note">Red $belotag · Fee 0</div>
+            </div>
+          </section>
+
+          <!-- Simulador rápido de ubicación GPS para demo -->
+          <section class="conductor-card">
+            <div class="card-row-head">
+              <span class="section-label">1. Ubicación GPS del vehículo</span>
+              <span id="drv-gps-readout" class="mono-subtle">-74.7420, 5.8990</span>
+            </div>
+            <div class="gps-chips">
+              <button
+                class="gps-chip active"
+                data-coords="-74.742,5.899"
+                data-checkpoint="puerto_triunfo"
+                type="button"
+              >
+                Puerto Triunfo (0.55 km)
+              </button>
+              <button
+                class="gps-chip"
+                data-coords="-75.263,6.136"
+                data-checkpoint="medellin_mayorista"
+                type="button"
+              >
+                Marinilla (36.6 km)
+              </button>
+              <button
+                class="gps-chip"
+                data-coords="-75.588,6.187"
+                data-checkpoint="medellin_mayorista"
+                type="button"
+              >
+                Medellín · Central (0.32 km)
+              </button>
+            </div>
+          </section>
+
+          <!-- Voz (Sol Promitierra) + Lenguaje natural -->
+          <section class="conductor-card">
+            <div class="card-row-head">
+              <span class="section-label">2. Pide tu anticipo o liquidación por voz</span>
+              <span id="sol-status-pill" class="tag tag-ok">Sol · Listo</span>
+            </div>
+
+            <div class="voice-hub">
+              <button id="btn-voice-sol" class="btn-voice-pill" type="button">
+                <span class="voice-pulse"></span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                  <line x1="12" x2="12" y1="19" y2="22"/>
+                </svg>
+                <span id="btn-voice-label">Hablar con belo</span>
+              </button>
+              <span id="voice-hint" class="voice-hint">Transcripción en vivo con Sol Promitierra</span>
+            </div>
+
+            <form id="conductor-form" class="chat-form">
+              <textarea
+                id="conductor-input"
+                rows="2"
+                placeholder="Ej: Estoy en Puerto Triunfo, necesito 350.000 para combustible y peajes."
+              ></textarea>
+              <div class="quick-prompts">
+                <button
+                  class="prompt-chip"
+                  data-coords="-74.742,5.899"
+                  data-checkpoint="puerto_triunfo"
+                  data-msg="Estoy en Puerto Triunfo, necesito 350.000 para combustible y peajes."
+                  type="button"
+                >
+                  Anticipo Puerto Triunfo (350k)
+                </button>
+                <button
+                  class="prompt-chip"
+                  data-coords="-75.263,6.136"
+                  data-checkpoint="medellin_mayorista"
+                  data-msg="Ya llegué a Medellín, necesito 650.000 pesos."
+                  type="button"
+                >
+                  Probar bloqueo GPS (650k)
+                </button>
+                <button
+                  class="prompt-chip"
+                  data-coords="-75.588,6.187"
+                  data-checkpoint="medellin_mayorista"
+                  data-msg="Llegué a Medellín Central Mayorista, por favor liquida el viaje con mis gastos."
+                  type="button"
+                >
+                  Liquidar viaje UC-01b (380k)
+                </button>
+              </div>
+              <button id="btn-send-request" class="btn-primary btn-full" type="submit">
+                Enviar al agente determinístico &gt;
+              </button>
+            </form>
+          </section>
+
+          <!-- Respuesta en vivo del agente + audio Sol -->
+          <section id="conductor-status-card" class="conductor-card">
+            <div class="card-row-head">
+              <span class="section-label">3. Respuesta y estado de aprobación</span>
+              <button id="btn-play-driver-sol" class="btn-mini-audio" type="button">
+                Escuchar (Sol)
+              </button>
+            </div>
+            <div id="drv-req-header" class="drv-req-header">
+              <strong>Sin solicitudes nuevas</strong>
+              <span class="tag tag-warn">LISTO</span>
+            </div>
+            <p id="drv-req-explanation" class="explain-summary">
+              Habla o envía una solicitud arriba para que el arnés valide tu GPS y escale al administrador.
+            </p>
+            <div id="drv-req-meta" class="mono-subtle"></div>
+          </section>
+        </div>
+      </main>
+
+      <!-- VISTA 2: ADMINISTRADOR / CONTRATISTA (Mapa Mapbox + Panel 3 Tabs Belo) -->
+      <main id="view-admin" class="workspace" hidden>
         <section class="map-stage" aria-label="Mapa de seguimiento y geocercas UC-01">
           <div id="map"></div>
 
@@ -63,53 +222,68 @@
               </div>
               <div class="hud-sep"></div>
               <div class="hud-metric">
-                <span>Duración est.</span>
-                <strong>10 h 19 m</strong>
+                <span>Conductor</span>
+                <strong id="hud-driver-name">Carlos R.</strong>
               </div>
-              <div class="hud-sep"></div>
-              <div class="hud-metric">
-                <span>Rail Belo</span>
-                <strong>BELOTAG · $0</strong>
-              </div>
-            </div>
-
-            <div class="map-tip">
-              <strong>Tip:</strong> haz clic en el mapa para simular un ping GPS
             </div>
           </div>
 
           <div class="map-legend">
             <span class="legend-item">
-              <span class="swatch swatch-route"></span> Ruta Mapbox (430.2 km)
+              <span class="swatch swatch-route"></span> Ruta Mapbox
             </span>
             <span class="legend-item">
-              <span class="swatch swatch-ok"></span> Geocerca autorizada (8–10 km)
+              <span class="swatch swatch-ok"></span> Geocerca (8–10 km)
             </span>
             <span class="legend-item">
-              <span class="swatch swatch-block"></span> GPS fuera de política
+              <span class="swatch swatch-block"></span> Fuera de zona
             </span>
+            <span class="legend-tip">Clic en el mapa = mover GPS</span>
           </div>
         </section>
 
         <aside class="control-panel">
-          <div>
-            <div class="section-label">1. Escenarios UC-01 (Demo)</div>
-            <div id="scenario-list" class="scenario-list"></div>
+          <!-- Header compacto de Tesorería -->
+          <div class="treasury-card">
+            <div>
+              <span class="section-label">Tesorería de Flota</span>
+              <div id="admin-fleet-balance" class="treasury-balance">3.500.000 COLt</div>
+            </div>
+            <button id="btn-reset-demo" class="btn-ghost" type="button" title="Reiniciar estado demo">
+              Reiniciar
+            </button>
           </div>
 
-          <div>
-            <div class="section-label">2. Tarjeta "Explica antes de pagar"</div>
+          <!-- 3 Tabs estilo píldora Belo -->
+          <div class="segmented-tabs" role="tablist">
+            <button class="seg-tab active" data-tab="operar" type="button">Operar</button>
+            <button class="seg-tab" data-tab="actividad" type="button">Actividad</button>
+            <button class="seg-tab" data-tab="politica" type="button">Política</button>
+          </div>
+
+          <!-- TAB 1: OPERAR -->
+          <section id="tab-operar" class="tab-pane active">
+            <div id="request-pills" class="request-pills"></div>
+
             <div id="explain-card" class="explain-card state-ok">
               <div class="explain-header">
-                <h2>Validación del Arnés</h2>
-                <span id="explain-badge" class="tag tag-ok">GEOCERCA OK</span>
+                <div>
+                  <h2 id="explain-title">Explica antes de pagar</h2>
+                  <span id="explain-actor" class="mono-subtle">@conductor_demo_01</span>
+                </div>
+                <span id="explain-badge" class="tag tag-warn">PENDIENTE HITL</span>
               </div>
 
-              <p id="explain-summary" class="explain-summary"></p>
+              <div class="explain-box-wrap">
+                <p id="explain-summary" class="explain-summary"></p>
+                <button id="btn-play-admin-sol" class="btn-mini-audio" type="button">
+                  Escuchar explicación (Sol)
+                </button>
+              </div>
 
               <div class="kv-grid">
                 <div class="kv-item">
-                  <span>Monto solicitado</span>
+                  <span>Monto</span>
                   <strong id="kv-amount">—</strong>
                 </div>
                 <div class="kv-item">
@@ -117,18 +291,20 @@
                   <strong id="kv-recipient">—</strong>
                 </div>
                 <div class="kv-item">
-                  <span>Distancia al punto</span>
+                  <span>GPS vs Geocerca</span>
                   <strong id="kv-distance">—</strong>
                 </div>
                 <div class="kv-item">
-                  <span>Regla YAML aplicada</span>
+                  <span>Regla / Motor</span>
                   <strong id="kv-rule">—</strong>
                 </div>
               </div>
 
+              <div id="uc01b-breakdown" class="breakdown-box" hidden></div>
+
               <div class="action-row">
                 <button id="btn-approve" class="btn-primary" type="button">
-                  Aprobar giro (HITL)
+                  Aprobar giro &gt;
                 </button>
                 <button id="btn-reject" class="btn-secondary" type="button">
                   Rechazar
@@ -137,19 +313,112 @@
 
               <div id="status-banner" class="status-banner" role="status"></div>
             </div>
-          </div>
+          </section>
 
-          <details class="policy-box">
-            <summary>Ver política YAML (reemplaza smart contract on-chain)</summary>
-            <pre id="policy-code" class="policy-code"></pre>
-          </details>
-
-          <div>
-            <div class="section-label">3. Log de Auditoría en vivo</div>
+          <!-- TAB 2: ACTIVIDAD -->
+          <section id="tab-actividad" class="tab-pane" hidden>
             <div id="audit-list" class="audit-list"></div>
-          </div>
+          </section>
+
+          <!-- TAB 3: POLÍTICA -->
+          <section id="tab-politica" class="tab-pane" hidden>
+            <div class="policy-summary-grid">
+              <div class="kv-item">
+                <span>Geocerca paradas</span>
+                <strong>8 – 10 km</strong>
+              </div>
+              <div class="kv-item">
+                <span>Idempotencia</span>
+                <strong>60 s · SHA / key</strong>
+              </div>
+              <div class="kv-item">
+                <span>Rail preferido</span>
+                <strong>BELOTAG ($0)</strong>
+              </div>
+              <div class="kv-item">
+                <span>Agente IA</span>
+                <strong id="policy-llm-badge">DeepSeek + Core</strong>
+              </div>
+            </div>
+
+            <div class="whitelist-card">
+              <div class="card-row-head">
+                <span class="section-label">Conductores autorizados</span>
+                <button id="btn-open-register" class="btn-chip" type="button">
+                  + Registrar conductor
+                </button>
+              </div>
+              <div id="whitelist-rows" class="whitelist-rows"></div>
+            </div>
+
+            <details class="policy-box">
+              <summary>Ver política YAML (emulación smart contract)</summary>
+              <pre id="policy-code" class="policy-code"></pre>
+            </details>
+          </section>
         </aside>
       </main>
+    </div>
+
+    <!-- MODAL LOGIN / REGISTRO ESTILO BELO -->
+    <div id="auth-modal" class="modal-backdrop">
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+        <div class="modal-head">
+          <img src="./design/logos/belo-wordmark.svg" alt="belo" class="brand-logo" />
+          <button id="btn-close-auth" class="btn-ghost" type="button">Cerrar</button>
+        </div>
+        <h2 id="auth-modal-title" class="modal-title">Acceso por rol · Flota UC-01</h2>
+        <p class="modal-sub">
+          Demuestra la jerarquía Conductor ↔ Contratista con validación de lista blanca antes de mover fondos.
+        </p>
+
+        <div class="segmented-tabs">
+          <button id="auth-tab-login" class="seg-tab active" type="button">Ingresar</button>
+          <button id="auth-tab-register" class="seg-tab" type="button">Registrar conductor</button>
+        </div>
+
+        <div id="auth-pane-login" class="modal-pane">
+          <div class="quick-login-grid">
+            <button id="btn-quick-driver" class="quick-role-btn" type="button">
+              <strong>Entrar como Conductor</strong>
+              <span>Carlos R. · @conductor_demo_01</span>
+            </button>
+            <button id="btn-quick-admin" class="quick-role-btn admin" type="button">
+              <strong>Entrar como Administrador</strong>
+              <span>Dueño de Flota · Aprueba y audita</span>
+            </button>
+          </div>
+          <form id="login-form" class="modal-form">
+            <label class="field-label">
+              O ingresa otro conductor registrado ($belotag o correo)
+              <input id="login-identifier" type="text" placeholder="@conductor_demo_01" />
+            </label>
+            <button class="btn-secondary" type="submit">Validar conductor</button>
+          </form>
+        </div>
+
+        <div id="auth-pane-register" class="modal-pane" hidden>
+          <form id="register-form" class="modal-form">
+            <label class="field-label">
+              Nombre completo
+              <input id="reg-name" type="text" required placeholder="Ej: Mateo Gómez" />
+            </label>
+            <label class="field-label">
+              Correo electrónico
+              <input id="reg-email" type="email" required placeholder="mateo@flota.co" />
+            </label>
+            <label class="field-label">
+              $belotag
+              <input id="reg-belotag" type="text" required placeholder="@mateo_ruta" />
+            </label>
+            <button class="btn-primary btn-full" type="submit">
+              Registrar y verificar conductor &gt;
+            </button>
+          </form>
+        </div>
+
+        <div id="auth-feedback" class="status-banner"></div>
+      </div>
     </div>
 
     <script src="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js"></script>
