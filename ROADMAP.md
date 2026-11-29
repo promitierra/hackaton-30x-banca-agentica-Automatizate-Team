@@ -44,7 +44,7 @@ La versión `v1.0.0` está cerrada cuando:
 4. El repositorio tiene `AGENTS.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `ROADMAP.md` y
    `docs/architecture.md` al día.
 5. Los 5 integrantes están en `CODEOWNERS`.
-6. La UI de Lovable (H3) está desplegada en GCP con URL accesible para el jurado.
+6. La UI del frontend (H3) está accesible para el jurado en URL pública (https://belo.stellel.com/) e integrada en main.
 7. Al menos una publicación en redes del reto "Construye en Público" enviada al grupo.
 
 ## Convención de versionado
@@ -65,7 +65,7 @@ La versión `v1.0.0` está cerrada cuando:
 |---|---|---|---|
 | H1 · Seed + MVP agente | `v0.1.0` | ✅ cerrado 2026-11-27 | — |
 | H2 · Core determinístico + docs | `v0.2.0` | ⚠️ parcial (ver `docs/architecture.md#known-limits`, issue #22) | H1 |
-| H3 · Frontend / UI pitch | `v0.3.0` | ⏳ pendiente (sin código en este repo) | H1 |
+| H3 · Frontend / UI pitch | `v0.3.0` | 🔄 en curso (desplegado en belo.stellel.com; ramas pendientes de merge) | H1 |
 | H4 · Demo Day ready | `v1.0.0` | ⏳ pendiente | H2 + H3 |
 
 ## Regla de etiquetado
@@ -144,7 +144,13 @@ de estado en caso de fallo. El rollback actual **no revierte saldos del mock**.
 
 **ID:** H3
 **Cierra:** `v0.3.0`
-**Estado:** ⏳ pendiente (sin código en este repo) — responsables: Abdiel Jahziel (`@jipimuga-arch`) + Juan Guillermo Ferrer (`@Juan-Guillermo-Ferrer1`); ver issue #27
+**Estado:** 🔄 en curso — responsables: Abdiel Jahziel (`@jipimuga-arch`) + Juan Guillermo Ferrer (`@Juan-Guillermo-Ferrer1`); ver issue #27
+
+**Dónde vive el trabajo actual:**
+- Demo desplegada: https://belo.stellel.com/
+- Código Frontend MVP (rama): `origin/feat/frontend-mvp` (`frontend/`)
+- Sistema de diseño Belo (rama): `origin/feat/belo-design-system` (`frontend/design/`)
+- Wireframes UI/UX en Figma: https://www.figma.com/design/Iwv9MoU3rkcXV2CDPelPfl/HKT?node-id=6-54&t=p1l4IyBIRipWa0tO-1
 
 **Herramienta:** [Lovable](https://lovable.dev) — Plan Pro 1 disponible (redimir en HackRadar).
 Generar la UI desde una descripción en texto; conectar al mock de Belo vía la API existente.
@@ -247,7 +253,7 @@ pitch, con el equipo completo en CODEOWNERS y la documentación al día.
 | `.env.example` bloqueado por permisos de herramienta | 2026-11-27 | Crear manualmente: ver valores en README |
 | Belotags pendientes: Abdiel, Abdil, Gandhi, Juan | 2026-11-27 | ⚠️ Revisar correo de Belo o registrar belotag en HackRadar HOY |
 | Acceso MCP real pendiente para 4 integrantes | 2026-11-27 | Belo habilita mañana Nov 28 — hasta entonces usar mock |
-| Frontend H3 no incluido en este repo | 2026-11-27 | Abdiel + Juan Guillermo: aclarar estado y enlazar el trabajo externo (issue #27) |
+| Frontend H3 pendiente de merge a main | 2026-11-29 | Demo activa en [belo.stellel.com](https://belo.stellel.com/), código en `feat/frontend-mvp` y `feat/belo-design-system`, wireframes en [Figma](https://www.figma.com/design/Iwv9MoU3rkcXV2CDPelPfl/HKT?node-id=6-54&t=p1l4IyBIRipWa0tO-1) (issue #27) |
 | Créditos GCP sin redimir | 2026-11-27 | Luis: redimir en HackRadar antes del despliegue H3 |
 | Reto "Construye en Público" sin publicar | 2026-11-27 | Abdil: primera publicación hoy con material ya disponible |
 
