@@ -26,6 +26,10 @@ versionado usa [SemVer](https://semver.org/lang/es/).
 - Controles estructurados de voz (`country`/`gender`/`age` juntos, `style` y
   `style_position` validados contra `/v1/tts/controls`) en el cliente y el proxy;
   voz `v_aaasbr3650tioh` y demografía `CO/female/young` configuradas en `.env`.
+- `belo-agent/` — paquete Pi de dos capas (harness + producto) con Agent Farm, guard R1/R2,
+  skills, prompts y verificador; los contratos Markdown son portables a otros harnesses.
+- Documentación raíz alineada con la arquitectura de dos capas: `belo-agent/` (agente) y
+  `src/` (core determinístico + demo de referencia).
 
 ### Cambiado
 - `.env.example` — marcadores vacíos para `SOL_API_KEY`, `SOL_BACKEND_TOKEN` y opciones de Sol.

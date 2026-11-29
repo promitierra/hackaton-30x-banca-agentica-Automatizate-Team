@@ -265,5 +265,7 @@ Ambos casos comparten el mismo núcleo de AutoPilot Financiero:
 | Shadow Agent | Detección de gastos fuera de categoría | Detección de loops de recarga |
 | Belo MCP | `transfer()` a cuenta local | `pay_external()` a proveedor API |
 
-La arquitectura del Agent Farm ya construida soporta ambos sin cambio de core.
+El core determinístico soporta ambos sin cambio de core; el Agent Farm (Orchestrator,
+Explorer, Shadow, Judge) vive en `belo-agent/product/agents/` y sus contratos se cargan
+desde el harness que uses (Pi, Claude, Codex, OpenCode).
 Solo cambia la **configuración de reglas** y los **tools específicos del dominio**.

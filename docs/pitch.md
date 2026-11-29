@@ -42,7 +42,7 @@ La demo muestra tres escenarios de punta a punta:
 
 ## Stack
 
-- **Agente:** Claude claude-sonnet-4-6 vía Anthropic SDK (Python)
+- **Agente:** Belo Agent (`belo-agent`), paquete Pi con contratos Markdown portables a Claude, Codex, OpenCode y Pi; la demo de referencia usa Claude Sonnet 4.6 (`claude-sonnet-4-6`) vía Anthropic SDK
 - **Finanzas:** Belo MCP / API (modo mock para demo)
 - **Reglas:** motor propio en Python + YAML configurable por el usuario
 

@@ -13,7 +13,7 @@ If no scenario was given, run all four.
 2. Confirm the environment without printing secrets:
    - `python3 --version`
    - `.env` exists and `ANTHROPIC_API_KEY` is set (report only whether it is set)
-   - `BELO_API_KEY` is absent → the demo runs on the mock. Say so explicitly.
+   - `BELO_API_KEY` is not read by the code yet → the demo always runs on the mock. Say so explicitly.
 3. Run `python -m src.demo.cli` and capture the full output.
 4. For each requested scenario, quote the exact lines that prove it:
    - **income** — the split lines and their amounts
