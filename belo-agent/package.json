@@ -1,7 +1,7 @@
 {
   "name": "belo-agent-pi",
   "version": "1.0.0",
-  "description": "Belo Agent Pi — a professional, secure, and intelligent harness for Belo. Two layers: a development harness for the Belo Agent repository and domain skills for the Belo MCP, rules engine, and Agent Farm.",
+  "description": "Turn Pi into Belo Agent: a financial operations harness with focused subagents for Belo MCP, deterministic safety rules, applicable TDD, and native verification.",
   "license": "MIT",
   "type": "module",
   "repository": {
