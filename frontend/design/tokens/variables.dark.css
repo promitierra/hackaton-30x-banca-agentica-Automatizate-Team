@@ -1,4 +1,4 @@
-:root {
+[data-theme="dark"] {
   --brand-color-primary: #724ecc;
   --brand-color-primary-bg: #1a162d;
   --brand-color-primary-bg-hover: #261b47;
@@ -217,4 +217,10 @@
   --brand-presets-grey-8: #1a1a1a;
   --brand-presets-grey-9: #000000;
   --brand-presets-grey-10: #000000;
+  --brand-surface-canvas: #0c071c;
+  --brand-surface-glass: rgba(20, 13, 43, 0.84);
+  --brand-surface-glass-soft: rgba(24, 15, 50, 0.68);
+  --brand-border-glass: rgba(255, 255, 255, 0.14);
+  --brand-cta-gradient: linear-gradient(180deg, #7f59ff 0%, #5b2fe0 54%, #471bc7 100%);
+  --brand-cta-shadow: 0 10px 26px rgba(91, 47, 224, 0.52), 0 0 36px rgba(124, 77, 255, 0.36);
 }

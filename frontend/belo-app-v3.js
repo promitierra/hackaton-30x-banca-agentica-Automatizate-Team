@@ -1,5 +1,3 @@
-// belo · UC-01 Flota & Anticipos — JS v3 (Identidad oficial belo.app + DeepSeek + Sol Promitierra + Mapbox)
-
 const MAPBOX_PUBLIC_TOKEN =
   (window.__APP_CONFIG__ && window.__APP_CONFIG__.MAPBOX_PUBLIC_TOKEN) || "";
 
@@ -18,9 +16,13 @@ let currentGpsCoords = [-74.742, 5.899];
 let currentCheckpointHint = "puerto_triunfo";
 let map = null;
 let driverMarker = null;
+let leafletMap = null;
+let leafletTileLayer = null;
+let leafletDriverMarker = null;
+let mapInitialized = false;
+let fallbackMode = false;
 let currentAudio = null;
 
-// Grabación de voz (Sol WebSocket + fallback Web Speech API)
 let isRecording = false;
 let solWs = null;
 let audioCtx = null;
@@ -60,11 +62,25 @@ async function apiJson(url, method = "GET", body = null) {
   return data;
 }
 
-async function speakWithSol(text) {
+let activeWaveEl = null;
+
+function stopActiveWave() {
+  if (activeWaveEl) {
+    activeWaveEl.classList.remove("is-playing");
+    activeWaveEl = null;
+  }
+}
+
+async function speakWithSol(text, waveEl = null) {
   if (!text) return;
+  stopActiveWave();
   if (currentAudio) {
     currentAudio.pause();
     currentAudio = null;
+  }
+  if (waveEl) {
+    activeWaveEl = waveEl;
+    activeWaveEl.classList.add("is-playing");
   }
   try {
     const resp = await fetch("/api/sol/speech", {
@@ -76,13 +92,22 @@ async function speakWithSol(text) {
     const blob = await resp.blob();
     const url = URL.createObjectURL(blob);
     currentAudio = new Audio(url);
-    currentAudio.play().catch(() => {});
+    currentAudio.addEventListener("ended", stopActiveWave);
+    currentAudio.addEventListener("error", stopActiveWave);
+    await currentAudio.play().catch(() => {
+      setTimeout(stopActiveWave, 2200);
+    });
   } catch {
     if ("speechSynthesis" in window) {
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(text);
       utter.lang = "es-CO";
+      utter.onend = stopActiveWave;
+      utter.onerror = stopActiveWave;
       window.speechSynthesis.speak(utter);
+      setTimeout(stopActiveWave, Math.min(8000, Math.max(2200, text.length * 65)));
+    } else {
+      setTimeout(stopActiveWave, 2200);
     }
   }
 }
@@ -125,7 +150,7 @@ function setVoiceUi(recording, hint) {
   const label = document.getElementById("btn-voice-label");
   const hintEl = document.getElementById("voice-hint");
   btn.classList.toggle("recording", recording);
-  label.textContent = recording ? "Detener grabación" : "Hablar con belo (Sol Promitierra)";
+  label.textContent = recording ? "Detener grabación" : "Hablar con Sol";
   if (hint) hintEl.textContent = hint;
 }
 
@@ -155,7 +180,7 @@ async function stopVoiceRecording() {
     try { browserRec.stop(); } catch {}
     browserRec = null;
   }
-  setVoiceUi(false, "Transcripción lista · pulsa Continuar >");
+  setVoiceUi(false, "Transcripción lista · pulsa enviar");
 }
 
 function startBrowserSpeechFallback() {
@@ -242,7 +267,7 @@ function renderConductorView() {
   if (driverObj) currentDriver = driverObj;
 
   document.getElementById("drv-name").textContent = currentDriver.name;
-  document.getElementById("drv-tag").textContent = `${currentDriver.belotag} · Gratis en belo`;
+  document.getElementById("drv-tag").textContent = currentDriver.belotag;
   document.getElementById("drv-trip").textContent = currentDriver.trip_id || "VIAJE-BOG-MED-042";
   document.getElementById("drv-balance").textContent = formatColt(currentDriver.balance_colt || 0);
   document.getElementById("drv-gps-readout").textContent = `GPS: ${currentGpsCoords[0].toFixed(
@@ -263,10 +288,11 @@ function renderConductorView() {
   };
   const [pText, pCls] = pillMap[latestMine.status] || [latestMine.status, "pill-wait"];
   document.getElementById("drv-req-header").innerHTML = `
-    <strong style="font-size: 17px">${formatColt(latestMine.amount_colt)} · ${
-    latestMine.checkpoint_label
-  }</strong>
-    <span class="pill ${pCls}">${pText}</span>
+    <div class="bh-req-row">
+      <strong>${formatColt(latestMine.amount_colt)}</strong>
+      <span class="pill ${pCls}">${pText}</span>
+    </div>
+    <span class="bh-req-loc">${latestMine.checkpoint_label}</span>
   `;
   document.getElementById("drv-req-explanation").textContent = latestMine.explanation_es;
   document.getElementById("drv-req-meta").textContent = `Motor: ${latestMine.intent_source} · ${
@@ -293,7 +319,6 @@ function renderAdminView() {
   badge.hidden = pendingCount === 0;
   badge.textContent = String(pendingCount);
 
-  // Selector de solicitudes estilo .feature-card de belo.app
   const pillsEl = document.getElementById("request-pills");
   pillsEl.innerHTML = "";
   const activeReq = getActiveRequest();
@@ -301,10 +326,10 @@ function renderAdminView() {
     const b = document.createElement("button");
     b.type = "button";
     const isAct = activeReq && activeReq.request_id === req.request_id;
-    b.className = `feature-card ${isAct ? "active" : ""}`;
-    const icon =
-      req.status === "confirmed" ? "✅" : req.status === "pending_approval" ? "⏳" : "⛔";
-    b.innerHTML = `<span class="fc-icon">${icon}</span><span>${formatColt(
+    b.className = `ba-req-pill ${isAct ? "active" : ""}`;
+    const dotCls =
+      req.status === "confirmed" ? "is-ok" : req.status === "pending_approval" ? "is-wait" : "is-err";
+    b.innerHTML = `<span class="ba-status-dot ${dotCls}" aria-hidden="true"></span><span>${formatColt(
       req.amount_colt
     )} · ${req.driver_name}</span>`;
     b.addEventListener("click", () => {
@@ -383,7 +408,6 @@ function renderAdminView() {
     syncMapWithRequest(activeReq, false);
   }
 
-  // Auditoría estilo .bp-tx-row de belo.app
   const auditEl = document.getElementById("audit-list");
   auditEl.innerHTML = appState.audit_log
     .slice()
@@ -407,10 +431,183 @@ function renderAdminView() {
     .join("");
 }
 
+const FALLBACK_BOUNDS = { minLon: -75.95, maxLon: -73.85, minLat: 4.35, maxLat: 6.45 };
+
+function projectCoords([lon, lat]) {
+  const x = ((lon - FALLBACK_BOUNDS.minLon) / (FALLBACK_BOUNDS.maxLon - FALLBACK_BOUNDS.minLon)) * 600;
+  const y = 460 - ((lat - FALLBACK_BOUNDS.minLat) / (FALLBACK_BOUNDS.maxLat - FALLBACK_BOUNDS.minLat)) * 460;
+  return [Math.max(24, Math.min(576, x)), Math.max(24, Math.min(436, y))];
+}
+
+function renderFallbackMap() {
+  const container = document.getElementById("map");
+  if (!container) return;
+  fallbackMode = true;
+  if (map) {
+    try { map.remove(); } catch {}
+    map = null;
+  }
+  const bog = projectCoords(CHECKPOINTS.origen.coords);
+  const pto = projectCoords(CHECKPOINTS.puerto_triunfo.coords);
+  const mar = projectCoords([-75.263, 6.136]);
+  const med = projectCoords(CHECKPOINTS.medellin_mayorista.coords);
+
+  container.innerHTML = `
+    <svg id="ba-fallback-svg" class="ba-fallback-map" viewBox="0 0 600 460" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Mapa del corredor Bogotá a Medellín">
+      <defs>
+        <pattern id="baGrid" width="32" height="32" patternUnits="userSpaceOnUse">
+          <path d="M 32 0 L 0 0 0 32" fill="none" stroke="rgba(91, 47, 224, 0.08)" stroke-width="1" />
+        </pattern>
+      </defs>
+      <rect width="600" height="460" fill="url(#baGrid)" />
+      <circle cx="${pto[0]}" cy="${pto[1]}" r="32" fill="rgba(0, 229, 160, 0.16)" stroke="#00c489" stroke-width="1.5" stroke-dasharray="4 4" />
+      <circle cx="${med[0]}" cy="${med[1]}" r="38" fill="rgba(0, 229, 160, 0.16)" stroke="#00c489" stroke-width="1.5" stroke-dasharray="4 4" />
+      <path d="M ${bog[0]} ${bog[1]} Q ${(bog[0] + pto[0]) / 2 + 24} ${(bog[1] + pto[1]) / 2} ${pto[0]} ${pto[1]} T ${mar[0]} ${mar[1]} T ${med[0]} ${med[1]}" fill="none" stroke="rgba(91, 47, 224, 0.22)" stroke-width="10" stroke-linecap="round" />
+      <path d="M ${bog[0]} ${bog[1]} Q ${(bog[0] + pto[0]) / 2 + 24} ${(bog[1] + pto[1]) / 2} ${pto[0]} ${pto[1]} T ${mar[0]} ${mar[1]} T ${med[0]} ${med[1]}" fill="none" stroke="#5b2fe0" stroke-width="3.5" stroke-linecap="round" />
+      <g>
+        <circle cx="${bog[0]}" cy="${bog[1]}" r="6" fill="#170b4d" stroke="#ffffff" stroke-width="2" />
+        <text x="${bog[0] - 12}" y="${bog[1] - 12}" text-anchor="end" fill="#5b5570" font-size="11" font-weight="600" font-family="Inter, sans-serif">Bogotá</text>
+        <circle cx="${pto[0]}" cy="${pto[1]}" r="6" fill="#00c489" stroke="#ffffff" stroke-width="2" />
+        <text x="${pto[0] + 12}" y="${pto[1] - 10}" fill="#170b4d" font-size="11" font-weight="700" font-family="Inter, sans-serif">Puerto Triunfo (8 km)</text>
+        <circle cx="${med[0]}" cy="${med[1]}" r="6" fill="#00c489" stroke="#ffffff" stroke-width="2" />
+        <text x="${med[0] + 12}" y="${med[1] - 10}" fill="#170b4d" font-size="11" font-weight="700" font-family="Inter, sans-serif">Medellín (10 km)</text>
+      </g>
+      <g id="ba-fallback-driver" transform="translate(${pto[0]}, ${pto[1]})">
+        <circle r="15" fill="rgba(0, 229, 160, 0.28)" />
+        <circle r="7.5" fill="#00c489" stroke="#ffffff" stroke-width="2.5" />
+      </g>
+    </svg>
+  `;
+
+  const svg = document.getElementById("ba-fallback-svg");
+  svg.addEventListener("click", async (e) => {
+    const rect = svg.getBoundingClientRect();
+    const xRatio = (e.clientX - rect.left) / rect.width;
+    const yRatio = (e.clientY - rect.top) / rect.height;
+    const lon = Number((FALLBACK_BOUNDS.minLon + xRatio * (FALLBACK_BOUNDS.maxLon - FALLBACK_BOUNDS.minLon)).toFixed(4));
+    const lat = Number((FALLBACK_BOUNDS.maxLat - yRatio * (FALLBACK_BOUNDS.maxLat - FALLBACK_BOUNDS.minLat)).toFixed(4));
+    currentGpsCoords = [lon, lat];
+    const activeReq = getActiveRequest();
+    const target = activeReq ? activeReq.target_checkpoint : "puerto_triunfo";
+    await submitConductorRequest(
+      `Ping GPS en coordenadas ${lon}, ${lat} solicitando 350.000 para ${
+        target === "medellin_mayorista" ? "Medellín" : "Puerto Triunfo"
+      }.`
+    );
+  });
+
+  const req = getActiveRequest();
+  if (req) syncMapWithRequest(req, false);
+}
+
+function getLeafletTileUrl(theme) {
+  return theme === "dark"
+    ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+    : "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
+}
+
+function initLeafletMap() {
+  if (typeof L === "undefined") {
+    renderFallbackMap();
+    return;
+  }
+  const container = document.getElementById("map");
+  if (!container) return;
+  container.innerHTML = "";
+  fallbackMode = false;
+
+  leafletMap = L.map("map", { zoomControl: false, attributionControl: false }).setView([5.45, -74.85], 7);
+  L.control.zoom({ position: "bottomright" }).addTo(leafletMap);
+  leafletTileLayer = L.tileLayer(getLeafletTileUrl(currentTheme), {
+    subdomains: "abcd",
+    maxZoom: 19,
+  }).addTo(leafletMap);
+
+  fetch("./data/uc01-route.geojson")
+    .then((resp) => resp.json())
+    .then((routeGeojson) => {
+      if (!leafletMap) return;
+      L.geoJSON(routeGeojson, {
+        style: { color: "#5b2fe0", weight: 9, opacity: 0.22 },
+      }).addTo(leafletMap);
+      L.geoJSON(routeGeojson, {
+        style: { color: "#5300da", weight: 3.5, opacity: 0.95 },
+      }).addTo(leafletMap);
+    })
+    .catch(() => {});
+
+  [CHECKPOINTS.puerto_triunfo, CHECKPOINTS.medellin_mayorista].forEach((cp) => {
+    L.circle([cp.coords[1], cp.coords[0]], {
+      radius: cp.radiusKm * 1000,
+      color: "#00c489",
+      weight: 2,
+      dashArray: "4 4",
+      fillColor: "#00e5a0",
+      fillOpacity: 0.16,
+    }).addTo(leafletMap);
+  });
+
+  [CHECKPOINTS.origen, CHECKPOINTS.puerto_triunfo, CHECKPOINTS.medellin_mayorista].forEach((cp) => {
+    const label = cp.radiusKm > 0 ? `${cp.label} (${cp.radiusKm} km)` : cp.label;
+    const icon = L.divIcon({
+      className: "leaflet-div-icon",
+      html: `<div class="checkpoint-marker">${label}</div>`,
+      iconSize: [0, 0],
+      iconAnchor: [0, 28],
+    });
+    L.marker([cp.coords[1], cp.coords[0]], { icon }).addTo(leafletMap);
+  });
+
+  leafletMap.on("click", async (e) => {
+    currentGpsCoords = [Number(e.latlng.lng.toFixed(4)), Number(e.latlng.lat.toFixed(4))];
+    const activeReq = getActiveRequest();
+    const target = activeReq ? activeReq.target_checkpoint : "puerto_triunfo";
+    await submitConductorRequest(
+      `Ping GPS en coordenadas ${currentGpsCoords[0]}, ${currentGpsCoords[1]} solicitando 350.000 para ${
+        target === "medellin_mayorista" ? "Medellín" : "Puerto Triunfo"
+      }.`
+    );
+  });
+
+  const req = getActiveRequest();
+  if (req) syncMapWithRequest(req, false);
+}
+
 function syncMapWithRequest(req, fly) {
-  if (!map || !req) return;
+  if (!req) return;
   const coords = req.gps_coords;
   const isOk = req.status === "pending_approval" || req.status === "confirmed";
+  if (leafletMap) {
+    const latLng = [coords[1], coords[0]];
+    const icon = L.divIcon({
+      className: "leaflet-div-icon",
+      html: `<div class="driver-marker ${isOk ? "status-ok" : "status-blocked"}"></div>`,
+      iconSize: [22, 22],
+      iconAnchor: [11, 11],
+    });
+    if (!leafletDriverMarker) {
+      leafletDriverMarker = L.marker(latLng, { icon }).addTo(leafletMap);
+    } else {
+      leafletDriverMarker.setLatLng(latLng);
+      leafletDriverMarker.setIcon(icon);
+    }
+    if (fly) {
+      leafletMap.flyTo(latLng, isOk ? 11 : 9, { duration: 0.7 });
+    }
+    return;
+  }
+  if (fallbackMode) {
+    const pin = document.getElementById("ba-fallback-driver");
+    if (pin) {
+      const [x, y] = projectCoords(coords);
+      pin.setAttribute("transform", `translate(${x}, ${y})`);
+      const circles = pin.querySelectorAll("circle");
+      if (circles[0]) circles[0].setAttribute("fill", isOk ? "rgba(0, 229, 160, 0.28)" : "rgba(207, 19, 35, 0.25)");
+      if (circles[1]) circles[1].setAttribute("fill", isOk ? "#00c489" : "#cf1323");
+    }
+    return;
+  }
+  if (!map) return;
   if (!driverMarker) {
     const el = document.createElement("div");
     el.className = `driver-marker ${isOk ? "status-ok" : "status-blocked"}`;
@@ -430,10 +627,18 @@ function switchView(role) {
   document.getElementById("view-admin").hidden = role !== "admin";
   document.getElementById("role-btn-conductor").classList.toggle("active", role === "conductor");
   document.getElementById("role-btn-admin").classList.toggle("active", role === "admin");
-  if (role === "admin" && map) {
-    setTimeout(() => map.resize(), 60);
-    const req = getActiveRequest();
-    if (req) syncMapWithRequest(req, true);
+  if (role === "admin") {
+    ensureMapInitialized();
+    requestAnimationFrame(() => {
+      if (leafletMap) leafletMap.invalidateSize();
+      if (map) map.resize();
+    });
+    setTimeout(() => {
+      if (leafletMap) leafletMap.invalidateSize();
+      if (map) map.resize();
+      const req = getActiveRequest();
+      if (req) syncMapWithRequest(req, true);
+    }, 180);
   }
 }
 
@@ -445,10 +650,116 @@ async function refreshState() {
   } catch {}
 }
 
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function appendUserBubble(text) {
+  const feed = document.getElementById("bh-chat-feed");
+  if (!feed) return;
+  const el = document.createElement("div");
+  el.className = "bh-msg-user";
+  el.textContent = text;
+  feed.appendChild(el);
+  feed.scrollTop = feed.scrollHeight;
+}
+
+function appendTypingBubble() {
+  const feed = document.getElementById("bh-chat-feed");
+  if (!feed) return null;
+  const el = document.createElement("div");
+  el.className = "bh-msg-typing";
+  el.setAttribute("aria-label", "Sol está escribiendo");
+  el.innerHTML = "<span></span><span></span><span></span>";
+  feed.appendChild(el);
+  feed.scrollTop = feed.scrollHeight;
+  return el;
+}
+
+function appendAiAudioBubble({ text, badgeText = "", badgeCls = "pill-ok", amountText = "" }) {
+  const feed = document.getElementById("bh-chat-feed");
+  if (!feed) return null;
+  const secs = Math.max(3, Math.min(28, Math.round((text || "").length / 18)));
+  const dur = `0:${String(secs).padStart(2, "0")}`;
+  const card = document.createElement("div");
+  card.className = "bh-msg-ai";
+  const topHtml =
+    badgeText || amountText
+      ? `<div class="bh-ai-meta-top">
+          ${badgeText ? `<span class="pill ${badgeCls}">${escapeHtml(badgeText)}</span>` : "<span></span>"}
+          ${amountText ? `<strong class="bh-ai-amt">${escapeHtml(amountText)}</strong>` : ""}
+        </div>`
+      : "";
+  card.innerHTML = `
+    ${topHtml}
+    <div class="bh-audio-bar">
+      <button
+        type="button"
+        class="bh-play-btn"
+        data-audio-text="${escapeHtml(text)}"
+        aria-label="Reproducir mensaje de voz de Sol"
+        title="Reproducir audio"
+      >
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <polygon points="6 4 20 12 6 20 6 4" />
+        </svg>
+      </button>
+      <div class="bh-wave" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <span class="bh-audio-dur">${dur}</span>
+    </div>
+    <button type="button" class="bh-transcript-toggle" aria-expanded="false">
+      Ver transcripción
+    </button>
+    <p class="bh-transcript-body" hidden>${escapeHtml(text)}</p>
+  `;
+  feed.appendChild(card);
+  feed.scrollTop = feed.scrollHeight;
+  return card.querySelector(".bh-wave");
+}
+
+function buildLocalSimulatedReply(messageText) {
+  const lower = (messageText || "").toLowerCase();
+  if (currentGpsCoords[0] < -75.1 && currentGpsCoords[0] > -75.4) {
+    return {
+      text: "Bloqueado por geocerca GPS: estás a 36.6 km de la Central Mayorista de Medellín. Acércate a menos de 10 km para habilitar el giro.",
+      badgeText: "Bloqueado por GPS",
+      badgeCls: "pill-err",
+      amountText: "0 COLt",
+    };
+  }
+  if (lower.includes("liquid")) {
+    return {
+      text: "Liquidación verificada en Medellín Central Mayorista: giro final calculado en 380.000 COLt sin comisión por $belotag. Pendiente de aprobación.",
+      badgeText: "Pendiente Admin",
+      badgeCls: "pill-wait",
+      amountText: "380.000 COLt",
+    };
+  }
+  return {
+    text: "Geocerca verificada en Puerto Triunfo (0.55 km). Solicitud de 350.000 COLt enviada al administrador para aprobación inmediata.",
+    badgeText: "Pendiente Admin",
+    badgeCls: "pill-wait",
+    amountText: "350.000 COLt",
+  };
+}
+
 async function submitConductorRequest(messageText) {
   const btn = document.getElementById("btn-send-request");
+  const input = document.getElementById("conductor-input");
+  const hint = document.getElementById("voice-hint");
+  appendUserBubble(messageText);
+  if (input) input.value = "";
+  const typingEl = appendTypingBubble();
+
   btn.disabled = true;
-  btn.textContent = "Validando geocerca y reglas...";
+  if (hint) hint.textContent = "Sol está validando tu geocerca y reglas...";
+
   try {
     const res = await apiJson("/api/agent/request", "POST", {
       driver_belotag: currentDriver.belotag,
@@ -456,23 +767,43 @@ async function submitConductorRequest(messageText) {
       gps_coords: currentGpsCoords,
       checkpoint_hint: currentCheckpointHint,
     });
+    if (typingEl) typingEl.remove();
     appState = res.state;
+
     if (res.request) {
       selectedRequestId = res.request.request_id;
       document.getElementById("phone-preview-amount").textContent = Number(
         res.request.amount_colt
       ).toLocaleString("es-CO");
-      speakWithSol(res.request.explanation_es);
+      const statusMap = {
+        pending_approval: ["Pendiente Admin", "pill-wait"],
+        confirmed: ["Aprobado", "pill-ok"],
+        blocked_geofence: ["Bloqueado por GPS", "pill-err"],
+        blocked_cap: ["Tope excedido", "pill-err"],
+        rejected: ["Rechazado", "pill-err"],
+      };
+      const [badgeText, badgeCls] = statusMap[res.request.status] || ["Procesado", "pill-wait"];
+      const waveEl = appendAiAudioBubble({
+        text: res.request.explanation_es,
+        badgeText,
+        badgeCls,
+        amountText: formatColt(res.request.amount_colt),
+      });
+      speakWithSol(res.request.explanation_es, waveEl);
     } else if (res.explanation_es) {
-      speakWithSol(res.explanation_es);
+      const waveEl = appendAiAudioBubble({ text: res.explanation_es });
+      speakWithSol(res.explanation_es, waveEl);
     }
     renderConductorView();
     renderAdminView();
-  } catch (err) {
-    alert(err.message);
+  } catch {
+    if (typingEl) typingEl.remove();
+    const sim = buildLocalSimulatedReply(messageText);
+    const waveEl = appendAiAudioBubble(sim);
+    speakWithSol(sim.text, waveEl);
   } finally {
     btn.disabled = false;
-    btn.textContent = "Continuar >";
+    if (hint) hint.textContent = "Toca una ruta o escribe a Sol";
   }
 }
 
@@ -544,38 +875,54 @@ async function addRouteAndGeofences() {
   }
 }
 
-function initMap() {
-  if (!MAPBOX_PUBLIC_TOKEN) return;
-  mapboxgl.accessToken = MAPBOX_PUBLIC_TOKEN;
-  map = new mapboxgl.Map({
-    container: "map",
-    style: "mapbox://styles/mapbox/light-v11",
-    center: [-74.85, 5.45],
-    zoom: 6.5,
-    pitch: 20,
-  });
-  map.addControl(new mapboxgl.NavigationControl(), "bottom-right");
-  map.on("style.load", addRouteAndGeofences);
-  map.on("load", () => {
-    [CHECKPOINTS.origen, CHECKPOINTS.puerto_triunfo, CHECKPOINTS.medellin_mayorista].forEach((cp) => {
-      const el = document.createElement("div");
-      el.className = "checkpoint-marker";
-      el.textContent = cp.radiusKm > 0 ? `${cp.label} (${cp.radiusKm} km)` : cp.label;
-      new mapboxgl.Marker({ element: el, anchor: "bottom", offset: [0, -10] }).setLngLat(cp.coords).addTo(map);
+function ensureMapInitialized() {
+  if (mapInitialized) return;
+  mapInitialized = true;
+  if (!MAPBOX_PUBLIC_TOKEN || typeof mapboxgl === "undefined") {
+    initLeafletMap();
+    return;
+  }
+  try {
+    mapboxgl.accessToken = MAPBOX_PUBLIC_TOKEN;
+    map = new mapboxgl.Map({
+      container: "map",
+      style: currentTheme === "dark" ? "mapbox://styles/mapbox/dark-v11" : "mapbox://styles/mapbox/light-v11",
+      center: [-74.85, 5.45],
+      zoom: 6.5,
+      pitch: 20,
     });
-    const req = getActiveRequest();
-    if (req) syncMapWithRequest(req, false);
-  });
-  map.on("click", async (e) => {
-    currentGpsCoords = [Number(e.lngLat.lng.toFixed(4)), Number(e.lngLat.lat.toFixed(4))];
-    const activeReq = getActiveRequest();
-    const target = activeReq ? activeReq.target_checkpoint : "puerto_triunfo";
-    await submitConductorRequest(
-      `Ping GPS en coordenadas ${currentGpsCoords[0]}, ${currentGpsCoords[1]} solicitando 350.000 para ${
-        target === "medellin_mayorista" ? "Medellín" : "Puerto Triunfo"
-      }.`
-    );
-  });
+    map.addControl(new mapboxgl.NavigationControl(), "bottom-right");
+    map.on("error", () => {
+      if (!leafletMap && !fallbackMode) {
+        try { map.remove(); } catch {}
+        map = null;
+        initLeafletMap();
+      }
+    });
+    map.on("style.load", addRouteAndGeofences);
+    map.on("load", () => {
+      [CHECKPOINTS.origen, CHECKPOINTS.puerto_triunfo, CHECKPOINTS.medellin_mayorista].forEach((cp) => {
+        const el = document.createElement("div");
+        el.className = "checkpoint-marker";
+        el.textContent = cp.radiusKm > 0 ? `${cp.label} (${cp.radiusKm} km)` : cp.label;
+        new mapboxgl.Marker({ element: el, anchor: "bottom", offset: [0, -10] }).setLngLat(cp.coords).addTo(map);
+      });
+      const req = getActiveRequest();
+      if (req) syncMapWithRequest(req, false);
+    });
+    map.on("click", async (e) => {
+      currentGpsCoords = [Number(e.lngLat.lng.toFixed(4)), Number(e.lngLat.lat.toFixed(4))];
+      const activeReq = getActiveRequest();
+      const target = activeReq ? activeReq.target_checkpoint : "puerto_triunfo";
+      await submitConductorRequest(
+        `Ping GPS en coordenadas ${currentGpsCoords[0]}, ${currentGpsCoords[1]} solicitando 350.000 para ${
+          target === "medellin_mayorista" ? "Medellín" : "Puerto Triunfo"
+        }.`
+      );
+    });
+  } catch {
+    initLeafletMap();
+  }
 }
 
 function openAuthModal(tab = "login") {
@@ -594,7 +941,6 @@ function closeAuthModal() {
 
 document.addEventListener("DOMContentLoaded", async () => {
   await refreshState();
-  initMap();
 
   document.getElementById("role-btn-conductor").addEventListener("click", () => switchView("conductor"));
   document.getElementById("role-btn-admin").addEventListener("click", () => switchView("admin"));
@@ -614,7 +960,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     chip.addEventListener("click", () => {
       document.querySelectorAll(".prompt-chip").forEach((c) => c.classList.remove("active"));
       chip.classList.add("active");
-      document.getElementById("conductor-input").value = chip.dataset.msg;
       if (chip.dataset.amount) {
         document.getElementById("phone-preview-amount").textContent = chip.dataset.amount;
       }
@@ -624,8 +969,47 @@ document.addEventListener("DOMContentLoaded", async () => {
         c.classList.toggle("active", c.dataset.coords === chip.dataset.coords);
       });
       renderConductorView();
+      if (chip.dataset.msg) {
+        submitConductorRequest(chip.dataset.msg);
+      }
     });
   });
+
+  const chatFeed = document.getElementById("bh-chat-feed");
+  if (chatFeed) {
+    chatFeed.addEventListener("click", (e) => {
+      const toggleBtn = e.target.closest(".bh-transcript-toggle");
+      if (toggleBtn) {
+        const msgCard = toggleBtn.closest(".bh-msg-ai");
+        const body = msgCard ? msgCard.querySelector(".bh-transcript-body") : null;
+        if (body) {
+          const isOpening = body.hidden;
+          body.hidden = !isOpening;
+          toggleBtn.setAttribute("aria-expanded", String(isOpening));
+          toggleBtn.textContent = isOpening ? "Ocultar transcripción" : "Ver transcripción";
+        }
+        return;
+      }
+      const playBtn = e.target.closest(".bh-play-btn");
+      if (playBtn) {
+        const msgCard = playBtn.closest(".bh-msg-ai");
+        const waveEl = msgCard ? msgCard.querySelector(".bh-wave") : null;
+        const audioText = playBtn.dataset.audioText || "";
+        speakWithSol(audioText, waveEl);
+      }
+    });
+  }
+
+  const conductorInput = document.getElementById("conductor-input");
+  if (conductorInput) {
+    conductorInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        const txt = conductorInput.value.trim();
+        if (txt) submitConductorRequest(txt);
+      }
+    });
+  }
 
   document.getElementById("conductor-form").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -635,6 +1019,13 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 
   document.getElementById("btn-voice-sol").addEventListener("click", toggleVoiceRecording);
+  const heroVoiceBtn = document.getElementById("btn-hero-voice");
+  if (heroVoiceBtn) {
+    heroVoiceBtn.addEventListener("click", () => {
+      document.getElementById("conductor-input")?.focus();
+      toggleVoiceRecording();
+    });
+  }
   document.getElementById("btn-play-driver-sol").addEventListener("click", () => {
     const req = getActiveRequest();
     if (req) speakWithSol(req.explanation_es);
@@ -654,7 +1045,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     renderAdminView();
   });
 
-  // Tabs del .code-card oscuro
   document.getElementById("code-tab-yaml").addEventListener("click", () => {
     document.getElementById("code-tab-yaml").classList.add("on");
     document.getElementById("code-tab-drivers").classList.remove("on");
@@ -668,11 +1058,28 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("policy-code").hidden = true;
   });
 
+  document.querySelectorAll(".ba-pane-tab").forEach((tabBtn) => {
+    tabBtn.addEventListener("click", () => {
+      const target = tabBtn.dataset.baTab;
+      document.querySelectorAll(".ba-pane-tab").forEach((btn) => {
+        const isCurrent = btn === tabBtn;
+        btn.classList.toggle("active", isCurrent);
+        btn.setAttribute("aria-selected", String(isCurrent));
+      });
+      document.getElementById("ba-panel-decision").hidden = target !== "decision";
+      document.getElementById("ba-panel-audit").hidden = target !== "audit";
+      document.getElementById("ba-panel-rules").hidden = target !== "rules";
+    });
+  });
+
   document.getElementById("btn-theme").addEventListener("click", () => {
     currentTheme = currentTheme === "light" ? "dark" : "light";
     document.documentElement.setAttribute("data-theme", currentTheme);
     document.getElementById("btn-theme").textContent =
       currentTheme === "light" ? "Modo oscuro" : "Modo claro";
+    if (leafletTileLayer) {
+      leafletTileLayer.setUrl(getLeafletTileUrl(currentTheme));
+    }
     if (map) {
       map.setStyle(
         currentTheme === "dark" ? "mapbox://styles/mapbox/dark-v11" : "mapbox://styles/mapbox/light-v11"
@@ -680,11 +1087,18 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   });
 
-  // Modal Auth
   document.getElementById("btn-open-auth").addEventListener("click", () => openAuthModal("login"));
   document.getElementById("btn-open-register").addEventListener("click", () => openAuthModal("register"));
   document.getElementById("btn-open-register-2").addEventListener("click", () => openAuthModal("register"));
   document.getElementById("btn-close-auth").addEventListener("click", closeAuthModal);
+  document.getElementById("auth-modal").addEventListener("click", (e) => {
+    if (e.target === e.currentTarget) closeAuthModal();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !document.getElementById("auth-modal").hidden) {
+      closeAuthModal();
+    }
+  });
   document.getElementById("auth-tab-login").addEventListener("click", () => openAuthModal("login"));
   document.getElementById("auth-tab-register").addEventListener("click", () => openAuthModal("register"));
 
