@@ -85,7 +85,7 @@ VECTORS = [
 def test_settle_vectors(ded, nonded, venta, saldo, util, com, giro, pend, aprob) -> None:
     c = cfg()
     classified = [ce(ded)] + ([ce(nonded, deductible=False)] if nonded else [])
-    s = settle(advance(), classified, D(venta), c.roles["vendedor"], c.tolerancia_pct)
+    s = settle(advance(), classified, D(venta), c.roles["vendedor"], c.tolerancia_pct, c.umbral_giro_cop)
     assert (s.saldo, s.utilidad, s.comision, s.giro_final, s.pending_balance_cop, s.needs_approval) == (
         D(saldo), D(util), D(com), D(giro), D(pend), aprob)
 
@@ -93,9 +93,9 @@ def test_settle_vectors(ded, nonded, venta, saldo, util, com, giro, pend, aprob)
 def test_settle_rounds_half_up() -> None:
     c = cfg()
     role = c.roles["vendedor"].model_copy(update={"comision_pct": D("10.5")})
-    s = settle(advance(), [ce(1_000_000)], D(1_000_001), role, c.tolerancia_pct)  # base mínima domina: 0.105 × 100000
+    s = settle(advance(), [ce(1_000_000)], D(1_000_001), role, c.tolerancia_pct, c.umbral_giro_cop)  # base mínima domina: 0.105 × 100000
     assert s.comision == D(10_500)
-    s = settle(advance(), [ce(1_000_000)], D(1_000_005), role, c.tolerancia_pct)
+    s = settle(advance(), [ce(1_000_000)], D(1_000_005), role, c.tolerancia_pct, c.umbral_giro_cop)
     assert s.comision == D(10_500)  # max(5, 100000) × 10.5 %
 
 
@@ -120,6 +120,7 @@ def test_config_rejects_bad_values() -> None:
     raw = yaml.safe_load(RULES.read_text())["anticipos"]
     for mutate in (
         lambda r: r.pop("tolerancia_pct"),
+        lambda r: r.pop("umbral_giro_cop"),
         lambda r: r["roles"]["vendedor"].update(comision_pct=150),
         lambda r: r["roles"]["vendedor"].update(anticipo_cop=-1),
         lambda r: r["autorizados"][0].update(role="conductor"),
@@ -354,12 +355,19 @@ def test_resubmitted_expense_is_reported_as_ignored() -> None:
 def test_negative_expense_does_not_hide_non_deductible() -> None:
     c = cfg()
     neg = ClassifiedExpense(expense=exp(amount=-100_000), deductible=False)
-    s = settle(advance(), [ce(1_000_000), ce(100_000, deductible=False), neg], D(3_000_000), c.roles["vendedor"], c.tolerancia_pct)
+    s = settle(advance(), [ce(1_000_000), ce(100_000, deductible=False), neg], D(3_000_000), c.roles["vendedor"], c.tolerancia_pct, c.umbral_giro_cop)
     assert s.non_deductible_total == D(100_000) and s.needs_approval
 
 
 def test_zero_anticipo_with_excess_needs_approval() -> None:
     c = cfg()
     adv = advance().model_copy(update={"amount_cop": D(0)})
-    s = settle(adv, [ce(500_000)], D(3_000_000), c.roles["vendedor"], c.tolerancia_pct)
+    s = settle(adv, [ce(500_000)], D(3_000_000), c.roles["vendedor"], c.tolerancia_pct, c.umbral_giro_cop)
     assert s.needs_approval
+
+
+def test_large_giro_needs_approval_even_with_clean_expenses() -> None:
+    c = cfg()
+    s = settle(advance(), [ce(1_000_000)], D(20_000_000), c.roles["vendedor"], c.tolerancia_pct, c.umbral_giro_cop)
+    assert s.giro_final == D(1_900_000) and s.needs_approval
+    assert any("umbral" in r for r in s.approval_reasons)

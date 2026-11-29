@@ -49,6 +49,7 @@ def settle(
     sale_value: Decimal,
     role_cfg: RoleConfig,
     tolerancia_pct: Decimal,
+    umbral_giro_cop: Decimal,
 ) -> Settlement:
     anticipo = advance.amount_cop
     deductible = sum((c.expense.amount_cop for c in classified if c.deductible), _ZERO)
@@ -63,6 +64,8 @@ def settle(
     reasons: list[str] = []
     if saldo > 0 and (anticipo == 0 or saldo / anticipo * 100 > tolerancia_pct):
         reasons.append(f"el exceso sobre el anticipo supera la tolerancia de {tolerancia_pct} %")
+    if giro > umbral_giro_cop:
+        reasons.append(f"el giro final ({giro} COP) supera el umbral de {umbral_giro_cop} COP")
     if non_deductible > 0:
         reasons.append("hay gastos no deducibles")
     if pending > 0:

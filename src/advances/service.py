@@ -107,7 +107,7 @@ class AdvanceService:
             return self._error("sale_value_cop debe ser un número >= 0")
         expenses = self.store.expenses(advance_id)
         role_cfg = self.cfg.roles[adv.role]
-        st = settle(adv, classify(expenses, self.cfg.topes_categoria_cop), sale, role_cfg, self.cfg.tolerancia_pct)
+        st = settle(adv, classify(expenses, self.cfg.topes_categoria_cop), sale, role_cfg, self.cfg.tolerancia_pct, self.cfg.umbral_giro_cop)
 
         key = f"liquidacion:{advance_id}"
         original = self.store.replay(key, st.giro_final)

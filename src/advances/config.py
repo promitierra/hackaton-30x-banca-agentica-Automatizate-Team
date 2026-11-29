@@ -23,6 +23,7 @@ class AuthorizedPerson(BaseModel):
 
 class AdvancesConfig(BaseModel):
     tolerancia_pct: Decimal = Field(ge=0, le=100)
+    umbral_giro_cop: Decimal = Field(ge=0)  # giro final por encima de esto siempre pide aprobación
     cuenta_empresa: str = Field(min_length=1)
     autorizados: list[AuthorizedPerson]
     roles: dict[str, RoleConfig]
