@@ -101,7 +101,7 @@ One `AutoPilotAgent` with a single `messages.create` loop. It executes every too
 
 See [`audit-findings.md`](audit-findings.md) for the full list.
 
-- **Rollback is state-only.** It marks transactions `rolled_back`; it does not reverse balances in the mock, and steps already `confirmed` are left as they are.
+- **Rollback is state-only.** It marks transactions `rolled_back`; it does not reverse balances in the mock, and steps already `confirmed` are marked `rolled_back` too, but their effect on mock balances is not undone.
 - **Idempotency is narrow.** The key has no beneficiary or merchant and expires each minute. `execute_atomic` builds a new cache on every call, so it does not deduplicate across calls.
 - **Unknown merchants under the threshold are auto-approved.**
 - **Explanations depend on the prompt.** Nothing in code guarantees the plain-language summary.

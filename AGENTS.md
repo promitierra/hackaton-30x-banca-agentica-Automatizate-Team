@@ -14,7 +14,8 @@ La arquitectura actual tiene dos capas:
   romper las reglas de dinero) y capa *producto* (Agent Farm: Orchestrator, Explorer, Shadow,
   Judge). Sus agentes, skills y prompts son Markdown portable para Pi, Claude, Codex, OpenCode
   y otros harnesses; `extensions/belo-guard.ts` aplica el umbral y la redacción de secretos en
-  el boundary de tools de Pi.
+  el boundary de tools de Pi. Los `tools:` de los agentes son sintaxis de Pi y el guard solo
+  corre en Pi: con otro harness hay que aplicar R1/R2 con un guard propio.
 - **Core determinístico + demo — `src/`:** máquina de estados, idempotencia, `RuleEngine`,
   `MockBeloClient` y una CLI de referencia. `src/agent/agent.py` es la demo de referencia, no
   el agente de producto.

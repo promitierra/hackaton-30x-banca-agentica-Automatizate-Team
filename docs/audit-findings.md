@@ -56,9 +56,9 @@ El pitch promete un resumen después de cada acción y un "cierre del día".
 | Prioridad | Acción | Esfuerzo |
 |---|---|---|
 | 1 | Alinear claims: quitar "cierre del día" y el switch al MCP real, o marcarlos como siguiente paso | Bajo |
-| 2 | Corregir B1 (aprobación de swap) | Pocas líneas |
+| 2 | ~~Corregir B1 (aprobación de swap)~~ — resuelto | Pocas líneas |
 | 3 | Decidir regla de comercios desconocidos (siempre piden aprobación vs. solo sobre el umbral) y corregir B2 | Decisión + pocas líneas |
-| 4 | Crear `belo-mcp-setup.md` o quitar la referencia; completar `.env.example` | Bajo |
+| 4 | ~~Crear `belo-mcp-setup.md` o quitar la referencia~~ — referencia retirada; `.env.example` pendiente de revisar | Bajo |
 | 5 | Aplicar `budgets` (B3) y revisar la clave de idempotencia (B4) | Medio |
 
 **Recomendación para el Demo Day:** mantener la demo en el flujo freelancer (3 escenarios) y presentar UC-02 como visión.

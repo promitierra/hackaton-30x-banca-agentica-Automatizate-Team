@@ -47,9 +47,9 @@ Catálogo real en [`belo-mcp-tools.md`](belo-mcp-tools.md). Resumen:
 ```env
 BELO_API_KEY=          # API key de Belo (solicitar en b2b.belo.app)
 BELO_MCP_URL=          # URL del MCP server de Belo
-BELO_LIVE_MODE=false   # true para usar API real, false para mock
+BELO_LIVE_MODE=false   # reservado: hoy no cambia nada, el único cliente es el mock
 ```
 
 ## Demo mode (sin credenciales)
 
-El proyecto incluye `src/belo/mock.py` que simula todas las operaciones localmente. Para el hackaton, el mock es suficiente para la demo. Para conectar la API real, cambiar `BELO_LIVE_MODE=true` y agregar las credenciales.
+El proyecto incluye `src/belo/mock.py` que simula todas las operaciones localmente. Para el hackaton, el mock es suficiente para la demo. El cambio al MCP real todavía no existe: `BELO_API_KEY` y `BELO_LIVE_MODE` hoy no tienen efecto y el cliente real es un siguiente paso.

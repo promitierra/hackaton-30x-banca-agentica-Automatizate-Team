@@ -64,7 +64,7 @@ La versión `v1.0.0` está cerrada cuando:
 | Hito | Versión | Estado | Depende de |
 |---|---|---|---|
 | H1 · Seed + MVP agente | `v0.1.0` | ✅ cerrado 2026-11-27 | — |
-| H2 · Core determinístico + docs | `v0.2.0` | ✅ cerrado 2026-11-27 | H1 |
+| H2 · Core determinístico + docs | `v0.2.0` | ⚠️ parcial (ver `docs/architecture.md#known-limits`, issue #22) | H1 |
 | H3 · Frontend / UI pitch | `v0.3.0` | ⏳ pendiente (sin código en este repo) | H1 |
 | H4 · Demo Day ready | `v1.0.0` | ⏳ pendiente | H2 + H3 |
 
@@ -144,7 +144,7 @@ de estado en caso de fallo. El rollback actual **no revierte saldos del mock**.
 
 **ID:** H3
 **Cierra:** `v0.3.0`
-**Estado:** 🔄 en curso — Abdiel Jahziel (`@jipimuga-arch`) + Juan Guillermo Ferrer (`@Juan-Guillermo-Ferrer1`)
+**Estado:** ⏳ pendiente (sin código en este repo) — responsables: Abdiel Jahziel (`@jipimuga-arch`) + Juan Guillermo Ferrer (`@Juan-Guillermo-Ferrer1`); ver issue #27
 
 **Herramienta:** [Lovable](https://lovable.dev) — Plan Pro 1 disponible (redimir en HackRadar).
 Generar la UI desde una descripción en texto; conectar al mock de Belo vía la API existente.
