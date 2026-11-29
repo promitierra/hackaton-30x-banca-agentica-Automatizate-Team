@@ -2,7 +2,7 @@
 
 > Fuente oficial: https://www.belo.app/en-us/apis  
 > Docs staging: https://b2b.stgbelo.app/docs  
-> MCP: acceso vía cuenta Belo (ver `belo-mcp-setup.md`)
+> MCP: acceso vía cuenta Belo (herramientas y reglas en [`belo-mcp-tools.md`](belo-mcp-tools.md))
 
 ## Capacidades disponibles
 
@@ -29,16 +29,18 @@
 
 ## MCP de Belo — capacidades del agente
 
-Según la documentación del hackaton y confirmación de Frontier Argentina:
+Catálogo real en [`belo-mcp-tools.md`](belo-mcp-tools.md). Resumen:
 
 | Herramienta MCP | Descripción |
 |----------------|-------------|
-| `get_balance` | Consulta saldos de las cuentas del usuario |
-| `convert_currency` | Realiza swap entre monedas con cotización actual |
-| `prepare_payment` | Prepara un pago — requiere aprobación del usuario antes de ejecutar |
-| `get_transactions` | Historial de movimientos |
+| `belo_get_balances` | Saldos por moneda (con rendimiento) |
+| `belo_get_transfer_networks` | Redes, mínimos, máximos y comisión por moneda |
+| `belo_preview_swap` → `belo_confirm_swap` | Conversión entre monedas con cotización |
+| `belo_preview_transfer` → `belo_confirm_transfer` | Transferencia belo→belo, on-chain o retiro en pesos |
+| `belo_preview_pix_payout` → `belo_confirm_pix_payout` | Pago a clave pix |
+| `belo_list_transactions` / `belo_get_transaction` | Historial y estado de una transacción |
 
-> **Importante**: El MCP de Belo está diseñado con HITL (Human-in-the-Loop) nativo: los pagos se _preparan_ por el agente pero _ejecuta_ el usuario.
+> **Importante**: El MCP de Belo tiene HITL nativo: el agente _cotiza_ (preview) y el _confirm_ queda en `awaiting_approval` hasta que la persona aprueba en la app de Belo.
 
 ## Variables de entorno requeridas
 

@@ -11,6 +11,9 @@ versionado usa [SemVer](https://semver.org/lang/es/).
 ## [No Publicado]
 
 ### Agregado
+- `docs/prd/mvp-copiloto-bancario.md` — PRD estructurado del MVP (**Copiloto Bancario Agnóstico — "Explica antes de pagar"**) generado con la skill `write-spec` (Problem Statement, Goals, Non-Goals, User Stories, requisitos P0/P1/P2 con criterios Given/When/Then, métricas de éxito, preguntas abiertas y cronograma hasta cierre 5:00 PM).
+- `docs/MVP_SPEC.md` — especificación unificada del MVP ("Copiloto Bancario Agnóstico — Explica antes de pagar"), alcance cerrado para cierre 5:00 PM, mapeo con herramientas reales del MCP de Belo, guion Demo Day (3 min) y reparto de tareas del equipo.
+- `config/policies.example.yaml` — plantilla inicial de políticas del arnés determinístico (límites, whitelist de `belotags`, regla condicional de ahorro, idempotencia, auditoría y voz vía Sol).
 - Integración del core determinístico en `pay_merchant` y `confirm_pending_approval`.
 
 ---

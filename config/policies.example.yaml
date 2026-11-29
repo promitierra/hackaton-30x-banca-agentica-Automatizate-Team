@@ -1,0 +1,68 @@
+# Copiloto Bancario Agnóstico — Políticas del Arnés Determinístico
+# Copiar a `config/policies.yaml` (ignorado en git) y ajustar los belotags del equipo.
+# IMPORTANTE: Nunca subir belotags personales de terceros, API keys ni datos reales de usuarios.
+
+version: "1.0"
+
+provider:
+  adapter: "belo_mcp"              # Adaptador activo; intercambiable por cualquier otro MCP bancario
+  fallback_mock: true              # Usa MockBeloClient si no hay credenciales MCP configuradas
+  base_currency: "USDC"
+  preferred_transfer_network: "BELOTAG"  # Fee 0 según belo_get_transfer_networks
+
+explain_before_pay:
+  enabled: true
+  language: "es"
+  require_fee_preview: true        # Consulta belo_get_transfer_networks antes de proponer un giro
+  require_balance_check: true      # Consulta belo_get_balances (disponible vs. solicitado)
+  voice:
+    enabled: true
+    provider: "sol"                # Integración de voz Sol (español latino / quechua) en 1 flujo clave
+
+limits:
+  # Monto máximo que puede sugerirse sin escalamiento adicional (siempre sujeto a confirmación HITL)
+  autonomous_max_usd: 10.0
+  # Toda operación por encima de este umbral exige aprobación humana explícita (Línea Roja #5)
+  approval_threshold_usd: 100.0
+  # Tope máximo acumulado en 24 horas
+  daily_limit_usd: 250.0
+  # Reserva mínima que nunca debe quedar por debajo tras un giro
+  min_remaining_balance_usd: 5.0
+
+recipients:
+  enforce_whitelist: true
+  # Reemplazar en config/policies.yaml local con los belotags habilitados del equipo para la demo
+  whitelist:
+    - belotag: "demo_equipo_1"
+      label: "Cuenta Demo Equipo 1"
+      max_single_transfer_usd: 50.0
+    - belotag: "demo_equipo_2"
+      label: "Cuenta Demo Equipo 2"
+      max_single_transfer_usd: 50.0
+
+conditional_rules:
+  # 1 regla condicional simple de ahorro/compra de dólar digital con aprobación previa obligatoria
+  - id: "ahorro_dolar_umbral"
+    enabled: true
+    description: "Alertar y proponer compra de USDC cuando la tasa local baje del umbral definido"
+    from_currency: "COLt"
+    to_currency: "USDC"
+    trigger_below_local_per_usd: 4200.0
+    amount_usd: 20.0
+    require_human_approval: true
+
+idempotency:
+  enabled: true
+  window_seconds: 60               # Bloquea reintentos o doble instrucción en ventana de 60 s
+  hash_algorithm: "sha256"
+
+audit:
+  enabled: true
+  record_fields:
+    - "request_summary"
+    - "policy_evaluated"
+    - "decision"
+    - "approved_by"
+    - "idempotency_key"
+    - "mcp_response_id"
+    - "timestamp_utc"

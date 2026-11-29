@@ -122,5 +122,7 @@ Registrar el resultado en la tabla de abajo con fecha y responsable.
 | UC-01 · Anticipos y legalización de gastos | _pendiente_ | _pendiente_ | _pendiente_ | |
 | UC-02 · Agente tesorero para Agent Farms | _pendiente_ | _pendiente_ | _pendiente_ | |
 | UC-01b · Anticipos con liquidación (reformulación de UC-01) | G1–G5 Sí · V3 por confirmar | 3.8 (preliminar, un solo evaluador) | Por confirmar | 2026-11-28 |
+| MVP · Copiloto Bancario Agnóstico («Explica antes de pagar») | G1–G5 Sí · V1 Sí · V2 Parcial · V3 por confirmar · V4 Falla (sin recorte) | 3.9 (preliminar, un solo evaluador) | Demo si se recorta; si no, Visión ([reporte](../reports/ideacion-mvp-spec-2026-11-28.md)) | 2026-11-28 |
+| Smart contract evaluador de transacciones | G4 No · V2–V4 No | 2.8 (preliminar, un solo evaluador) | Descartar; mención en visión: anclar auditoría ([reporte](../reports/ideacion-smart-contract-2026-11-28.md)) | 2026-11-28 |
 
 > Las tres ideas existentes ([pitch.md](pitch.md), [use-cases.md](use-cases.md)) están listadas sin puntaje: el puntaje debe asignarlo el equipo, no un solo evaluador.
