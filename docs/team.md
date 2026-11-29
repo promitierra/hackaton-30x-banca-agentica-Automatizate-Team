@@ -14,6 +14,8 @@
 
 > Los integrantes con belotag ⏳ pendiente deben registrarse en la app Belo y guardar su belotag en HackRadar para obtener acceso al MCP.
 
+**GitHub:** `@mmlufer` (Luis) · `@golavi5` (Gandhi) · `@jipimuga-arch` (Abdiel) · `@Stellel-One` (Juan) · `@northerjacobs` (Abdil).
+
 ## División de trabajo sugerida
 
 ```
