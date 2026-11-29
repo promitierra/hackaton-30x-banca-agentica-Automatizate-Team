@@ -43,7 +43,7 @@ Cada capa aporta sus propias skills y agentes; ninguna reemplaza a la otra.
 | T5 | S3 | inline | ✅ | `prompts/belo-demo`, `belo-smoke`, `belo-audit`; manifest declara `prompts` |
 | T6 | S4, S5 | inline | ✅ | `extensions/belo-guard.ts`; 28 tests en verde; typecheck `strict`; cargado con jiti 2.7.0 |
 | T7 | S6 | inline | ✅ | `scripts/verify-package.mjs` + `test/belo-guard.test.mjs`; falla contra un asset roto |
-| T8 | S1 | inline | ⏳ | rebrand de docs del repo |
+| T8 | S1 | inline | ⏸ | diferido post-Demo Day por decisión del usuario |
 
 ## Log
 
@@ -110,4 +110,6 @@ Ambos los encontró la ejecución, no la revisión. Es exactamente por eso que e
 
 W1 y W3 son los importantes: los dos describían una llamada que mueve dinero mientras el guard reportaba éxito. Ninguno era detectable leyendo el código con la suite en verde — los encontró un adversario con contexto fresco.
 
-**L20 — Evidencia post-corrección.** `npm test` → 33 passed, 0 failed. `tsc --noEmit` strict → 0 errores. Sondas del verificador re-ejecutadas: dual-amount bloquea, subdirectorio bloquea, deep nesting no filtra, 4-char redactado. `npm run verify` → verified. `pytest` → 4 passed.
+**L21 — Cierre del feature (2026-11-28).** Comparación contra gentle-ai/gentle-shell (5 capas de filosofía) confirmó paridad en: core determinístico fuera del LLM, contratos de prompt, agentes con `tools:` explícitos, skills por path, manifest Pi. Gaps cerrados: skills registradas en `.atl/skill-registry.md`, `tsconfig.json` + `typecheck` script, `.gitignore`, `AGENTS.md`, typecheck bajo strict. Gaps dejados para post-Demo Day: logo/image en manifest, `contracts/`, `docs/` en el paquete, `postinstall`, `prepack`/`prepublishOnly`, themes. T8 (rebrand de docs) diferido por decisión explícita del usuario.
+
+**L22 — Push a main.** `feat/belo-agent-package` mergeado a `origin/main` (fast-forward tras merge de origin/main). Commit final: `f4b9141`. Todo en verde: 33 tests, verify, pytest, typecheck, jiti load, verifier independiente (pass, 0 findings, 3/3 mutaciones).
