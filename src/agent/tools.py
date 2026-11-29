@@ -177,9 +177,18 @@ class AgentTools:
             return json.dumps({"error": f"Unknown tool: {tool_name}"})
         return json.dumps(handler(**tool_input), ensure_ascii=False, indent=2)
 
-    def _advance_call(self, fn_name: str, *args) -> dict | list:
+    def _busy(self, key: str | None = None) -> dict | None:
+        """Un solo slot de aprobación: no se crea otra operación pendiente mientras haya una distinta."""
+        pending = self._pending_approval
+        if pending and pending.get("key") != key:
+            return {"status": "error", "error": "Hay otra operación pendiente de aprobación; resuélvela primero."}
+        return None
+
+    def _advance_call(self, fn_name: str, *args, key: str | None = None) -> dict | list:
         if self._advances is None:
             return {"error": "La sección 'anticipos' no está configurada en rules.yaml."}
+        if key and (busy := self._busy(key)):
+            return busy
         try:
             result = getattr(self._advances, fn_name)(*args)
         except ValueError as exc:
@@ -189,7 +198,7 @@ class AgentTools:
         return result
 
     def _tool_girar_anticipo(self, person_id: str, trip_id: str) -> dict:
-        return self._advance_call("girar", person_id, trip_id)
+        return self._advance_call("girar", person_id, trip_id, key=f"giro_anticipo:{trip_id}")
 
     def _tool_listar_pendientes(self, person_id: str | None = None) -> list | dict:
         return self._advance_call("pendientes", person_id)
@@ -198,7 +207,7 @@ class AgentTools:
         return self._advance_call("registrar_gastos", advance_id, expenses)
 
     def _tool_liquidar_anticipo(self, advance_id: str, sale_value_cop: str) -> dict:
-        return self._advance_call("liquidar", advance_id, sale_value_cop)
+        return self._advance_call("liquidar", advance_id, sale_value_cop, key=f"liquidacion:{advance_id}")
 
     def _tool_get_account_balances(self) -> list:
         return self._belo.list_accounts()
@@ -213,6 +222,8 @@ class AgentTools:
         amt = Decimal(str(amount))
         decision = self._rules.evaluate_transfer(amt, f"Swap {from_currency} → {to_currency}")
         if decision.decision == Decision.NEEDS_APPROVAL:
+            if busy := self._busy():
+                return busy
             self._pending_approval = {"type": "swap", "from_account": from_account, "from_currency": from_currency, "to_currency": to_currency, "amount": amount}
             return {"status": "pending_approval", "reason": decision.reason, "action_required": "Call request_human_approval before proceeding."}
         return self._belo.swap(from_account, from_currency, to_currency, amount)
@@ -274,6 +285,8 @@ class AgentTools:
         amt = Decimal(str(amount))
         decision = self._rules.evaluate_payment(merchant, amt)
         if decision.decision == Decision.NEEDS_APPROVAL:
+            if busy := self._busy():
+                return busy
             self._pending_approval = {"merchant": merchant, "amount": amount, "from_account": from_account}
             return {
                 "status": "pending_approval",

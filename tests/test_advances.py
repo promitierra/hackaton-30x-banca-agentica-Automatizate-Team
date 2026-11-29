@@ -318,3 +318,48 @@ def test_liquidar_rejects_bad_sale_value(bad) -> None:
     adv = issue(t)["advance"]["advance_id"]
     run(t, "registrar_gastos", advance_id=adv, expenses=gastos(100_000))
     assert run(t, "liquidar_anticipo", advance_id=adv, sale_value_cop=bad)["status"] == "error"
+
+
+def test_only_one_pending_approval_at_a_time() -> None:
+    t, belo = tools()
+    swap = {"from_account": "operating", "from_currency": "USDC", "to_currency": "COLt", "amount": 500.0}
+    assert run(t, "swap_currency", **swap)["status"] == "pending_approval"
+    blocked = run(t, "girar_anticipo", person_id="p-001", trip_id="V-01")
+    assert blocked["status"] == "error" and "pendiente" in blocked["error"]
+    assert t._advances.pending == {}
+    t.confirm_pending_approval(False)
+    run(t, "girar_anticipo", person_id="p-001", trip_id="V-01")
+    assert run(t, "swap_currency", **swap)["status"] == "error"
+    assert t.confirm_pending_approval(True)["status"] == "issued"
+
+
+def test_pending_settlement_cannot_go_stale() -> None:
+    t, belo = tools()
+    adv = issue(t)["advance"]["advance_id"]
+    run(t, "registrar_gastos", advance_id=adv, expenses=gastos(1_200_000))
+    first = run(t, "liquidar_anticipo", advance_id=adv, sale_value_cop="3000000")
+    assert run(t, "liquidar_anticipo", advance_id=adv, sale_value_cop="9000000")["status"] == "error"
+    assert run(t, "registrar_gastos", advance_id=adv, expenses=gastos(100_000))["status"] == "error"
+    assert run(t, "liquidar_anticipo", advance_id=adv, sale_value_cop="3000000")["settlement"] == first["settlement"]
+    assert t.confirm_pending_approval(True)["settlement"]["giro_final"] == "380000"
+
+
+def test_resubmitted_expense_is_reported_as_ignored() -> None:
+    t, _ = tools()
+    adv = issue(t)["advance"]["advance_id"]
+    run(t, "registrar_gastos", advance_id=adv, expenses=gastos(100_000))
+    assert run(t, "registrar_gastos", advance_id=adv, expenses=gastos(100_000))["ignored_duplicates"] == ["e0"]
+
+
+def test_negative_expense_does_not_hide_non_deductible() -> None:
+    c = cfg()
+    neg = ClassifiedExpense(expense=exp(amount=-100_000), deductible=False)
+    s = settle(advance(), [ce(1_000_000), ce(100_000, deductible=False), neg], D(3_000_000), c.roles["vendedor"], c.tolerancia_pct)
+    assert s.non_deductible_total == D(100_000) and s.needs_approval
+
+
+def test_zero_anticipo_with_excess_needs_approval() -> None:
+    c = cfg()
+    adv = advance().model_copy(update={"amount_cop": D(0)})
+    s = settle(adv, [ce(500_000)], D(3_000_000), c.roles["vendedor"], c.tolerancia_pct)
+    assert s.needs_approval

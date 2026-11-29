@@ -52,7 +52,7 @@ def settle(
 ) -> Settlement:
     anticipo = advance.amount_cop
     deductible = sum((c.expense.amount_cop for c in classified if c.deductible), _ZERO)
-    non_deductible = sum((c.expense.amount_cop for c in classified if not c.deductible), _ZERO)
+    non_deductible = sum((c.expense.amount_cop for c in classified if not c.deductible and c.expense.amount_cop > 0), _ZERO)
     saldo = deductible - anticipo
     utilidad = sale_value - deductible
     comision = _cop(role_cfg.comision_pct / 100 * max(utilidad, role_cfg.base_minima_cop))
@@ -61,8 +61,8 @@ def settle(
     pending = _cop(max(_ZERO, -neto))
 
     reasons: list[str] = []
-    if saldo > 0 and anticipo > 0 and saldo / anticipo * 100 > tolerancia_pct:
-        reasons.append(f"el exceso sobre el anticipo ({saldo / anticipo * 100:.0f} %) supera la tolerancia de {tolerancia_pct} %")
+    if saldo > 0 and (anticipo == 0 or saldo / anticipo * 100 > tolerancia_pct):
+        reasons.append(f"el exceso sobre el anticipo supera la tolerancia de {tolerancia_pct} %")
     if non_deductible > 0:
         reasons.append("hay gastos no deducibles")
     if pending > 0:

@@ -73,6 +73,8 @@ class AdvanceService:
         adv = self.store.get(advance_id)
         if adv is None or adv.state != AdvanceState.EMITIDO:
             return self._error("el anticipo no existe o no está EMITIDO")
+        if f"liquidacion:{advance_id}" in self.pending:
+            return self._error("hay una liquidación pendiente de aprobación; resuélvela antes de registrar más gastos")
         valid: list[Expense] = []
         invalid: list[dict] = []
         for raw in raw_expenses:
@@ -80,12 +82,13 @@ class AdvanceService:
                 valid.append(Expense.model_validate(raw))
             except ValidationError as exc:
                 invalid.append({"expense": raw, "error": exc.errors()[0]["msg"]})
-        self.store.add_expenses(advance_id, valid)
+        ignored = self.store.add_expenses(advance_id, valid)
         classified = classify(self.store.expenses(advance_id), self.cfg.topes_categoria_cop)
         return {
             "status": "registered",
             "expenses": [c.model_dump(mode="json") for c in classified],
             "invalid": invalid,
+            "ignored_duplicates": ignored,
             "deductible_total": str(sum((c.expense.amount_cop for c in classified if c.deductible), Decimal(0))),
             "non_deductible_total": str(sum((c.expense.amount_cop for c in classified if not c.deductible), Decimal(0))),
         }
@@ -117,6 +120,9 @@ class AdvanceService:
             return self._error("no hay gastos registrados")
 
         if st.needs_approval:
+            queued = self.pending.get(key)
+            if queued is not None and queued["settlement"] != st:
+                return self._error("ya hay una liquidación distinta pendiente de aprobación; resuélvela primero")
             self.pending[key] = {"kind": "liquidacion", "advance_id": advance_id, "settlement": st}
             return {"status": "pending_approval", "key": key, "settlement": st.model_dump(mode="json"),
                     "explanation": explanation("Liquidación en espera de aprobación", "; ".join(st.approval_reasons), st.giro_final)}

@@ -52,11 +52,13 @@ class AdvanceStore:
 
     # --- gastos ---
 
-    def add_expenses(self, advance_id: str, expenses: list[Expense]) -> None:
-        """Un gasto con un expense_id ya registrado se ignora."""
+    def add_expenses(self, advance_id: str, expenses: list[Expense]) -> list[str]:
+        """Un gasto con un expense_id ya registrado se ignora; devuelve esos ids."""
         book = self._expenses[advance_id]
+        ignored = [e.expense_id for e in expenses if e.expense_id in book]
         for exp in expenses:
             book.setdefault(exp.expense_id, exp)
+        return ignored
 
     def expenses(self, advance_id: str) -> list[Expense]:
         return list(self._expenses.get(advance_id, {}).values())
