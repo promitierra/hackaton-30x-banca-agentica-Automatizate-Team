@@ -20,7 +20,7 @@ read-only   audit, no writes
    └────┬─────┘
       Judge ── applies rules: AUTO_APPROVE | NEEDS_APPROVAL | BLOCKED
         │
-Deterministic core: state machine · idempotency · atomic tx · rollback
+Deterministic core: state machine · idempotency · state-only rollback (issue #22)
         │
      Belo MCP
 ```

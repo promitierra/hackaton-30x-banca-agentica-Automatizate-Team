@@ -50,9 +50,10 @@ Never assume a local tool has a 1:1 MCP counterpart. Check `docs/belo-api.md` fi
 
 ## Mock versus live
 
-- Without `BELO_API_KEY`, `MockBeloClient` (`src/belo/mock.py`) is used. It is deterministic
-  and returns fixed balances and FX rates. The demo runs on it.
-- With `BELO_API_KEY`, the live client is used. The key comes from the environment only.
+- Today there is no live client: `MockBeloClient` (`src/belo/mock.py`) is the only client.
+  It is deterministic and returns fixed balances and FX rates. The demo runs on it.
+- The live client is target design; `BELO_API_KEY` is not read yet (issue #25). When it lands,
+  the key must come from the environment only.
 - A change must not make the demo depend on the live client. `python -m src.demo.cli` must
   work with no key.
 

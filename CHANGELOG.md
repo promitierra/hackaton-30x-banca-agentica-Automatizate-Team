@@ -16,6 +16,29 @@ versionado usa [SemVer](https://semver.org/lang/es/).
 - `docs/MVP_SPEC.md` — especificación unificada del MVP ("Copiloto Bancario Agnóstico — Explica antes de pagar"), alcance cerrado para cierre 5:00 PM, mapeo con herramientas reales del MCP de Belo, guion Demo Day (3 min) y reparto de tareas del equipo.
 - `config/policies.example.yaml` — plantilla inicial de políticas del arnés determinístico (límites, whitelist de `belotags`, regla condicional de ahorro, idempotencia, auditoría y voz vía Sol).
 - Integración del core determinístico en `pay_merchant` y `confirm_pending_approval`.
+- `src/sol/` — cliente de servidor sobre el SDK oficial `buildsol` 0.1.1: texto a voz
+  (binario y streaming a archivo) y sesiones de transcripción en vivo, con validación,
+  mapeo de errores y sin reintentos ciegos de operaciones facturables.
+- `src/api/` — proxy FastAPI autenticado (`/api/sol/speech`, `/api/sol/live-sessions`)
+  con token de backend, límite por usuario y protección contra doble envío concurrente.
+- `docs/sol-integration.md` — contrato verificado de Sol, flujo para el frontend,
+  seguridad, configuración y estado de la verificación (solo mocks; sin clave en vivo).
+- Pruebas `tests/test_sol_client.py` y `tests/test_sol_api.py` con SDK real y red simulada.
+- Controles estructurados de voz (`country`/`gender`/`age` juntos, `style` y
+  `style_position` validados contra `/v1/tts/controls`) en el cliente y el proxy;
+  voz `v_aaasbr3650tioh` y demografía `CO/female/young` configuradas en `.env`.
+- `belo-agent/` — paquete Pi de dos capas (harness + producto) con Agent Farm, guard R1/R2,
+  skills, prompts y verificador; los contratos Markdown son portables a otros harnesses.
+- Documentación raíz alineada con la arquitectura de dos capas: `belo-agent/` (agente) y
+  `src/` (core determinístico + demo de referencia).
+
+### Cambiado
+- `.env.example` — marcadores vacíos para `SOL_API_KEY`, `SOL_BACKEND_TOKEN` y opciones de Sol.
+- `requirements.txt` — `buildsol`, `fastapi` y `uvicorn`.
+- `src/agent/agent.py` y `src/demo/cli.py` — exponen la explicación pendiente y permiten
+  generarla por voz con `SOL_DEMO_SPEAK=1`, con fallback limpio a texto.
+- `docker-compose.yml` — servicio `api` del proxy y variables `SOL_*` heredadas.
+- `README.md` — sección «Sol voice bridge» con enlace a la documentación.
 
 ---
 

@@ -62,6 +62,9 @@ class Decision(str, Enum):
 `RuleDecision` carries `decision`, `reason`, and the normalised `operation` dict.
 The `reason` is user-facing prose and is shown verbatim in the demo output.
 
+> `budgets` is part of the schema but no handler enforces it yet (issue #24). Do not claim
+> budget enforcement until the policies loader lands.
+
 ## Exact logic
 
 ### `evaluate_transfer(amount, description)`

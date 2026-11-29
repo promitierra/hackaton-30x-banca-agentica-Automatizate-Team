@@ -43,7 +43,7 @@ La clave: **el modelo no calcula ni aprueba**. Los montos los calcula código de
 
 ## Stack
 
-- **Agente:** Claude (`claude-sonnet-4-6`) vía Anthropic SDK, Python.
+- **Agente:** Kipu (paquete `belo-agent`, contratos Markdown portables); la demo de referencia usa Claude (`claude-sonnet-4-6`) vía Anthropic SDK, Python.
 - **Finanzas:** Belo MCP; la demo corre sobre un mock con la misma interfaz.
 - **Core:** máquina de estados, idempotencia y reglas propias en Python + YAML.
 

@@ -13,6 +13,11 @@ to a money path is a change under the harness *and* a behaviour of the product. 
 extension enforces the safety rules at the tool boundary, so no agent can accidentally move
 money above the threshold or leak a secret — even if it forgets the rules.
 
+**Harness portability.** The agent definitions, skills and prompts are plain Markdown and can
+be loaded by Pi, Claude, Codex, OpenCode or any harness that reads them. The `pi` manifest and
+`extensions/belo-guard.ts` are the Pi-specific runtime; a harness without Pi must enforce the
+same R1/R2 rules with its own guard.
+
 ## Install
 
 ```bash
@@ -31,10 +36,14 @@ Restart Pi after installing so the manifest is read.
 Pi does not read agent definitions from a package manifest. This package ships them and
 materialises them into a directory Pi already discovers:
 
+Run the bin from a clone (the package is not on npm yet, so do not use `npx belo-agent`:
+that name belongs to an unrelated registry package). `BELO` is the path to this directory.
+
 ```bash
-npx belo-agent sync            # <cwd>/.pi/agents  (project scope)
-npx belo-agent sync --global   # $PI_CODING_AGENT_DIR/agents, else ~/.pi/agent/agents
-npx belo-agent sync --dry-run  # print the plan, write nothing
+BELO=/path/to/belo-agent
+node $BELO/bin/belo-agent.mjs sync            # <cwd>/.pi/agents  (project scope)
+node $BELO/bin/belo-agent.mjs sync --global   # $PI_CODING_AGENT_DIR/agents, else ~/.pi/agent/agents
+node $BELO/bin/belo-agent.mjs sync --dry-run  # print the plan, write nothing
 ```
 
 It never overwrites a file it does not own, and records what it wrote in
@@ -82,7 +91,7 @@ mangle unrelated output. Real credentials are far longer.
 ## Verifying the package
 
 ```bash
-npm test          # 33 behavioural assertions on the guard (node --test)
+npm test          # 42 behavioural assertions on the guard (node --test)
 npm run verify    # manifest paths, frontmatter, secrets, retired product name
 ```
 
@@ -97,6 +106,7 @@ run before any release.
 |---|---|
 | `skills/belo-repo-harness` | Repo map, commands, conventions, and the risk map that decides when an independent verifier is mandatory |
 | `skills/belo-financial-safety` | The non-negotiables: approval threshold, secrets, idempotency, rollback |
+| `skills/belo-tdd` | Applicable test-first discipline (RED, GREEN, TRIANGULATE, REFACTOR) and mutation probes |
 
 ### Product layer
 
@@ -124,7 +134,7 @@ domain. The table below records what was adopted, what was adapted, and what was
 | 1. Deterministic core outside the LLM | Go binary owns authority, gates, receipts | Python core (`state_machine.py`, `idempotency.py`) + guard extension (R1/R2) | Adopted |
 | 2. Prompt contracts (ODD) | ODD in AGENTS.md + `odd/tasks/` | ODD in AGENTS.md + `odd/tasks/` | Adopted |
 | 3. Package-owned bounded agents with explicit `tools:` | 10 agents | 5 agents (1 harness + 4 product) | Adopted, scoped |
-| 4. Skills passed by path via disk registry | `.atl/skill-registry.md` | 5 skills registered in the same registry | Adopted |
+| 4. Skills passed by path via disk registry | `.atl/skill-registry.md` | 6 skills registered in the same registry | Adopted |
 | 5. Pi manifest for install | `pi` block: image, extensions, themes, prompts, skills | `pi` block: skills, prompts, extensions | Adopted (no themes/image yet) |
 
 ### Adopted as-is
@@ -136,7 +146,7 @@ domain. The table below records what was adopted, what was adapted, and what was
   summarised in a handoff.
 - **Independent verification** — a read-only verifier re-runs every check and proves the test
   suite can fail (mutation probes).
-- **Test-first discipline** — 33 behavioural assertions + 3 mutation kills + 4 Python tests.
+- **Test-first discipline** — 42 behavioural assertions + 3 mutation kills + 4 Python tests.
   Now explicitly configured via `skills/belo-tdd/SKILL.md` and `support/strict-tdd*.md`,
   mirroring Gentle Shell's applicable test-first methodology.
 

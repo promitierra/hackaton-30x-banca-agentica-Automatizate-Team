@@ -18,7 +18,7 @@ El punto de partida obligado son las reglas oficiales de **Hackatón 30X (Reto B
   3. **Transparencia y trazabilidad** (explicación en lenguaje simple + auditoría).
 - **Líneas rojas:** Quedan fuera agentes que operen sin límites ni aprobación humana, el uso de datos reales de usuarios en código/logs/demo, y funcionalidades que el MCP de Belo no soporta hoy (como pago directo de servicios públicos o débito de suscripciones por tarjeta tradicional).
 - **Convergencia del equipo:**
-  - **Arquitectura (Gandhi):** Diseño agnóstico (hoy conectado al MCP de Belo, mañana a cualquier banco), con un **core determinístico**, reglas en YAML, auditoría e **idempotencia** (evitar giros duplicados).
+  - **Arquitectura (Gandhi):** Agente de producto `belo-agent` (paquete Pi con contratos Markdown portables a Claude, Codex, OpenCode y Pi) sobre un diseño agnóstico. Hoy corre sobre `MockBeloClient`; el adaptador al MCP real es el siguiente paso (issue #25). Core determinístico, reglas en YAML, auditoría e **idempotencia** acotada (ver límites en `architecture.md`).
   - **Diferencial de producto (Luis Fernando):** Resolver dolores reales documentados de usuarios fintech (bloqueos sin explicación, comisiones ocultas, tasas opacas) bajo la premisa *"No vendemos un agente que paga, vendemos un agente que explica antes de pagar"*, incorporando **voz vía Sol** para accesibilidad e inclusión.
   - **Casos de uso (equipo de producto/agentes — Julián, Martín y Juan):** Reglas definidas por el usuario para transferencias controladas, ahorro/compra condicional por precio del dólar y alertas preventivas antes de mover dinero.
 
@@ -53,8 +53,8 @@ Un **agente financiero agnóstico con arnés determinístico** que se conecta al
    - **Restricción crítica:** nunca ejecuta movimientos de dinero directamente sin pasar por el core determinístico.
 3. **Arnés y Core Determinístico (Reglas en YAML):**
    - Motor de código puro (sin alucinaciones de IA), apoyado en `src/core/state_machine.py`, `src/core/idempotency.py` y `config/policies.example.yaml`:
-     - **Políticas y límites (`policies.yaml`):** monto máximo autónomo, umbral que exige aprobación humana, tope diario y lista blanca de destinatarios (`belotag`).
-     - **Idempotencia:** llave única por transacción (SHA-256) para garantizar que un reintento o doble instrucción jamás ejecute dos giros.
+     - **Políticas y límites (`policies.yaml`):** monto máximo autónomo, umbral que exige aprobación humana, tope diario y lista blanca de destinatarios (`belotag`). *Diseño objetivo: `config/policies.example.yaml` todavía no lo carga ningún código (issue #24).*
+     - **Idempotencia:** llave SHA-256 por minuto en `pay_merchant`; `execute_atomic` aún usa un caché por llamada, así que los splits de ingreso no se deduplican entre llamadas (issue #22).
      - **Chequeo preventivo ("Anti-dolores"):** verifica saldo disponible vs. pendiente, consulta comisiones/mínimos por red antes de confirmar y bloquea operaciones fuera de política con explicación clara.
      - **Log de Auditoría:** registro inmutable de *qué se pidió, qué regla aplicó, quién aprobó y el ID de respuesta del MCP*.
 4. **Adaptador Bancario Agnóstico (Capa MCP):**
@@ -98,8 +98,8 @@ El valor del arnés se demuestra mejor probando **el éxito, el límite y la pro
    - El usuario habla por voz (vía **Sol**) pidiendo enviar un monto pequeño a un `belotag` del equipo.
    - El agente consulta saldo y comisiones en el MCP de Belo (`belo_get_balances` + `belo_get_transfer_networks`), muestra la tarjeta *"Explica antes de pagar"* con desglose claro (monto, destinatario, fee `$0` por `BELOTAG`, regla aplicada) y ejecuta la transferencia real tras la aprobación.
 2. **Caso 2 — El Arnés detiene el riesgo (Límite + Human-in-the-loop + Idempotencia):**
-   - El usuario pide transferir un monto que supera el límite definido en `policies.yaml` (o intenta enviar dos veces la misma orden dentro de la ventana de idempotencia).
-   - El core determinístico frena la ejecución, activa la protección de **idempotencia** o exige escalamiento/aprobación manual explícita, explicando en lenguaje claro *por qué* no movió el dinero.
+   - El usuario pide transferir un monto que supera el límite definido en `policies.yaml` (o intenta enviar dos veces el mismo `pay_merchant` dentro de la ventana de idempotencia).
+   - El core determinístico frena la ejecución, activa la protección de **idempotencia** de `pay_merchant` o exige escalamiento/aprobación manual explícita, explicando en lenguaje claro *por qué* no movió el dinero. El loader de `policies.yaml` y la idempotencia de los splits siguen pendientes (issues #24 y #22).
 3. **Caso 3 — Trazabilidad y visión agnóstica:**
    - Se muestra el registro de auditoría generado (solicitud, regla evaluada, aprobación y `tx_id`/respuesta del MCP).
    - Se cierra destacando que el mismo core determinístico puede conectarse a cualquier banco tradicional que exponga un MCP en el futuro.
@@ -111,8 +111,8 @@ El valor del arnés se demuestra mejor probando **el éxito, el límite y la pro
 | Frente | Responsable sugerido | Entregable concreto |
 | --- | --- | --- |
 | **Core Determinístico + MCP Belo** | Gandhi (`@golavi5`) | Mantener `main` integrado, exponer el adaptador agnóstico sobre el MCP de Belo, integrar `policies.yaml`, idempotencia y log de auditoría. |
-| **Orquestación Agente + Regla de Precio** | Julián / Martín | Conectar el LLM al core determinístico con el prompt de *"explica antes de pagar"* y el flujo de regla condicional/alertas definida por el usuario. |
-| **UI + Integración de Voz (Sol)** | Juan (`@Juan-Guillermo-Ferrer1`) / Abdiel (`@jipimuga-arch`) / Frontend | Montar el mockup de Figma en web con chat, tarjeta de aprobación humana, vista de auditoría y botón de voz conectado a Sol. |
+| **Orquestación Agente + Regla de Precio** | Julián / Martín *(por confirmar; no figuran en `team.md` ni CODEOWNERS, issue #26)* | Conectar el LLM al core determinístico con el prompt de *"explica antes de pagar"* y el flujo de regla condicional/alertas definida por el usuario. |
+| **UI + Integración de Voz (Sol)** | Juan (`@Juan-Guillermo-Ferrer1`) / Abdiel (`@jipimuga-arch`) / Frontend | Montar el mockup de Figma en web con chat, tarjeta de aprobación humana, vista de auditoría y botón de voz conectado al backend de Sol (`src/api/main.py`, ver [`sol-integration.md`](sol-integration.md)); la clave nunca va al navegador. |
 | **Pitch, Demo y "Construye en Público"** | Luis Fernando (`@mmlufer`) / Abdil (`@northerjacobs`) / PMO | Preparar el storytelling con los dolores reales investigados, grabar respaldo del demo y cubrir las publicaciones del reto extra (*Construye en Público* en el grupo de WhatsApp). |
 
 ---
@@ -120,7 +120,7 @@ El valor del arnés se demuestra mejor probando **el éxito, el límite y la pro
 ## 6. Checklist previo a la entrega (5:00 PM)
 
 - [ ] `config/policies.yaml` configurado localmente a partir de [`config/policies.example.yaml`](../config/policies.example.yaml) (sin subir datos reales ni secretos al repo).
-- [ ] Adaptador agnóstico probado contra MCP real de Belo y contra `MockBeloClient`.
+- [ ] Adaptador agnóstico probado contra MCP real de Belo y contra `MockBeloClient` (issue #25).
 - [ ] Flujo de voz (Sol) + tarjeta *"Explica antes de pagar"* + botón Aprobar/Rechazar validado punta a punta.
 - [ ] Caso de bloqueo por límite e idempotencia verificado con mensaje explicativo y entrada en el log de auditoría.
 - [ ] Video respaldo de 3 minutos grabado y publicación de *Construye en Público* enviada al grupo de WhatsApp del reto.

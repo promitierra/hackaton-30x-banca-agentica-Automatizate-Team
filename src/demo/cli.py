@@ -34,6 +34,26 @@ def _ensure_rules() -> Path:
     return rules
 
 
+def _maybe_speak(text: str) -> None:
+    """Explica por voz con Sol si SOL_DEMO_SPEAK=1; si falla, continúa solo con texto."""
+    if os.getenv("SOL_DEMO_SPEAK", "0").strip().lower() not in ("1", "true", "yes", "si", "sí"):
+        return
+    from src.sol.client import SolClient, SolConfigurationError, SolServiceError
+    from src.sol.validation import SolValidationError
+
+    print("[voz] Generando explicación con Sol…")
+    client = SolClient()
+    try:
+        result = client.save_speech(text, Path("audio/explicacion.mp3"))
+    except (SolConfigurationError, SolServiceError, SolValidationError) as exc:
+        print(f"[voz] Sol no disponible ({exc}); continúo con la explicación en texto.")
+        return
+    finally:
+        client.close()
+    request_id = result.request_id or "n/d"
+    print(f"[voz] Explicación guardada en {result.path} (request_id={request_id})")
+
+
 def _demo_scenarios() -> list[tuple[str, str]]:
     return [
         ("scenario_1", "Acabo de recibir un pago de 2000 USDC de mi cliente Acme Corp. Procesalo según mis reglas."),
@@ -100,6 +120,10 @@ def run_demo() -> None:
             print()
             print("⚠️  APPROVAL REQUIRED")
             print("The agent needs your approval before proceeding.")
+            explanation = agent.pending_explanation()
+            if explanation:
+                print(f"Operación propuesta: {explanation}")
+                _maybe_speak(f"Antes de aprobar: {explanation}")
             decision = input("Do you approve this operation? [y/N] › ").strip().lower()
             approved = decision in ("y", "yes", "sí", "si", "s")
             print()
