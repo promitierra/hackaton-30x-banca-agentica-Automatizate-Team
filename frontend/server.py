@@ -97,8 +97,36 @@ UC01B_BREAKDOWN: dict[str, Any] = {
 
 
 class LoginInput(BaseModel):
-    role: Literal["conductor", "admin"]
+    role: Literal["conductor", "supervisor", "admin"] | None = None
     identifier: str = Field(..., min_length=2, max_length=120)
+    pin: str | None = Field(default=None, max_length=12)
+
+
+class CompanySetupInput(BaseModel):
+    company_name: str = Field(..., min_length=2, max_length=100)
+    company_belotag: str = Field(..., min_length=2, max_length=60)
+    admin_name: str = Field(..., min_length=2, max_length=80)
+    admin_belotag: str = Field(..., min_length=2, max_length=60)
+    admin_pin: str = Field(default="1234", min_length=4, max_length=8)
+    initial_balance_colt: int = Field(default=3500000, ge=100000, le=100000000)
+
+
+class CreateUserInput(BaseModel):
+    name: str = Field(..., min_length=2, max_length=80)
+    belotag: str = Field(..., min_length=2, max_length=60)
+    email: str = Field(default="", max_length=120)
+    role: Literal["supervisor", "conductor"] = "conductor"
+    trip_id: str = Field(default="VIAJE-BOG-MED-042", max_length=40)
+
+
+class ContractAcceptInput(BaseModel):
+    belotag: str = Field(..., min_length=2, max_length=60)
+
+
+class LocationPingInput(BaseModel):
+    belotag: str = Field(..., min_length=2, max_length=60)
+    coords: list[float] = Field(..., min_length=2, max_length=2)
+    source: Literal["device", "simulated"] = "device"
 
 
 class RegisterDriverInput(BaseModel):
@@ -192,21 +220,99 @@ def _initial_state() -> dict[str, Any]:
         "created_at": _now_iso(),
     }
     return {
+        "company": {
+            "name": "Transportes Promitierra",
+            "belotag": "@flota_promitierra",
+            "admin_belotag": "@admin_flota",
+        },
+        "smart_contract": {
+            "contract_id": "SC-BOG-MED-042",
+            "title": "Contrato Inteligente de Ruta · Bogotá → Medellín",
+            "rail": "BELOTAG · Comisión $0 COLt",
+            "milestones": [
+                {
+                    "id": "puerto_triunfo",
+                    "label": "Hito 1 · Puerto Triunfo",
+                    "radius_km": 8.0,
+                    "max_colt": 400000,
+                    "rule": "Anticipo combustible/peajes dentro de geocerca",
+                },
+                {
+                    "id": "medellin_mayorista",
+                    "label": "Hito 2 · Medellín Central Mayorista",
+                    "radius_km": 10.0,
+                    "max_colt": 1000000,
+                    "rule": "Liquidación final UC-01b con verificación de gastos",
+                },
+            ],
+        },
         "fleet_balance_colt": Decimal("3500000"),
-        "drivers": {
-            "@conductor_demo_01": {
+        "users": {
+            "@admin_flota": {
+                "name": "Admin Flota",
+                "email": "admin@promitierra.co",
+                "belotag": "@admin_flota",
+                "role": "admin",
+                "pin": "1234",
+                "contract_accepted": True,
+                "trip_id": "ALL",
+                "coords": [-74.1155, 4.6285],
+                "gps_source": "simulated",
+                "last_ping_at": _now_iso(),
+            },
+            "@supervisor_01": {
+                "name": "Supervisor Ruta",
+                "email": "supervisor@promitierra.co",
+                "belotag": "@supervisor_01",
+                "role": "supervisor",
+                "pin": "1234",
+                "contract_accepted": True,
+                "trip_id": "ALL",
+                "coords": [-74.7375, 5.9011],
+                "gps_source": "simulated",
+                "last_ping_at": _now_iso(),
+            },
+            "@conductor_01": {
                 "name": "Carlos R.",
                 "email": "carlos@flota.co",
-                "belotag": "@conductor_demo_01",
+                "belotag": "@conductor_01",
+                "role": "conductor",
+                "pin": "1234",
+                "contract_accepted": False,
+                "trip_id": "VIAJE-BOG-MED-042",
+                "coords": coords,
+                "gps_source": "simulated",
+                "last_ping_at": _now_iso(),
+            },
+        },
+        "drivers": {
+            "@conductor_01": {
+                "name": "Carlos R.",
+                "email": "carlos@flota.co",
+                "belotag": "@conductor_01",
                 "role": "conductor",
                 "balance_colt": Decimal("0"),
                 "max_colt": Decimal("400000"),
                 "verified": True,
                 "trip_id": "VIAJE-BOG-MED-042",
+                "contract_accepted": False,
+                "coords": coords,
+                "gps_source": "simulated",
+                "last_ping_at": _now_iso(),
             }
         },
         "active_driver_coords": coords,
-        "pending_requests": [initial_req],
+        "pending_requests": [
+            {
+                **initial_req,
+                "driver_belotag": "@conductor_01",
+                "explanation_es": (
+                    f"Ubicación verificada dentro de {cp['label']} ({dist:.2f} km ≤ {cp['radius_km']} km). "
+                    "Se preparó anticipo de 350.000 COLt a @conductor_01 por red BELOTAG con comisión $0. "
+                    "Pulsa Aprobar giro para liberar el desembolso."
+                ),
+            }
+        ],
         "idempotency_index": {},
         "audit_log": [
             {
@@ -215,9 +321,9 @@ def _initial_state() -> dict[str, Any]:
                 "action": "Solicitud recibida · 350.000 COLt",
                 "status": "PENDING_HITL",
                 "tag_type": "warn",
-                "detail": "Carlos R. (@conductor_demo_01) dentro de geocerca Puerto Triunfo (0.55 km).",
+                "detail": "Carlos R. (@conductor_01) dentro de geocerca Puerto Triunfo (0.55 km).",
                 "tx_id": "—",
-                "actor": "@conductor_demo_01",
+                "actor": "@conductor_01",
             }
         ],
     }
@@ -239,11 +345,34 @@ def _serialize_state() -> dict[str, Any]:
                 "max_colt": str(d["max_colt"]),
                 "verified": d["verified"],
                 "trip_id": d["trip_id"],
+                "contract_accepted": bool(d.get("contract_accepted", False)),
+                "coords": d.get("coords", STATE["active_driver_coords"]),
+                "gps_source": d.get("gps_source", "simulated"),
+                "last_ping_at": d.get("last_ping_at", _now_iso()),
+            }
+        )
+    users_out = []
+    for u in STATE["users"].values():
+        users_out.append(
+            {
+                "name": u["name"],
+                "belotag": u["belotag"],
+                "email": u.get("email", ""),
+                "role": u["role"],
+                "pin": u["pin"],
+                "contract_accepted": bool(u.get("contract_accepted", False)),
+                "trip_id": u.get("trip_id", "VIAJE-BOG-MED-042"),
+                "coords": u.get("coords", STATE["active_driver_coords"]),
+                "gps_source": u.get("gps_source", "simulated"),
+                "last_ping_at": u.get("last_ping_at", _now_iso()),
             }
         )
     return {
+        "company": STATE["company"],
+        "smart_contract": STATE["smart_contract"],
         "fleet_balance_colt": str(STATE["fleet_balance_colt"]),
         "drivers": drivers_out,
+        "users": users_out,
         "active_driver_coords": STATE["active_driver_coords"],
         "pending_requests": STATE["pending_requests"],
         "audit_log": STATE["audit_log"],
@@ -405,46 +534,172 @@ def reset_demo() -> dict[str, Any]:
     return _serialize_state()
 
 
+@app.post("/api/company/setup")
+def setup_company(payload: CompanySetupInput) -> dict[str, Any]:
+    comp_tag = _normalize_belotag(payload.company_belotag)
+    adm_tag = _normalize_belotag(payload.admin_belotag)
+    STATE["company"] = {
+        "name": payload.company_name.strip(),
+        "belotag": comp_tag,
+        "admin_belotag": adm_tag,
+    }
+    STATE["fleet_balance_colt"] = Decimal(str(payload.initial_balance_colt))
+    admin_user = {
+        "name": payload.admin_name.strip(),
+        "email": f"{adm_tag.lstrip('@')}@empresa.belo",
+        "belotag": adm_tag,
+        "role": "admin",
+        "pin": payload.admin_pin.strip(),
+        "contract_accepted": True,
+        "trip_id": "ALL",
+        "coords": [-74.1155, 4.6285],
+        "gps_source": "simulated",
+        "last_ping_at": _now_iso(),
+    }
+    STATE["users"][adm_tag] = admin_user
+    STATE["audit_log"].append(
+        {
+            "id": f"aud_{secrets.token_hex(4)}",
+            "time": _now_iso(),
+            "action": f"Empresa Belo creada · {payload.company_name.strip()}",
+            "status": "COMPANY_ACTIVE",
+            "tag_type": "ok",
+            "detail": f"Admin {payload.admin_name.strip()} ({adm_tag}) con tesorería {_format_colt(STATE['fleet_balance_colt'])}.",
+            "tx_id": "—",
+            "actor": adm_tag,
+        }
+    )
+    return {
+        "ok": True,
+        "company": STATE["company"],
+        "admin": admin_user,
+        "state": _serialize_state(),
+    }
+
+
+@app.post("/api/company/users")
+def create_company_user(payload: CreateUserInput) -> dict[str, Any]:
+    belotag = _normalize_belotag(payload.belotag)
+    pin = f"{secrets.randbelow(9000) + 1000}"
+    coords = [-74.742, 5.899] if payload.role == "conductor" else [-74.1155, 4.6285]
+    user_obj = {
+        "name": payload.name.strip(),
+        "email": payload.email.strip() or f"{belotag.lstrip('@')}@flota.co",
+        "belotag": belotag,
+        "role": payload.role,
+        "pin": pin,
+        "contract_accepted": payload.role != "conductor",
+        "trip_id": payload.trip_id.strip() or "VIAJE-BOG-MED-042",
+        "coords": coords,
+        "gps_source": "simulated",
+        "last_ping_at": _now_iso(),
+    }
+    STATE["users"][belotag] = user_obj
+    if payload.role == "conductor":
+        STATE["drivers"][belotag] = {
+            "name": user_obj["name"],
+            "email": user_obj["email"],
+            "belotag": belotag,
+            "role": "conductor",
+            "balance_colt": Decimal("0"),
+            "max_colt": Decimal("400000"),
+            "verified": True,
+            "trip_id": user_obj["trip_id"],
+            "contract_accepted": False,
+            "coords": coords,
+            "gps_source": "simulated",
+            "last_ping_at": _now_iso(),
+        }
+    STATE["audit_log"].append(
+        {
+            "id": f"aud_{secrets.token_hex(4)}",
+            "time": _now_iso(),
+            "action": f"{payload.role.capitalize()} creado · {belotag}",
+            "status": "USER_CREATED",
+            "tag_type": "ok",
+            "detail": f"{user_obj['name']} habilitado con PIN rápido de acceso.",
+            "tx_id": "—",
+            "actor": STATE["company"]["admin_belotag"],
+        }
+    )
+    return {"ok": True, "pin": pin, "user": user_obj, "state": _serialize_state()}
+
+
+@app.post("/api/contract/accept")
+def accept_contract(payload: ContractAcceptInput) -> dict[str, Any]:
+    belotag = _normalize_belotag(payload.belotag)
+    user = STATE["users"].get(belotag)
+    driver = STATE["drivers"].get(belotag)
+    if not user and not driver:
+        raise HTTPException(status_code=404, detail="Usuario no encontrado.")
+    if user:
+        user["contract_accepted"] = True
+    if driver:
+        driver["contract_accepted"] = True
+    STATE["audit_log"].append(
+        {
+            "id": f"aud_{secrets.token_hex(4)}",
+            "time": _now_iso(),
+            "action": f"Smart Contract aceptado · {belotag}",
+            "status": "CONTRACT_SIGNED",
+            "tag_type": "ok",
+            "detail": f"Términos de {STATE['smart_contract']['contract_id']} aceptados.",
+            "tx_id": "—",
+            "actor": belotag,
+        }
+    )
+    return {"ok": True, "belotag": belotag, "state": _serialize_state()}
+
+
+@app.post("/api/location/ping")
+def ping_location(payload: LocationPingInput) -> dict[str, Any]:
+    belotag = _normalize_belotag(payload.belotag)
+    coords = [round(float(payload.coords[0]), 5), round(float(payload.coords[1]), 5)]
+    now = _now_iso()
+    if belotag in STATE["users"]:
+        STATE["users"][belotag]["coords"] = coords
+        STATE["users"][belotag]["gps_source"] = payload.source
+        STATE["users"][belotag]["last_ping_at"] = now
+    if belotag in STATE["drivers"]:
+        STATE["drivers"][belotag]["coords"] = coords
+        STATE["drivers"][belotag]["gps_source"] = payload.source
+        STATE["drivers"][belotag]["last_ping_at"] = now
+    STATE["active_driver_coords"] = coords
+    return {"ok": True, "belotag": belotag, "coords": coords, "last_ping_at": now}
+
+
 @app.post("/api/auth/login")
 def login(payload: LoginInput) -> dict[str, Any]:
-    if payload.role == "admin":
-        return {
-            "authenticated": True,
-            "role": "admin",
-            "user": {
-                "name": payload.identifier.strip() or "Dueño de Flota",
-                "email": "admin@flota.co",
-                "belotag": "@flota_admin",
-                "role": "admin",
-            },
-        }
-
     ident = payload.identifier.strip().lower()
     matched = None
-    for d in STATE["drivers"].values():
-        if ident in (d["belotag"].lower(), d["belotag"].lstrip("@").lower(), d["email"].lower(), d["name"].lower()):
-            matched = d
+    for u in STATE["users"].values():
+        if ident in (u["belotag"].lower(), u["belotag"].lstrip("@").lower(), u.get("email", "").lower(), u["name"].lower()):
+            matched = u
             break
 
     if not matched:
         raise HTTPException(
             status_code=403,
-            detail=(
-                f"El conductor '{payload.identifier}' no está en la lista blanca ni verificado. "
-                "Regístralo primero para habilitar solicitudes de anticipo."
-            ),
+            detail=f"Usuario '{payload.identifier}' no encontrado en la Empresa Belo.",
         )
 
+    if payload.pin is not None and payload.pin.strip() != matched["pin"]:
+        raise HTTPException(status_code=401, detail="PIN incorrecto. Verifica tu código de acceso.")
+
+    drv = STATE["drivers"].get(matched["belotag"])
     return {
         "authenticated": True,
-        "role": "conductor",
+        "role": matched["role"],
+        "company": STATE["company"],
         "user": {
             "name": matched["name"],
-            "email": matched["email"],
+            "email": matched.get("email", ""),
             "belotag": matched["belotag"],
             "role": matched["role"],
-            "balance_colt": str(matched["balance_colt"]),
-            "trip_id": matched["trip_id"],
+            "balance_colt": str(drv["balance_colt"]) if drv else "0",
+            "trip_id": matched.get("trip_id", "VIAJE-BOG-MED-042"),
+            "contract_accepted": bool(matched.get("contract_accepted", False)),
+            "coords": matched.get("coords", STATE["active_driver_coords"]),
         },
     }
 

@@ -11,11 +11,21 @@ let appState = null;
 let selectedRequestId = null;
 let activeView = "conductor";
 let currentTheme = "light";
-let currentDriver = { name: "Carlos R.", belotag: "@conductor_demo_01", email: "carlos@flota.co" };
+let currentSession = {
+  role: "conductor",
+  name: "Carlos R.",
+  belotag: "@conductor_01",
+};
+let currentDriver = { name: "Carlos R.", belotag: "@conductor_01", email: "carlos@flota.co", contract_accepted: false };
 let currentGpsCoords = [-74.742, 5.899];
 let currentCheckpointHint = "puerto_triunfo";
 let map = null;
 let driverMarker = null;
+let driverPopup = null;
+let routeBounds = null;
+let routeFlowAnimId = null;
+let is3DView = false;
+const TRUCK_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17h4V5H2v12h3"/><path d="M20 17h2v-3.34a4 4 0 0 0-1.17-2.83L19 9h-5v8h1"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>`;
 let leafletMap = null;
 let leafletTileLayer = null;
 let leafletDriverMarker = null;
@@ -180,7 +190,7 @@ async function stopVoiceRecording() {
     try { browserRec.stop(); } catch {}
     browserRec = null;
   }
-  setVoiceUi(false, "Transcripción lista · pulsa enviar");
+  setVoiceUi(false, "Toca la esfera para hablar con Sol");
 }
 
 function startBrowserSpeechFallback() {
@@ -262,9 +272,21 @@ function getActiveRequest() {
 
 function renderConductorView() {
   if (!appState) return;
+  if (appState.company && document.getElementById("nav-company-name")) {
+    document.getElementById("nav-company-name").textContent = appState.company.name;
+  }
   const driverObj =
     appState.drivers.find((d) => d.belotag === currentDriver.belotag) || appState.drivers[0];
   if (driverObj) currentDriver = driverObj;
+
+  // Mostrar Smart Contract Gate si el conductor aún no lo ha aceptado
+  const gateEl = document.getElementById("bh-contract-gate");
+  const opsEl = document.getElementById("bh-conductor-ops");
+  if (gateEl && opsEl) {
+    const needsSign = currentSession.role === "conductor" && !currentDriver.contract_accepted;
+    gateEl.hidden = !needsSign;
+    opsEl.hidden = needsSign;
+  }
 
   document.getElementById("drv-name").textContent = currentDriver.name;
   document.getElementById("drv-tag").textContent = currentDriver.belotag;
@@ -278,6 +300,11 @@ function renderConductorView() {
     appState.pending_requests.find((r) => r.driver_belotag === currentDriver.belotag) ||
     appState.pending_requests[0];
   if (!latestMine) return;
+
+  const orbReply = document.getElementById("sol-orb-transcript");
+  const orbPlayBtn = document.getElementById("btn-play-orb-reply");
+  if (orbReply) orbReply.textContent = latestMine.explanation_es;
+  if (orbPlayBtn) orbPlayBtn.dataset.audioText = latestMine.explanation_es;
 
   const pillMap = {
     pending_approval: ["Pendiente Admin", "pill-wait"],
@@ -305,12 +332,31 @@ function renderAdminView() {
   document.getElementById("admin-fleet-balance").textContent = formatColt(
     appState.fleet_balance_colt
   );
-  document.getElementById("policy-code").textContent = appState.policy_yaml;
-  document.getElementById("drivers-code").textContent = JSON.stringify(
-    appState.drivers,
-    null,
-    2
-  );
+  const policyEl = document.getElementById("policy-code");
+  if (policyEl) policyEl.textContent = appState.policy_yaml;
+  const driversEl = document.getElementById("drivers-code");
+  if (driversEl) driversEl.textContent = JSON.stringify(appState.drivers, null, 2);
+
+  // Renderizar lista de equipo (Admin, Supervisores y Conductores con su PIN y estado GPS)
+  const teamListEl = document.getElementById("team-users-list");
+  if (teamListEl && Array.isArray(appState.users)) {
+    teamListEl.innerHTML = appState.users
+      .map(
+        (u) => `
+        <div class="bp-tx-row">
+          <div>
+            <strong style="color: var(--belo-ink)">${u.name}</strong>
+            <div class="tx-meta">${u.belotag} · PIN: <strong>${u.pin}</strong> · GPS: ${
+          u.gps_source === "device" ? "📡 Real" : "Simulado"
+        } (${u.last_ping_at})</div>
+          </div>
+          <span class="pill ${
+            u.role === "admin" ? "pill-ok" : u.role === "supervisor" ? "pill-wait" : "pill-ok"
+          }">${u.role}</span>
+        </div>`
+      )
+      .join("");
+  }
 
   const pendingCount = appState.pending_requests.filter(
     (r) => r.status === "pending_approval"
@@ -1021,6 +1067,44 @@ async function addRouteAndGeofences() {
     });
   }
 
+  // Asset Tracking: Isócronas de tiempo de conducción (15 min / 30 min desde Puerto Triunfo y Medellín)
+  if (!map.getSource("uc01-isochrones")) {
+    map.addSource("uc01-isochrones", {
+      type: "geojson",
+      data: {
+        type: "FeatureCollection",
+        features: [
+          createCirclePolygon(CHECKPOINTS.puerto_triunfo.coords, 16.5),
+          createCirclePolygon(CHECKPOINTS.medellin_mayorista.coords, 19.0),
+        ],
+      },
+    });
+    map.addLayer({
+      id: "uc01-isochrones-fill",
+      type: "fill",
+      source: "uc01-isochrones",
+      paint: { "fill-color": "#5b2fe0", "fill-opacity": 0.08 },
+    });
+    map.addLayer({
+      id: "uc01-isochrones-line",
+      type: "line",
+      source: "uc01-isochrones",
+      paint: { "line-color": "#7a5af8", "line-width": 1.3, "line-dasharray": [4, 4], "line-opacity": 0.65 },
+    });
+  }
+
+  // Guardar vértices reales de la ruta para simulación Asset Tracking
+  const feats = routeGeojson.type === "FeatureCollection" ? routeGeojson.features : [routeGeojson];
+  const pts = [];
+  feats.forEach((f) => {
+    const g = f.geometry || f;
+    if (g.type === "LineString") pts.push(...g.coordinates);
+    else if (g.type === "MultiLineString") pts.push(...g.coordinates.flat());
+  });
+  if (pts.length > 5 && window.__updateRouteCoords) {
+    window.__updateRouteCoords(pts);
+  }
+
   if (!map.getSource("uc01-waypoints")) {
     map.addSource("uc01-waypoints", {
       type: "geojson",
@@ -1223,18 +1307,22 @@ document.addEventListener("DOMContentLoaded", async () => {
     renderAdminView();
   });
 
-  document.getElementById("code-tab-yaml").addEventListener("click", () => {
-    document.getElementById("code-tab-yaml").classList.add("on");
-    document.getElementById("code-tab-drivers").classList.remove("on");
-    document.getElementById("policy-code").hidden = false;
-    document.getElementById("drivers-code").hidden = true;
-  });
-  document.getElementById("code-tab-drivers").addEventListener("click", () => {
-    document.getElementById("code-tab-drivers").classList.add("on");
-    document.getElementById("code-tab-yaml").classList.remove("on");
-    document.getElementById("drivers-code").hidden = false;
-    document.getElementById("policy-code").hidden = true;
-  });
+  const yamlTab = document.getElementById("code-tab-yaml");
+  const driversTab = document.getElementById("code-tab-drivers");
+  if (yamlTab && driversTab) {
+    yamlTab.addEventListener("click", () => {
+      yamlTab.classList.add("on");
+      driversTab.classList.remove("on");
+      document.getElementById("policy-code").hidden = false;
+      document.getElementById("drivers-code").hidden = true;
+    });
+    driversTab.addEventListener("click", () => {
+      driversTab.classList.add("on");
+      yamlTab.classList.remove("on");
+      document.getElementById("drivers-code").hidden = false;
+      document.getElementById("policy-code").hidden = true;
+    });
+  }
 
   document.querySelectorAll(".ba-pane-tab").forEach((tabBtn) => {
     tabBtn.addEventListener("click", () => {
@@ -1244,11 +1332,100 @@ document.addEventListener("DOMContentLoaded", async () => {
         btn.classList.toggle("active", isCurrent);
         btn.setAttribute("aria-selected", String(isCurrent));
       });
-      document.getElementById("ba-panel-decision").hidden = target !== "decision";
-      document.getElementById("ba-panel-audit").hidden = target !== "audit";
-      document.getElementById("ba-panel-rules").hidden = target !== "rules";
+      const pDec = document.getElementById("ba-panel-decision");
+      const pTeam = document.getElementById("ba-panel-team");
+      const pAud = document.getElementById("ba-panel-audit");
+      const pRules = document.getElementById("ba-panel-rules");
+      if (pDec) pDec.hidden = target !== "decision";
+      if (pTeam) pTeam.hidden = target !== "team";
+      if (pAud) pAud.hidden = target !== "audit";
+      if (pRules) pRules.hidden = target !== "rules";
     });
   });
+
+  // Aceptar Smart Contract (Conductor)
+  const btnAcceptContract = document.getElementById("btn-accept-contract");
+  if (btnAcceptContract) {
+    btnAcceptContract.addEventListener("click", async () => {
+      btnAcceptContract.disabled = true;
+      try {
+        const res = await apiJson("/api/contract/accept", "POST", { belotag: currentDriver.belotag });
+        appState = res.state;
+        currentDriver.contract_accepted = true;
+        renderConductorView();
+        renderAdminView();
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        btnAcceptContract.disabled = false;
+      }
+    });
+  }
+
+  // GPS Real-Time Sharing (navigator.geolocation.watchPosition -> /api/location/ping)
+  let geoWatchId = null;
+  const btnLiveGps = document.getElementById("btn-live-gps");
+  if (btnLiveGps) {
+    btnLiveGps.addEventListener("click", () => {
+      if (geoWatchId !== null) {
+        navigator.geolocation.clearWatch(geoWatchId);
+        geoWatchId = null;
+        btnLiveGps.classList.remove("active");
+        btnLiveGps.textContent = "📡 Compartir GPS real";
+        return;
+      }
+      if (!navigator.geolocation) {
+        alert("Tu navegador no soporta geolocalización.");
+        return;
+      }
+      btnLiveGps.classList.add("active");
+      btnLiveGps.textContent = "📡 GPS en vivo activo";
+      geoWatchId = navigator.geolocation.watchPosition(
+        async (pos) => {
+          currentGpsCoords = [Number(pos.coords.longitude.toFixed(5)), Number(pos.coords.latitude.toFixed(5))];
+          document.getElementById("drv-gps-readout").textContent = `GPS Real: ${currentGpsCoords[0]}, ${currentGpsCoords[1]}`;
+          try {
+            await apiJson("/api/location/ping", "POST", {
+              belotag: currentDriver.belotag,
+              coords: currentGpsCoords,
+              source: "device",
+            });
+          } catch {}
+        },
+        () => {
+          btnLiveGps.classList.remove("active");
+          btnLiveGps.textContent = "📡 Permiso GPS denegado";
+          geoWatchId = null;
+        },
+        { enableHighAccuracy: true, maximumAge: 5000 }
+      );
+    });
+  }
+
+  // Crear Supervisor o Conductor desde Admin (genera PIN rápido)
+  const teamForm = document.getElementById("admin-create-user-form");
+  if (teamForm) {
+    teamForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const banner = document.getElementById("team-pin-banner");
+      const bannerTxt = document.getElementById("team-pin-text");
+      try {
+        const res = await apiJson("/api/company/users", "POST", {
+          name: document.getElementById("team-user-name").value,
+          belotag: document.getElementById("team-user-tag").value,
+          role: document.getElementById("team-user-role").value,
+        });
+        appState = res.state;
+        bannerTxt.textContent = `Creado ${res.user.belotag} (${res.user.role}) · PIN de acceso rápido: ${res.pin}`;
+        banner.hidden = false;
+        teamForm.reset();
+        renderAdminView();
+      } catch (err) {
+        bannerTxt.textContent = err.message;
+        banner.hidden = false;
+      }
+    });
+  }
 
   document.getElementById("btn-theme").addEventListener("click", () => {
     currentTheme = currentTheme === "light" ? "dark" : "light";
@@ -1266,8 +1443,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 
   document.getElementById("btn-open-auth").addEventListener("click", () => openAuthModal("login"));
-  document.getElementById("btn-open-register").addEventListener("click", () => openAuthModal("register"));
-  document.getElementById("btn-open-register-2").addEventListener("click", () => openAuthModal("register"));
+  document.getElementById("btn-open-register").addEventListener("click", () => {
+    switchView("admin");
+    document.querySelector('.ba-pane-tab[data-ba-tab="team"]')?.click();
+  });
+  document.getElementById("btn-open-company-modal")?.addEventListener("click", () => openAuthModal("register"));
   document.getElementById("btn-close-auth").addEventListener("click", closeAuthModal);
   document.getElementById("auth-modal").addEventListener("click", (e) => {
     if (e.target === e.currentTarget) closeAuthModal();
@@ -1280,21 +1460,24 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("auth-tab-login").addEventListener("click", () => openAuthModal("login"));
   document.getElementById("auth-tab-register").addEventListener("click", () => openAuthModal("register"));
 
-  document.getElementById("btn-quick-driver").addEventListener("click", async () => {
-    const res = await apiJson("/api/auth/login", "POST", { role: "conductor", identifier: "@conductor_demo_01" });
-    currentDriver = res.user;
-    document.getElementById("user-pill-label").textContent = currentDriver.belotag;
-    switchView("conductor");
+  async function performLogin(identifier, pin) {
+    const res = await apiJson("/api/auth/login", "POST", { identifier, pin });
+    currentSession = { role: res.role, name: res.user.name, belotag: res.user.belotag };
+    document.getElementById("user-pill-label").textContent = `${res.user.belotag} · ${res.role}`;
+    if (res.role === "conductor") {
+      currentDriver = res.user;
+      switchView("conductor");
+      renderConductorView();
+    } else {
+      switchView("admin");
+      renderAdminView();
+    }
     closeAuthModal();
-    renderConductorView();
-  });
+  }
 
-  document.getElementById("btn-quick-admin").addEventListener("click", async () => {
-    await apiJson("/api/auth/login", "POST", { role: "admin", identifier: "Dueño de Flota" });
-    document.getElementById("user-pill-label").textContent = "Consola Empresa";
-    switchView("admin");
-    closeAuthModal();
-  });
+  document.getElementById("btn-quick-driver")?.addEventListener("click", () => performLogin("@conductor_01", "1234"));
+  document.getElementById("btn-quick-supervisor")?.addEventListener("click", () => performLogin("@supervisor_01", "1234"));
+  document.getElementById("btn-quick-admin")?.addEventListener("click", () => performLogin("@admin_flota", "1234"));
 
   document.getElementById("login-form").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -1302,43 +1485,184 @@ document.addEventListener("DOMContentLoaded", async () => {
     const fbTxt = document.getElementById("auth-feedback-text");
     try {
       const ident = document.getElementById("login-identifier").value.trim();
-      const res = await apiJson("/api/auth/login", "POST", { role: "conductor", identifier: ident });
-      currentDriver = res.user;
-      document.getElementById("user-pill-label").textContent = currentDriver.belotag;
-      switchView("conductor");
-      closeAuthModal();
-      renderConductorView();
+      const pin = document.getElementById("login-pin").value.trim();
+      await performLogin(ident, pin);
     } catch (err) {
       fbTxt.textContent = err.message;
       fb.hidden = false;
     }
   });
 
-  document.getElementById("register-form").addEventListener("submit", async (e) => {
+  document.getElementById("company-setup-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const fb = document.getElementById("auth-feedback");
     const fbTxt = document.getElementById("auth-feedback-text");
     try {
-      const res = await apiJson("/api/drivers/register", "POST", {
-        name: document.getElementById("reg-name").value,
-        email: document.getElementById("reg-email").value,
-        belotag: document.getElementById("reg-belotag").value,
-        role: "conductor",
+      const res = await apiJson("/api/company/setup", "POST", {
+        company_name: document.getElementById("comp-name").value,
+        company_belotag: document.getElementById("comp-tag").value,
+        admin_name: document.getElementById("comp-admin-name").value,
+        admin_belotag: document.getElementById("comp-admin-tag").value,
+        admin_pin: document.getElementById("comp-admin-pin").value,
       });
-      currentDriver = res.driver;
-      document.getElementById("user-pill-label").textContent = currentDriver.belotag;
-      await refreshState();
-      fbTxt.textContent = `Verificado con código ${res.verification_code}. Sesión activa como ${currentDriver.belotag}.`;
-      fb.hidden = false;
-      setTimeout(() => {
-        switchView("conductor");
-        closeAuthModal();
-      }, 900);
+      appState = res.state;
+      currentSession = { role: "admin", name: res.admin.name, belotag: res.admin.belotag };
+      document.getElementById("user-pill-label").textContent = `${res.admin.belotag} · admin`;
+      switchView("admin");
+      document.querySelector('.ba-pane-tab[data-ba-tab="team"]')?.click();
+      closeAuthModal();
+      renderConductorView();
+      renderAdminView();
     } catch (err) {
       fbTxt.textContent = err.message;
       fb.hidden = false;
     }
   });
+
+  // Selector de modalidad de comunicación (Voz | Escribir | Tarjetas)
+  function switchCommMode(mode) {
+    document.querySelectorAll(".bh-comm-tab").forEach((t) => {
+      const active = t.dataset.commMode === mode;
+      t.classList.toggle("active", active);
+      t.setAttribute("aria-selected", String(active));
+    });
+    const vozPanel = document.getElementById("bh-mode-voz");
+    const escPanel = document.getElementById("bh-mode-escribir");
+    const tarPanel = document.getElementById("bh-mode-tarjetas");
+    if (vozPanel) vozPanel.hidden = mode !== "voz";
+    if (escPanel) escPanel.hidden = mode !== "escribir";
+    if (tarPanel) tarPanel.hidden = mode !== "tarjetas";
+  }
+
+  document.querySelectorAll(".bh-comm-tab").forEach((tab) => {
+    tab.addEventListener("click", () => switchCommMode(tab.dataset.commMode));
+  });
+
+  const btnPlayOrb = document.getElementById("btn-play-orb-reply");
+  if (btnPlayOrb) {
+    btnPlayOrb.addEventListener("click", () => {
+      const req = getActiveRequest();
+      const text = (req && req.explanation_es) || btnPlayOrb.dataset.audioText || "";
+      speakWithSol(text, btnPlayOrb.closest(".bh-audio-bar")?.querySelector(".bh-wave"));
+    });
+  }
+
+  // Asset Tracking: Flota simulada de 3 camiones sobre los vértices reales del corredor
+  let simRouteCoords = [];
+  let simActive = true;
+  let simTimer = null;
+  const fleetUnits = [
+    { id: "carlos", name: "Carlos R.", tag: "@conductor_demo_01", idx: 44, status: "ok", eta: "En geocerca", coords: [-74.742, 5.899] },
+    { id: "mateo", name: "Mateo G.", tag: "@mateo_ruta", idx: 86, status: "warn", eta: "Desvío 36.6 km", coords: [-75.263, 6.136] },
+    { id: "laura", name: "Laura V.", tag: "@laura_carga", idx: 106, status: "ok", eta: "Llegando 4 min", coords: [-75.588, 6.187] },
+  ];
+  const fleetMarkers = {};
+  let selectedFleetId = "carlos";
+
+  function renderFleetStrip() {
+    const strip = document.getElementById("ba-fleet-strip");
+    if (!strip) return;
+    strip.innerHTML = "";
+    fleetUnits.forEach((u) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `ba-fleet-chip ${selectedFleetId === u.id ? "active" : ""}`;
+      btn.innerHTML = `<span class="ba-fleet-dot ${u.status === "warn" ? "is-warn" : ""}"></span><span>${u.name} · ${u.eta}</span>`;
+      btn.addEventListener("click", () => {
+        selectedFleetId = u.id;
+        renderFleetStrip();
+        if (map) {
+          map.flyTo({
+            center: u.coords,
+            zoom: 11.2,
+            pitch: is3DView ? 58 : 26,
+            bearing: is3DView ? -18 : 0,
+            speed: 1.25,
+          });
+        }
+      });
+      strip.appendChild(btn);
+    });
+  }
+
+  function syncFleetMarkers() {
+    if (!map) return;
+    fleetUnits.forEach((u) => {
+      if (u.id === "carlos") return; // Carlos usa el driverMarker principal de la solicitud activa
+      if (!fleetMarkers[u.id]) {
+        const el = document.createElement("div");
+        el.className = `fleet-truck-marker ${u.status === "warn" ? "is-warn" : ""}`;
+        el.innerHTML = TRUCK_SVG;
+        const popup = new mapboxgl.Popup({ offset: 18 }).setHTML(
+          `<div class="belo-popup-title">${u.name}</div><div class="belo-popup-tag">${u.tag}</div><div class="belo-popup-meta">${u.eta} · 64 km/h</div>`
+        );
+        fleetMarkers[u.id] = new mapboxgl.Marker({ element: el }).setLngLat(u.coords).setPopup(popup).addTo(map);
+      } else {
+        fleetMarkers[u.id].setLngLat(u.coords);
+      }
+    });
+  }
+
+  window.__updateRouteCoords = (pts) => {
+    simRouteCoords = pts;
+    syncFleetMarkers();
+  };
+
+  function tickFleetSimulation() {
+    if (!simActive || simRouteCoords.length < 10) return;
+    fleetUnits.forEach((u) => {
+      if (u.id === "carlos") return;
+      u.idx = (u.idx + 1) % simRouteCoords.length;
+      u.coords = simRouteCoords[u.idx];
+    });
+    syncFleetMarkers();
+  }
+  renderFleetStrip();
+  simTimer = setInterval(tickFleetSimulation, 1400);
+
+  const btnSimFleet = document.getElementById("btn-sim-fleet");
+  if (btnSimFleet) {
+    btnSimFleet.addEventListener("click", () => {
+      simActive = !simActive;
+      btnSimFleet.classList.toggle("active", simActive);
+      btnSimFleet.textContent = simActive ? "▶ Flota en vivo" : "⏸ Pausada";
+    });
+  }
+
+  const btnMapFit = document.getElementById("btn-map-fit");
+  if (btnMapFit) {
+    btnMapFit.addEventListener("click", () => {
+      fitRouteBounds();
+    });
+  }
+
+  const btnMap3d = document.getElementById("btn-map-3d");
+  if (btnMap3d) {
+    btnMap3d.addEventListener("click", () => {
+      is3DView = !is3DView;
+      btnMap3d.classList.toggle("active", is3DView);
+      if (map) {
+        map.easeTo({ pitch: is3DView ? 58 : 20, bearing: is3DView ? -18 : 0, duration: 700 });
+      }
+    });
+  }
+
+  const lightModes = [
+    { key: "light", label: "☀️ Día", style: "mapbox://styles/mapbox/light-v11" },
+    { key: "dark", label: "🌙 Noche", style: "mapbox://styles/mapbox/dark-v11" },
+  ];
+  let lightIdx = 0;
+  const btnMapLight = document.getElementById("btn-map-light");
+  if (btnMapLight) {
+    btnMapLight.addEventListener("click", () => {
+      lightIdx = (lightIdx + 1) % lightModes.length;
+      const mode = lightModes[lightIdx];
+      btnMapLight.textContent = mode.label;
+      currentTheme = mode.key;
+      document.documentElement.setAttribute("data-theme", currentTheme);
+      if (map) map.setStyle(mode.style);
+    });
+  }
 
   setInterval(refreshState, 3500);
 });

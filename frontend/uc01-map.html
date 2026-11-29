@@ -4,6 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>belo | Tu dinero sin fronteras — Flota UC-01</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fragment+Mono&family=Inter:ital,opsz,wght@0,14..32,300..900;1,14..32,300..900&family=Sofia+Sans+Extra+Condensed:wght@700&display=swap"
+      rel="stylesheet"
+    />
     <link
       href="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css"
       rel="stylesheet"
@@ -24,6 +30,7 @@
             alt="belo"
             class="belo-logo-img"
           />
+          <span id="nav-company-name" class="kicker-badge">Transportes Promitierra</span>
         </div>
 
         <nav class="belo-mode-switch" aria-label="Cambiar rol">
@@ -42,7 +49,7 @@
 
         <div class="belo-nav-right">
           <button id="btn-open-auth" class="bh-nav-account" type="button">
-            <span id="user-pill-label">@conductor_demo_01</span>
+            <span id="user-pill-label">@conductor_01 · Conductor</span>
           </button>
           <button id="btn-theme" class="bh-nav-theme" type="button">
             Modo oscuro
@@ -167,15 +174,106 @@
                 </span>
               </div>
 
-              <div id="bh-chat-feed" class="bh-chat-feed" aria-live="polite" aria-label="Conversación con Sol AI">
-                <div class="bh-msg-ai">
+              <!-- SMART CONTRACT GATE: se muestra al conductor antes de operar -->
+              <div id="bh-contract-gate" class="bh-contract-gate" hidden>
+                <div class="bh-contract-badge">Smart Contract · SC-BOG-MED-042</div>
+                <h3 class="bh-contract-title">Condiciones de Ruta y Anticipos</h3>
+                <p class="bh-contract-desc">
+                  Al aceptar este contrato inteligente, tus anticipos y liquidación se validan automáticamente por GPS:
+                </p>
+                <ul class="bh-contract-list">
+                  <li><strong>Hito 1 · Puerto Triunfo:</strong> radio 8 km · hasta 400.000 COLt</li>
+                  <li><strong>Hito 2 · Medellín Mayorista:</strong> radio 10 km · liquidación UC-01b</li>
+                  <li><strong>Red BELOTAG:</strong> desembolso instantáneo con $0 comisión</li>
+                  <li><strong>GPS en vivo:</strong> compartido con Supervisor y Admin de ruta</li>
+                </ul>
+                <button id="btn-accept-contract" type="button" class="bh-contract-btn">
+                  Aceptar términos y activar ruta →
+                </button>
+              </div>
+
+              <!-- INTERFAZ OPERATIVA DEL CONDUCTOR (visible tras aceptar contrato) -->
+              <div id="bh-conductor-ops" class="bh-conductor-ops">
+                <!-- Selector limpio de modalidad: Voz | Escribir | Tarjetas -->
+                <div class="bh-comm-switch" role="tablist" aria-label="Modo de comunicación con Sol">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected="true"
+                  class="bh-comm-tab active"
+                  data-comm-mode="voz"
+                >
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                  </svg>
+                  <span>Voz</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected="false"
+                  class="bh-comm-tab"
+                  data-comm-mode="escribir"
+                >
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                  </svg>
+                  <span>Escribir</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected="false"
+                  class="bh-comm-tab"
+                  data-comm-mode="tarjetas"
+                >
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="16" rx="3" />
+                    <path d="M7 9h10M7 13h6" />
+                  </svg>
+                  <span>Tarjetas</span>
+                </button>
+              </div>
+
+              <!-- MODO 1: VOZ (Esfera orgánica estilo ElevenLabs + audio de respuesta) -->
+              <div id="bh-mode-voz" class="bh-mode-panel" role="tabpanel">
+                <div class="sol-orb-stage">
+                  <button
+                    id="btn-voice-sol"
+                    class="sol-orb-btn"
+                    type="button"
+                    aria-label="Hablar con Sol"
+                    title="Toca para hablar con Sol"
+                  >
+                    <span class="sol-orb-ring" aria-hidden="true"></span>
+                    <span class="sol-orb-core" aria-hidden="true">
+                      <span class="sol-orb-blob sol-blob-a"></span>
+                      <span class="sol-orb-blob sol-blob-b"></span>
+                      <span class="sol-orb-grain"></span>
+                    </span>
+                    <span class="sol-orb-icon" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                        <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                        <line x1="12" x2="12" y1="19" y2="22" />
+                      </svg>
+                    </span>
+                    <span id="btn-voice-label" class="bm-sr-only">Hablar con Sol</span>
+                  </button>
+                  <p id="voice-hint" class="sol-orb-status">
+                    Toca la esfera para hablar con Sol
+                  </p>
+                </div>
+
+                <div class="bh-msg-ai sol-voice-reply">
                   <div class="bh-audio-bar">
                     <button
+                      id="btn-play-orb-reply"
                       type="button"
                       class="bh-play-btn"
                       data-audio-text="Hola Carlos, soy Sol. Dime dónde estás y cuánto necesitas para validar tu geocerca al instante."
                       aria-label="Reproducir mensaje de voz de Sol"
-                      title="Reproducir audio"
                     >
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                         <polygon points="6 4 20 12 6 20 6 4" />
@@ -186,88 +284,129 @@
                     </div>
                     <span class="bh-audio-dur">0:05</span>
                   </div>
-                  <button type="button" class="bh-transcript-toggle" aria-expanded="false">
-                    Ver transcripción
-                  </button>
-                  <p class="bh-transcript-body" hidden>
-                    Hola Carlos, soy Sol. Dime dónde estás y cuánto necesitas para validar tu geocerca al instante.
+                  <p id="sol-orb-transcript" class="sol-orb-transcript">
+                    "Hola Carlos, dime dónde estás y cuánto necesitas para validar tu geocerca."
                   </p>
                 </div>
               </div>
 
-              <div class="bh-chips-row" role="group" aria-label="Simular conversación rápida">
-                <button
-                  class="bh-chip prompt-chip active"
-                  data-coords="-74.742,5.899"
-                  data-checkpoint="puerto_triunfo"
-                  data-amount="350.000"
-                  data-msg="Estoy en Puerto Triunfo, necesito 350.000 para combustible y peajes."
-                  type="button"
-                >
-                  Puerto Triunfo · 350k
-                </button>
-                <button
-                  class="bh-chip prompt-chip"
-                  data-coords="-75.263,6.136"
-                  data-checkpoint="medellin_mayorista"
-                  data-amount="650.000"
-                  data-msg="Ya llegué a Medellín, necesito 650.000 pesos."
-                  type="button"
-                >
-                  Marinilla · Bloqueo
-                </button>
-                <button
-                  class="bh-chip prompt-chip"
-                  data-coords="-75.588,6.187"
-                  data-checkpoint="medellin_mayorista"
-                  data-amount="380.000"
-                  data-msg="Llegué a Medellín Central Mayorista, por favor liquida el viaje con mis gastos."
-                  type="button"
-                >
-                  Medellín · 380k
-                </button>
+              <!-- MODO 2: ESCRIBIR (Chat limpio con Sol AI) -->
+              <div id="bh-mode-escribir" class="bh-mode-panel" role="tabpanel" hidden>
+                <div id="bh-chat-feed" class="bh-chat-feed" aria-live="polite" aria-label="Conversación con Sol AI">
+                  <div class="bh-msg-ai">
+                    <div class="bh-audio-bar">
+                      <button
+                        type="button"
+                        class="bh-play-btn"
+                        data-audio-text="Hola Carlos, soy Sol. Dime dónde estás y cuánto necesitas para validar tu geocerca al instante."
+                        aria-label="Reproducir mensaje de voz de Sol"
+                        title="Reproducir audio"
+                      >
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                          <polygon points="6 4 20 12 6 20 6 4" />
+                        </svg>
+                      </button>
+                      <div class="bh-wave" aria-hidden="true">
+                        <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                      </div>
+                      <span class="bh-audio-dur">0:05</span>
+                    </div>
+                    <button type="button" class="bh-transcript-toggle" aria-expanded="false">
+                      Ver transcripción
+                    </button>
+                    <p class="bh-transcript-body" hidden>
+                      Hola Carlos, soy Sol. Dime dónde estás y cuánto necesitas para validar tu geocerca al instante.
+                    </p>
+                  </div>
+                </div>
+
+                <form id="conductor-form" class="bh-composer-wrap">
+                  <div class="bh-composer">
+                    <textarea
+                      id="conductor-input"
+                      class="bh-composer-input"
+                      rows="1"
+                      aria-label="Mensaje para Sol AI"
+                      placeholder="Ej: Estoy en Puerto Triunfo, necesito 350.000..."
+                    ></textarea>
+                    <button
+                      id="btn-send-request"
+                      class="bh-send-icon-btn"
+                      type="submit"
+                      aria-label="Enviar mensaje"
+                      title="Enviar"
+                    >
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="12" y1="19" x2="12" y2="5" />
+                        <polyline points="5 12 12 5 19 12" />
+                      </svg>
+                    </button>
+                  </div>
+                </form>
               </div>
 
-              <form id="conductor-form" class="bh-composer-wrap">
-                <span id="voice-hint" class="bh-voice-hint">
-                  Toca una ruta o escribe a Sol
-                </span>
-                <div class="bh-composer">
+              <!-- MODO 3: TARJETAS (Solicitudes rápidas 1-tap sin saturar) -->
+              <div id="bh-mode-tarjetas" class="bh-mode-panel" role="tabpanel" hidden>
+                <div class="bh-cards-stack" role="group" aria-label="Tarjetas rápidas de solicitud">
                   <button
-                    id="btn-voice-sol"
-                    class="bh-mic-icon-btn"
+                    class="bh-scenario-card prompt-chip active"
+                    data-coords="-74.742,5.899"
+                    data-checkpoint="puerto_triunfo"
+                    data-amount="350.000"
+                    data-msg="Estoy en Puerto Triunfo, necesito 350.000 para combustible y peajes."
                     type="button"
-                    aria-label="Hablar con Sol"
-                    title="Dictar por voz"
                   >
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-                      <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                      <line x1="12" x2="12" y1="19" y2="22" />
-                    </svg>
-                    <span id="btn-voice-label" class="bm-sr-only">Hablar con Sol</span>
+                    <div class="bh-sc-top">
+                      <strong>Puerto Triunfo</strong>
+                      <span class="bh-sc-badge is-ok">En zona · 0.55 km</span>
+                    </div>
+                    <div class="bh-sc-meta">Anticipo combustible y peajes</div>
+                    <div class="bh-sc-bottom">
+                      <span class="bh-sc-amt">350.000 COLt</span>
+                      <span class="bh-sc-go">Solicitar →</span>
+                    </div>
                   </button>
-                  <textarea
-                    id="conductor-input"
-                    class="bh-composer-input"
-                    rows="1"
-                    aria-label="Mensaje para Sol AI"
-                    placeholder="Escribe o dicta a Sol..."
-                  ></textarea>
+
                   <button
-                    id="btn-send-request"
-                    class="bh-send-icon-btn"
-                    type="submit"
-                    aria-label="Enviar mensaje"
-                    title="Enviar"
+                    class="bh-scenario-card prompt-chip"
+                    data-coords="-75.263,6.136"
+                    data-checkpoint="medellin_mayorista"
+                    data-amount="650.000"
+                    data-msg="Ya llegué a Medellín, necesito 650.000 pesos."
+                    type="button"
                   >
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <line x1="12" y1="19" x2="12" y2="5" />
-                      <polyline points="5 12 12 5 19 12" />
-                    </svg>
+                    <div class="bh-sc-top">
+                      <strong>Marinilla (Desvío)</strong>
+                      <span class="bh-sc-badge is-err">Fuera zona · 36.6 km</span>
+                    </div>
+                    <div class="bh-sc-meta">Probar bloqueo GPS + tope YAML</div>
+                    <div class="bh-sc-bottom">
+                      <span class="bh-sc-amt">650.000 COLt</span>
+                      <span class="bh-sc-go">Simular →</span>
+                    </div>
+                  </button>
+
+                  <button
+                    class="bh-scenario-card prompt-chip"
+                    data-coords="-75.588,6.187"
+                    data-checkpoint="medellin_mayorista"
+                    data-amount="380.000"
+                    data-msg="Llegué a Medellín Central Mayorista, por favor liquida el viaje con mis gastos."
+                    type="button"
+                  >
+                    <div class="bh-sc-top">
+                      <strong>Medellín Mayorista</strong>
+                      <span class="bh-sc-badge is-ok">En zona · 0.32 km</span>
+                    </div>
+                    <div class="bh-sc-meta">Liquidación final de gastos (UC-01b)</div>
+                    <div class="bh-sc-bottom">
+                      <span class="bh-sc-amt">380.000 COLt</span>
+                      <span class="bh-sc-go">Liquidar →</span>
+                    </div>
                   </button>
                 </div>
-              </form>
+              </div>
+              </div> <!-- /#bh-conductor-ops -->
 
               <div class="bh-home-indicator" aria-hidden="true"></div>
             </div>
@@ -282,9 +421,12 @@
             </svg>
           </div>
           <div class="bh-gps-copy">
-            <div class="bh-gps-title">Geocerca GPS</div>
+            <div class="bh-gps-title">Ubicación en vivo</div>
             <div id="drv-gps-readout" class="bh-gps-coords">GPS: -74.7420, 5.8990</div>
             <div id="drv-req-meta" class="bh-gps-meta">Red $belotag · Fee $0 COLt</div>
+            <button id="btn-live-gps" type="button" class="bh-live-gps-btn">
+              📡 Compartir GPS real
+            </button>
           </div>
         </aside>
       </div>
@@ -339,12 +481,24 @@
             <div id="map"></div>
             <div class="ba-map-pill">
               <span class="bh-mint-dot" aria-hidden="true"></span>
-              <span>430.2 km ·</span>
+              <span>Asset Tracking · 430.2 km ·</span>
               <strong id="hud-driver-name">Carlos R.</strong>
             </div>
-            <div class="ba-map-hint">
-              Clic en el mapa para simular GPS
+            <div class="map-toolbar" role="toolbar" aria-label="Controles de Asset Tracking">
+              <button id="btn-sim-fleet" class="map-tool-btn active" type="button" title="Simular camiones en vivo">
+                ▶ Flota en vivo
+              </button>
+              <button id="btn-map-fit" class="map-tool-btn" type="button" title="Ver corredor completo">
+                🗺️ Ruta
+              </button>
+              <button id="btn-map-3d" class="map-tool-btn" type="button" title="Vista Navegación 3D">
+                📐 3D Nav
+              </button>
+              <button id="btn-map-light" class="map-tool-btn" type="button" title="Cambiar iluminación del mapa">
+                ☀️ Día
+              </button>
             </div>
+            <div id="ba-fleet-strip" class="ba-fleet-strip" aria-label="Camiones monitoreados"></div>
           </div>
 
           <div class="ba-pane-right">
@@ -363,18 +517,18 @@
                 role="tab"
                 aria-selected="false"
                 class="ba-pane-tab"
-                data-ba-tab="audit"
+                data-ba-tab="team"
               >
-                Auditoría
+                Equipo
               </button>
               <button
                 type="button"
                 role="tab"
                 aria-selected="false"
                 class="ba-pane-tab"
-                data-ba-tab="rules"
+                data-ba-tab="audit"
               >
-                Reglas
+                Auditoría
               </button>
             </div>
 
@@ -476,6 +630,32 @@
               </div>
             </div>
 
+            <div id="ba-panel-team" class="ba-pane-scroll" role="tabpanel" hidden>
+              <div class="ba-card-head">
+                <h3>Equipo &amp; Roles</h3>
+                <button id="btn-open-company-modal" class="bh-chip" type="button">
+                  + Empresa Belo
+                </button>
+              </div>
+              <form id="admin-create-user-form" class="ba-team-form">
+                <div class="ba-team-grid">
+                  <input id="team-user-name" class="bm-input" type="text" required placeholder="Nombre (ej. Laura V.)" />
+                  <input id="team-user-tag" class="bm-input" type="text" required placeholder="$belotag (ej. @laura_ruta)" />
+                </div>
+                <div class="ba-team-grid">
+                  <select id="team-user-role" class="bm-input">
+                    <option value="conductor">Conductor (Smart Contract + Voz)</option>
+                    <option value="supervisor">Supervisor (Audita + Aprueba)</option>
+                  </select>
+                  <button class="bm-submit-sm" type="submit">Crear + Generar PIN</button>
+                </div>
+              </form>
+              <div id="team-pin-banner" class="bm-feedback" hidden>
+                <span id="team-pin-text"></span>
+              </div>
+              <div id="team-users-list" class="bp-tx"></div>
+            </div>
+
             <div id="ba-panel-audit" class="ba-pane-scroll" role="tabpanel" hidden>
               <div class="ba-card-head">
                 <h3>Auditoría en vivo</h3>
@@ -538,8 +718,8 @@
         </div>
 
         <div class="bm-intro">
-          <h2 id="bm-modal-title" class="bm-title">Cambiar cuenta</h2>
-          <p class="bm-sub">Elige un perfil activo o registra un conductor.</p>
+          <h2 id="bm-modal-title" class="bm-title">Acceso Empresa Belo</h2>
+          <p class="bm-sub">Inicia sesión con tu $belotag + PIN o crea una nueva Empresa Belo.</p>
         </div>
 
         <div class="bm-tabs" role="tablist" aria-label="Modo de acceso">
@@ -548,104 +728,101 @@
             class="bm-tab active"
             type="button"
           >
-            Sesión
+            Iniciar sesión (PIN)
           </button>
           <button
             id="auth-tab-register"
             class="bm-tab"
             type="button"
           >
-            Registrar
+            Crear Empresa Belo
           </button>
         </div>
 
         <div id="auth-pane-login" class="bm-pane">
-          <div class="bm-role-list">
-            <button id="btn-quick-driver" class="bm-role-card is-primary" type="button">
-              <span class="bm-role-icon is-violet" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
-                  <circle cx="12" cy="7" r="4" />
-                </svg>
-              </span>
-              <span class="bm-role-copy">
-                <strong class="bm-role-name">Conductor</strong>
-                <span class="bm-role-meta">Carlos R. · @conductor_demo_01</span>
-              </span>
-              <svg class="bm-role-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="9 18 15 12 9 6" />
-              </svg>
-            </button>
-
-            <button id="btn-quick-admin" class="bm-role-card" type="button">
-              <span class="bm-role-icon is-mint" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="3" y="3" width="18" height="18" rx="4" />
-                  <path d="M9 12l2 2 4-4" />
-                </svg>
-              </span>
-              <span class="bm-role-copy">
-                <strong class="bm-role-name">Empresa</strong>
-                <span class="bm-role-meta">Consola de tesorería</span>
-              </span>
-              <svg class="bm-role-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="9 18 15 12 9 6" />
-              </svg>
-            </button>
-          </div>
-
-          <div class="bm-divider">
-            <span>o valida tu $belotag</span>
-          </div>
-
-          <form id="login-form" class="bm-inline-form">
-            <label class="bm-sr-only" for="login-identifier">$belotag o correo registrado</label>
-            <input
-              id="login-identifier"
-              class="bm-input"
-              type="text"
-              placeholder="@conductor_demo_01"
-            />
-            <button class="bm-submit-sm" type="submit">
-              Entrar
-            </button>
-          </form>
-        </div>
-
-        <div id="auth-pane-register" class="bm-pane" hidden>
-          <form id="register-form" class="bm-reg-form">
+          <form id="login-form" class="bm-reg-form">
             <label class="bm-field">
-              <span>Nombre completo</span>
+              <span>Usuario o $belotag</span>
               <input
-                id="reg-name"
+                id="login-identifier"
                 class="bm-input"
                 type="text"
                 required
-                placeholder="Mateo Gómez"
+                placeholder="@conductor_01, @supervisor_01 o @admin_flota"
               />
             </label>
             <label class="bm-field">
-              <span>Correo electrónico</span>
+              <span>PIN rápido (4 dígitos)</span>
               <input
-                id="reg-email"
+                id="login-pin"
                 class="bm-input"
-                type="email"
+                type="password"
+                inputmode="numeric"
+                maxlength="8"
                 required
-                placeholder="mateo@flota.co"
-              />
-            </label>
-            <label class="bm-field">
-              <span>$belotag</span>
-              <input
-                id="reg-belotag"
-                class="bm-input"
-                type="text"
-                required
-                placeholder="@mateo_ruta"
+                placeholder="1234"
               />
             </label>
             <button class="bm-submit-full" type="submit">
-              Registrar conductor
+              Entrar con PIN →
+            </button>
+          </form>
+
+          <div class="bm-divider">
+            <span>Acceso rápido de prueba (PIN 1234)</span>
+          </div>
+
+          <div class="bm-role-list">
+            <button id="btn-quick-admin" class="bm-role-card" type="button">
+              <span class="bm-role-icon is-mint" aria-hidden="true">👑</span>
+              <span class="bm-role-copy">
+                <strong class="bm-role-name">Admin Empresa</strong>
+                <span class="bm-role-meta">@admin_flota · Crea supervisores y conductores</span>
+              </span>
+            </button>
+            <button id="btn-quick-supervisor" class="bm-role-card" type="button">
+              <span class="bm-role-icon is-violet" aria-hidden="true">🛡️</span>
+              <span class="bm-role-copy">
+                <strong class="bm-role-name">Supervisor</strong>
+                <span class="bm-role-meta">@supervisor_01 · Audita GPS y aprueba giros</span>
+              </span>
+            </button>
+            <button id="btn-quick-driver" class="bm-role-card is-primary" type="button">
+              <span class="bm-role-icon is-violet" aria-hidden="true">🚛</span>
+              <span class="bm-role-copy">
+                <strong class="bm-role-name">Conductor</strong>
+                <span class="bm-role-meta">@conductor_01 · Smart Contract + Voz Sol</span>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <div id="auth-pane-register" class="bm-pane" hidden>
+          <form id="company-setup-form" class="bm-reg-form">
+            <label class="bm-field">
+              <span>Nombre de la Empresa</span>
+              <input id="comp-name" class="bm-input" type="text" required placeholder="Transportes Andes S.A.S" />
+            </label>
+            <label class="bm-field">
+              <span>$belotag de Tesorería</span>
+              <input id="comp-tag" class="bm-input" type="text" required placeholder="@andes_flota" />
+            </label>
+            <label class="bm-field">
+              <span>Nombre del Admin</span>
+              <input id="comp-admin-name" class="bm-input" type="text" required placeholder="Juan Ferrer" />
+            </label>
+            <div class="ba-team-grid">
+              <label class="bm-field">
+                <span>$belotag Admin</span>
+                <input id="comp-admin-tag" class="bm-input" type="text" required placeholder="@juan_admin" />
+              </label>
+              <label class="bm-field">
+                <span>PIN Admin</span>
+                <input id="comp-admin-pin" class="bm-input" type="text" maxlength="6" required value="1234" />
+              </label>
+            </div>
+            <button class="bm-submit-full" type="submit">
+              Crear Empresa Belo y entrar como Admin →
             </button>
           </form>
         </div>
