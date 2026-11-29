@@ -16,7 +16,8 @@ The harness never replaces the product, and the product never bypasses the harne
 pi install ./belo-agent
 
 # From npm, when published
-pi install npm:belo-agent
+pi install npm:belo-agent-pi
+
 ```
 
 Restart Pi after installing so the manifest is read.

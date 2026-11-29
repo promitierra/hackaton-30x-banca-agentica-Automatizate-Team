@@ -1,9 +1,14 @@
 {
-  "name": "belo-agent",
-  "version": "0.1.0",
-  "description": "Belo Agent — a Pi package with two layers: a development harness for this repository and the Orchestrator/Explorer/Shadow/Judge financial agent over Belo MCP.",
+  "name": "belo-agent-pi",
+  "version": "1.0.0",
+  "description": "Belo Agent — a Pi package with two layers: a development harness for the Belo Agent repository and the Orchestrator/Explorer/Shadow/Judge financial agent over Belo MCP.",
   "license": "MIT",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/promitierra/hackaton-30x-banca-agentica-Automatizate-Team.git",
+    "directory": "belo-agent"
+  },
   "keywords": [
     "pi-package",
     "pi",
@@ -12,7 +17,8 @@
     "belo",
     "odd",
     "agent-farm",
-    "financial-agent"
+    "financial-agent",
+    "tdd"
   ],
   "pi": {
     "skills": [
@@ -32,6 +38,9 @@
     "typescript": "^5.7.0"
   },
   "scripts": {
+    "postinstall": "node scripts/postinstall.mjs",
+    "prepack": "npm run typecheck && npm run verify && npm test",
+    "prepublishOnly": "npm run typecheck && npm run verify && npm test",
     "test": "node --test test/",
     "verify": "node scripts/verify-package.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json"
