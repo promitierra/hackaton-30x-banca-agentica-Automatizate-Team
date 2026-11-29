@@ -1,0 +1,215 @@
+{
+  "name": "belo",
+  "tagline": "Your money without borders",
+  "description": "belo is a Latin American fintech platform with over 3 million users, offering borderless multi-currency accounts, stablecoin conversion, local payment rails (CVU, Pix, ACH), Mastercard prepaid cards, and B2B treasury APIs across LatAm.",
+  "sourceUrl": "https://www.belo.app/",
+  "logo": {
+    "primary": "logos/belo-wordmark.svg",
+    "alternates": [
+      "logos/belo-wordmark.png",
+      "logos/apple-touch-icon.png",
+      "logos/og-image.png"
+    ],
+    "notes": "Primary vector wordmark extracted from the live header SVG (#svg155272899_4411): electric violet 'belo®' letterforms (#5300DA) paired with the signature neon mint smile arc (#00FFB2) underneath."
+  },
+  "colors": [
+    {
+      "role": "background",
+      "hex": "#fafafa",
+      "oklch": "oklch(98.5% 0.000 0.0)",
+      "name": "Canvas White",
+      "usage": "Primary light-mode page background (measured from body --token-2abd151a; #F9F8FC on APIs sections)"
+    },
+    {
+      "role": "surface",
+      "hex": "#ffffff",
+      "oklch": "oklch(100.0% 0.000 0.0)",
+      "name": "Pure Surface",
+      "usage": "Elevated cards, API feature panels, and interactive containers (paired with #F1EDFB soft lavender tint)"
+    },
+    {
+      "role": "foreground",
+      "hex": "#170b4d",
+      "oklch": "oklch(22.5% 0.112 280.8)",
+      "name": "Deep Violet Ink",
+      "usage": "Primary headings, display text, and high-contrast body copy across consumer and API surfaces"
+    },
+    {
+      "role": "muted",
+      "hex": "#5b5470",
+      "oklch": "oklch(46.4% 0.046 296.0)",
+      "name": "Violet Slate",
+      "usage": "Secondary descriptions, subtitles, form helper text, and metadata labels"
+    },
+    {
+      "role": "border",
+      "hex": "#e7e3f7",
+      "oklch": "oklch(92.5% 0.027 295.0)",
+      "name": "Lavender Hairline",
+      "usage": "Card borders, section dividers, input outlines, and subtle UI separators"
+    },
+    {
+      "role": "accent",
+      "hex": "#5b2fe0",
+      "oklch": "oklch(48.7% 0.244 284.1)",
+      "name": "Belo Electric Violet",
+      "usage": "Primary CTAs, active states, links, and brand emphasis (#5300DA / #5717D4 in Framer brand tokens)"
+    },
+    {
+      "role": "accent-secondary",
+      "hex": "#00e5a0",
+      "oklch": "oklch(81.5% 0.177 162.6)",
+      "name": "Belo Neon Mint",
+      "usage": "Live status indicators, settlement badges, positive FX/balance states, and wordmark smile arc (#00FFB2)"
+    }
+  ],
+  "typography": {
+    "display": {
+      "family": "Inter",
+      "fallbacks": [
+        "ui-sans-serif",
+        "system-ui",
+        "sans-serif"
+      ],
+      "weights": [
+        500,
+        600,
+        700
+      ],
+      "googleFontsUrl": "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap",
+      "notes": "Primary display and heading typeface measured on belo.app and belo.app/en-us/apis; pairs with Sofia Sans Extra Condensed for condensed uppercase kickers."
+    },
+    "body": {
+      "family": "Inter",
+      "fallbacks": [
+        "ui-sans-serif",
+        "system-ui",
+        "sans-serif"
+      ],
+      "weights": [
+        400,
+        500,
+        600
+      ],
+      "googleFontsUrl": "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    },
+    "mono": {
+      "family": "Fragment Mono",
+      "fallbacks": [
+        "ui-monospace",
+        "SFMono-Regular",
+        "Menlo",
+        "Consolas",
+        "monospace"
+      ],
+      "weights": [
+        400
+      ],
+      "googleFontsUrl": "https://fonts.googleapis.com/css2?family=Fragment+Mono:wght@400&display=swap",
+      "notes": "Declared in @font-face alongside system monospace stack for API payloads, webhook events, FX rates, and ledger amounts."
+    }
+  },
+  "voice": {
+    "adjectives": [
+      "borderless",
+      "direct",
+      "pragmatic",
+      "LatAm-native",
+      "trustworthy"
+    ],
+    "tone": "Clear, confident, and plain-spoken fintech voice that bridges consumer accessibility (+3M users) with enterprise-grade API infrastructure.",
+    "messagingPillars": [
+      "Your money without borders — move, convert, and settle across LatAm from one place",
+      "Local rails meet global stablecoins — CVU/alias in Argentina, Pix in Brazil, and local transfers in Peru, Colombia, and Bolivia settled over USDT/USDC",
+      "Battle-tested infrastructure — the same rails powering +3 million belo users, now exposed via a single API",
+      "Compliance and reconciliation built in — KYC, identity verification, signed webhooks, and daily accounting reports"
+    ],
+    "vocabulary": {
+      "use": [
+        "borderless treasury",
+        "local rails",
+        "stablecoins",
+        "multi-currency",
+        "settlement",
+        "live exchange rates",
+        "reconciliation",
+        "webhooks"
+      ],
+      "avoid": [
+        "crypto hype",
+        "moon/lambo jargon",
+        "opaque banking legalese",
+        "overly formal corporate stiffness"
+      ]
+    }
+  },
+  "imagery": {
+    "style": "Clean fintech product UI renders, dark-and-violet architectural abstractions, and high-contrast mobile/treasury interface mockups",
+    "subjects": [
+      "Borderless treasury dashboards",
+      "Multi-currency account cards (ARS, BRL, USD, USDT/USDC)",
+      "Local payment rails diagrams (CVU, Pix, ACH)",
+      "Mastercard prepaid card issuance and spending controls"
+    ],
+    "treatment": "Crisp, high-resolution UI compositions with generous breathing room, soft lavender/mint glow accents, and deep violet-ink framing",
+    "avoid": [
+      "Generic stock handshakes",
+      "Dated bank-branch photography",
+      "Cluttered neon crypto memes",
+      "Low-contrast text overlays"
+    ],
+    "samples": [
+      {
+        "file": "imagery/hero-borderless.webp",
+        "kind": "hero",
+        "caption": "Borderless treasury hero visual"
+      },
+      {
+        "file": "imagery/api-infrastructure.png",
+        "kind": "product",
+        "caption": "belo as a Service API infrastructure overview"
+      },
+      {
+        "file": "imagery/treasury-dashboard.png",
+        "kind": "product",
+        "caption": "Multi-currency corporate treasury dashboard"
+      },
+      {
+        "file": "imagery/global-rails.png",
+        "kind": "illustration",
+        "caption": "Direct access to global and LatAm payment rails"
+      },
+      {
+        "file": "imagery/app-accounts.png",
+        "kind": "app",
+        "caption": "Multi-currency accounts and balances"
+      },
+      {
+        "file": "imagery/app-collections.png",
+        "kind": "app",
+        "caption": "Local collections via CVU, alias, and Pix"
+      },
+      {
+        "file": "imagery/app-fx-swaps.png",
+        "kind": "app",
+        "caption": "Instant fiat-to-stablecoin conversion and FX"
+      },
+      {
+        "file": "imagery/app-cards.png",
+        "kind": "app",
+        "caption": "Mastercard prepaid card issuance and controls"
+      }
+    ]
+  },
+  "layout": {
+    "radius": "16px",
+    "borderWeight": "1px",
+    "spacing": "8px baseline grid (16px-24px card padding, generous vertical section rhythm)",
+    "postureRules": [
+      "Use 16px-24px rounded corners on cards and dashboard panels, paired with 999px pill radii on primary CTAs and status badges.",
+      "Anchor light surfaces (#FAFAFA / #FFFFFF) with 1px lavender hairline borders (#E7E3F7) and reserve deep violet-ink (#170B4D) for high-contrast typography and developer hero sections.",
+      "Highlight live operational states—confirmed deposits, FX locks, settlement tickers—with Belo Neon Mint (#00E5A0) indicators.",
+      "Keep API and treasury data aligned in tabular monospace numerals with clear currency and rail labels (ARS, BRL, USDT, USDC)."
+    ]
+  }
+}
