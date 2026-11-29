@@ -21,6 +21,30 @@ pi install npm:belo-agent
 
 Restart Pi after installing so the manifest is read.
 
+## Agents
+
+Pi does not read agent definitions from a package manifest. This package ships them and
+materialises them into a directory Pi already discovers:
+
+```bash
+npx belo-agent sync            # <cwd>/.pi/agents  (project scope)
+npx belo-agent sync --global   # $PI_CODING_AGENT_DIR/agents, else ~/.pi/agent/agents
+npx belo-agent sync --dry-run  # print the plan, write nothing
+```
+
+It never overwrites a file it does not own, and records what it wrote in
+`.belo-agent-manifest.json`. A file you edited is reported as `skip-modified` and left
+alone; `--force` replaces it.
+
+| Agent | Layer | Role |
+|---|---|---|
+| `belo-money-verifier` | harness | Independent verifier for money paths |
+| `belo-orchestrator` | product | Plans and delegates; never writes |
+| `belo-explorer` | product | Read-only evidence as JSON |
+| `belo-shadow` | product | Anomaly flags; passive by default |
+| `belo-judge` | product | Applies the rules; returns one decision token |
+
+
 ## What the package ships
 
 ### Harness layer

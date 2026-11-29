@@ -18,9 +18,16 @@
     "skills": [
       "./skills",
       "./product/skills"
+    ],
+    "prompts": [
+      "./prompts"
     ]
   },
+  "bin": {
+    "belo-agent": "bin/belo-agent.mjs"
+  },
   "files": [
+    "bin/",
     "skills/",
     "product/",
     "agents/",
