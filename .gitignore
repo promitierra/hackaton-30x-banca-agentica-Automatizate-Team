@@ -9,6 +9,7 @@ build/
 *.egg-info/
 config/rules.yaml
 config/policies.yaml
+audio/
 .DS_Store
 CLAUDE.md
 .worktrees/

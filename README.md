@@ -65,6 +65,14 @@ A freelancer receives a payment of 2 000 USDC. The agent:
 - **Data models:** Pydantic v2
 - **CLI demo:** Typer
 - **Config:** YAML rules file
+- **Voice bridge:** Sol SDK (`buildsol`) behind an authenticated FastAPI proxy
+
+## Sol voice bridge
+
+`src/api/main.py` exposes Sol text-to-speech and live-transcription sessions to a web or
+mobile client without sending `SOL_API_KEY` to the browser. It requires a backend token
+and applies per-user rate limits. CLI demos can opt in with `SOL_DEMO_SPEAK=1`.
+Setup, contract and test status: [docs/sol-integration.md](docs/sol-integration.md).
 
 ## Quick Start
 
