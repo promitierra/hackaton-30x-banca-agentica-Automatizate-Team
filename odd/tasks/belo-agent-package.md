@@ -96,3 +96,18 @@ Ambos los encontró la ejecución, no la revisión. Es exactamente por eso que e
 **L16 — Pendiente.** T8 (rebrand de docs del repo a Belo Agent) no se ejecutó: toca README, ROADMAP, AGENTS y CHANGELOG a un día del Demo Day, y el renombrado del remoto requiere aprobación explícita.
 
 **L17 — Espejo en Engram: PENDIENTE.** Este runtime no expone las herramientas `mem_*`, así que el espejo `odd/belo-agent-package/tasks` no se escribió. La fuente de verdad es este archivo. Una sesión futura debe sincronizar el espejo desde acá, no asumir que existe.
+
+**L18 — Verificador propio, y por qué no alcanzaba (2026-11-28).** El contrato `belo-money-verifier` se había escrito antes de que existiera el guard, así que `belo-agent/extensions/` quedaba **fuera de su alcance**: habría declarado "no aplica" y se habría ido. Se reescribió con: alcance sobre el borde del paquete (`extensions/`, `bin/`, `scripts/`), `npm test` y `npm run verify` obligatorios, prueba de que la suite puede fallar (una mutación por regla en copia scratch fuera del worktree), schema de salida fijo y estado `blocked` explícito.
+
+**L19 — Delegación real a `gentle-ai-verify` (2026-11-28).** Proceso nuevo vía `opencode run --agent gentle-ai-verify` (read-only: `edit`/`write` denegados), con el contrato como rol, base `5f22316`. Veredicto: **pass**, 11/11 filas, 3/3 mutaciones cazadas. Pero encontró 4 cosas que mi suite no veía:
+
+| # | Hallazgo | Estado |
+|---|---|---|
+| W1 | `extractAmount` tomaba la **primera** clave: `{amount: 1, amount_usd: 500}` pasaba el guard | corregido → toma el máximo |
+| W2 | `depth > 8` devolvía el subárbol sin redactar | corregido → marcador `[REDACTED: nesting too deep]` |
+| W3 | detección por cwd exacto: una sesión iniciada en `src/` dejaba el guard **inerte** | corregido → `resolveRepoRoot` camina hacia arriba |
+| W4 | valores de env < 8 chars no se redactaban | bajado a 4; < 4 queda como límite documentado |
+
+W1 y W3 son los importantes: los dos describían una llamada que mueve dinero mientras el guard reportaba éxito. Ninguno era detectable leyendo el código con la suite en verde — los encontró un adversario con contexto fresco.
+
+**L20 — Evidencia post-corrección.** `npm test` → 33 passed, 0 failed. `tsc --noEmit` strict → 0 errores. Sondas del verificador re-ejecutadas: dual-amount bloquea, subdirectorio bloquea, deep nesting no filtra, 4-char redactado. `npm run verify` → verified. `pytest` → 4 passed.

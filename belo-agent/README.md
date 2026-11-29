@@ -55,21 +55,29 @@ that must not depend on the model remembering them:
 | **R1 — approval threshold** | A money-writing tool call above `approval_threshold_usd` is blocked, and the reason names `request_human_approval` as the next step. If the threshold cannot be read, the call fails closed. |
 | **R2 — secret redaction** | `ANTHROPIC_API_KEY`, `BELO_API_KEY`, and key-shaped strings are replaced with `[REDACTED]` in tool output before the model sees them, in `content` and in `structuredContent`. |
 
-It is inert outside a repository that has `config/rules.yaml` or `config/rules.example.yaml`,
-so installing it globally never surprises an unrelated project.
+It is inert outside a repository that has `config/rules.yaml` or `config/rules.example.yaml`.
+It finds that repository by walking up from the working directory, so a session started in
+`src/` or `belo-agent/` is still guarded — an exact-cwd check would have left the guard
+silently disarmed in every subdirectory.
 
 Two consequences worth stating plainly:
 
 - **Fail closed, not open.** A missing or unparseable rules file blocks money writes instead
   of guessing a threshold. The error tells you to run
-  `cp config/rules.example.yaml config/rules.yaml`.
+  `cp config/rules.example.yaml config/rules.yaml`. The same applies to a call that carries
+  more than one amount key: the largest one is compared, and to output nested deeper than
+  eight levels, which is replaced by a marker instead of being walked further.
 - **It guards the tool boundary, not the Python core.** The core's own checks still run. The
   guard exists because an MCP tool call never passes through `TransactionManager`.
+
+One accepted limit: an environment value shorter than four characters is not treated as a
+secret, because redacting every occurrence of a one- or two-character placeholder would
+mangle unrelated output. Real credentials are far longer.
 
 ## Verifying the package
 
 ```bash
-npm test          # 28 behavioural assertions on the guard (node --test)
+npm test          # 33 behavioural assertions on the guard (node --test)
 npm run verify    # manifest paths, frontmatter, secrets, retired product name
 ```
 

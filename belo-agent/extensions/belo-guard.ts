@@ -10,7 +10,7 @@
 // so installing it globally never surprises an unrelated project.
 
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import type {
 	ExtensionAPI,
 	ToolCallEventResult,
@@ -33,18 +33,47 @@ const SECRET_ENV_NAMES = ["ANTHROPIC_API_KEY", "BELO_API_KEY"] as const;
 const SECRET_PATTERNS = [/sk-ant-[A-Za-z0-9_-]{16,}/g, /sk-[A-Za-z0-9]{20,}/g];
 const REDACTED = "[REDACTED]";
 
+/**
+ * Shortest environment value treated as a secret. Below this length the value is almost
+ * certainly a placeholder, and redacting every occurrence of it would mangle unrelated
+ * output. Real credentials are far longer.
+ */
+const MIN_SECRET_LENGTH = 4;
+
+/** Depth at which `structuredContent` is replaced instead of walked further. */
+const MAX_REDACTION_DEPTH = 8;
+
 export interface ThresholdResult {
 	ok: boolean;
 	value: number;
 	reason: string;
 }
 
-/** True when the working directory looks like the Belo Agent repository. */
+/**
+ * Walks up from `start` to find the Belo Agent repository root.
+ *
+ * A Pi session can be started in any subdirectory, so an exact-cwd check would leave the
+ * guard silently inert inside `src/` or `belo-agent/` — a money call would pass unguarded.
+ * Bounded by the filesystem root.
+ */
+export function resolveRepoRoot(start: string): string | undefined {
+	let current = resolve(start);
+	for (;;) {
+		if (
+			existsSync(join(current, "config", "rules.yaml")) ||
+			existsSync(join(current, "config", "rules.example.yaml"))
+		) {
+			return current;
+		}
+		const parent = dirname(current);
+		if (parent === current) return undefined;
+		current = parent;
+	}
+}
+
+/** True when `cwd` is inside the Belo Agent repository. */
 export function isBeloAgentRepo(cwd: string): boolean {
-	return (
-		existsSync(join(cwd, "config", "rules.yaml")) ||
-		existsSync(join(cwd, "config", "rules.example.yaml"))
-	);
+	return resolveRepoRoot(cwd) !== undefined;
 }
 
 /** True for tool names that can move money, including MCP-prefixed spellings. */
@@ -60,14 +89,16 @@ export function isBeloWriteTool(toolName: string): boolean {
 }
 
 /**
- * Reads `approval_threshold_usd` from config/rules.yaml.
+ * Reads `approval_threshold_usd` from config/rules.yaml, resolved from the repository root
+ * rather than the process cwd.
  *
  * Deliberately a single-line scalar read rather than a YAML parse: the guard must not gain a
  * dependency, and the threshold is a top-level scalar by contract. A file that does not match
  * that shape is reported as unreadable, which the caller treats as a block.
  */
 export function readThreshold(cwd: string): ThresholdResult {
-	const path = join(cwd, "config", "rules.yaml");
+	const root = resolveRepoRoot(cwd) ?? resolve(cwd);
+	const path = join(root, "config", "rules.yaml");
 	let text: string;
 	try {
 		text = readFileSync(path, "utf8");
@@ -89,17 +120,27 @@ export function readThreshold(cwd: string): ThresholdResult {
 	return { ok: true, value, reason: "" };
 }
 
-/** Reads an amount from a tool input without assuming a single key name. */
+/**
+ * Reads the largest amount in a tool input.
+ *
+ * Taking the maximum rather than the first match is deliberate: if a tool ever carries two
+ * amount keys (`amount` and `amount_usd`), the first-match version would compare the smaller
+ * one and let a large write through. The maximum can only over-block, never under-block.
+ */
 export function extractAmount(input: Record<string, unknown>): number | undefined {
+	let largest: number | undefined;
 	for (const key of AMOUNT_KEYS) {
 		const raw = input[key];
-		if (typeof raw === "number" && Number.isFinite(raw)) return raw;
-		if (typeof raw === "string" && raw.trim() !== "") {
-			const parsed = Number(raw);
-			if (Number.isFinite(parsed)) return parsed;
+		let parsed: number | undefined;
+		if (typeof raw === "number" && Number.isFinite(raw)) parsed = raw;
+		else if (typeof raw === "string" && raw.trim() !== "") {
+			const value = Number(raw);
+			if (Number.isFinite(value)) parsed = value;
 		}
+		if (parsed === undefined) continue;
+		if (largest === undefined || parsed > largest) largest = parsed;
 	}
-	return undefined;
+	return largest;
 }
 
 /** R1: decide whether a money-writing tool call must be blocked. */
@@ -141,7 +182,7 @@ export function redactSecrets(text: string, env: NodeJS.ProcessEnv = process.env
 	let output = text;
 	for (const name of SECRET_ENV_NAMES) {
 		const value = env[name];
-		if (typeof value === "string" && value.length >= 8 && output.includes(value)) {
+		if (typeof value === "string" && value.length >= MIN_SECRET_LENGTH && output.includes(value)) {
 			output = output.split(value).join(REDACTED);
 		}
 	}
@@ -162,7 +203,11 @@ function redactValue(
 	seen: WeakSet<object>,
 	env: NodeJS.ProcessEnv,
 ): Redaction<unknown> {
-	if (depth > 8) return { value, changed: false };
+	// Fail closed: past the depth limit the subtree is replaced by a marker rather than
+	// returned as-is, so a deeply nested secret cannot slip through.
+	if (depth > MAX_REDACTION_DEPTH) {
+		return { value: "[REDACTED: nesting too deep]", changed: true };
+	}
 	if (typeof value === "string") {
 		const next = redactSecrets(value, env);
 		return { value: next, changed: next !== value };

@@ -103,6 +103,12 @@ describe("amount extraction", () => {
 		assert.equal(extractAmount({ amount: "abc" }), undefined);
 		assert.equal(extractAmount({ amount: "" }), undefined);
 	});
+
+	it("takes the largest amount when a call carries more than one", () => {
+		assert.equal(extractAmount({ amount: 1, amount_usd: 500 }), 500);
+		assert.equal(extractAmount({ amount_usd: 500, amount: 1 }), 500);
+		assert.equal(extractAmount({ amount: 1, value: "250.5" }), 250.5);
+	});
 });
 
 describe("R1 — approval threshold", () => {
@@ -144,6 +150,23 @@ describe("R1 — approval threshold", () => {
 		assert.equal(result?.block, true);
 		assert.match(result?.reason ?? "", /cp config\/rules\.example\.yaml/);
 	});
+
+	it("blocks a dual-amount call on the larger value", () => {
+		writeRules("approval_threshold_usd: 100\n");
+		assert.equal(
+			evaluateBeloWriteCall("pay_merchant", { amount: 1, amount_usd: 500 }, repo)?.block,
+			true,
+		);
+	});
+
+	it("stays armed from a subdirectory of the repository", () => {
+		writeRules("approval_threshold_usd: 100\n");
+		const sub = join(repo, "src", "agent");
+		mkdirSync(sub, { recursive: true });
+		assert.equal(isBeloAgentRepo(sub), true);
+		assert.equal(readThreshold(sub).value, 100);
+		assert.equal(evaluateBeloWriteCall("pay_merchant", { amount: 500 }, sub)?.block, true);
+	});
 });
 
 describe("R2 — secret redaction", () => {
@@ -166,6 +189,32 @@ describe("R2 — secret redaction", () => {
 
 	it("leaves clean text alone", () => {
 		assert.equal(redactSecrets("nothing here", env), "nothing here");
+	});
+
+	it("redacts a short environment value, but not a placeholder", () => {
+		assert.equal(redactSecrets("token abcd end", { BELO_API_KEY: "abcd" }), "token [REDACTED] end");
+		assert.equal(redactSecrets("token abc end", { BELO_API_KEY: "abc" }), "token abc end");
+	});
+
+	it("replaces a too-deeply nested subtree instead of leaking it", () => {
+		let deep = { secret: "belo-key-abcdefgh" };
+		for (let i = 0; i < 12; i += 1) deep = { nested: deep };
+		const result = redactToolResult(
+			{
+				type: "tool_result",
+				toolCallId: "3",
+				toolName: "bash",
+				input: {},
+				content: [{ type: "text", text: "ok" }],
+				structuredContent: deep,
+				isError: false,
+				details: undefined,
+			},
+			env,
+		);
+		const serialized = JSON.stringify(result?.structuredContent);
+		assert.doesNotMatch(serialized, /belo-key-abcdefgh/);
+		assert.match(serialized, /nesting too deep/);
 	});
 
 	it("redacts both content and structured content", () => {
