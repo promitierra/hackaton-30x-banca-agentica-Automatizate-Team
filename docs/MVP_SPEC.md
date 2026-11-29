@@ -66,9 +66,12 @@ Un **agente financiero agnóstico con arnés determinístico** que se conecta al
 | `consultar_saldo` | `belo_get_balances` | Verificar saldo disponible, rendimientos (`yield`) y evitar sobregiros antes de proponer un pago. |
 | `consultar_redes_y_comisiones` | `belo_get_transfer_networks` | Mostrar comisiones (`fee`), mínimos/máximos y red óptima (p. ej. `BELOTAG` con fee `0` vs. redes crypto) en la tarjeta *"Explica antes de pagar"*. |
 | `consultar_direccion_deposito` | `belo_get_deposit_addresses` | Consultar direcciones de fondeo por moneda/red si el usuario necesita recibir fondos. |
-| `cotizar` / `convertir` | `convert_currency` (cotización bloqueable 40 s) | Evaluar regla condicional de compra/ahorro de dólar digital y mostrar tasa antes de aprobar. |
-| `transferir` | `prepare_payment` (HITL nativo) | Preparar y ejecutar transferencia controlada entre `belotags` del equipo tras aprobación humana. |
-| `consultar_historial` | `get_transactions` | Trazabilidad y reconciliación con el log de auditoría del core. |
+| `cotizar` | `belo_preview_swap` (cotización con `expiresAt`) | Evaluar regla condicional de compra/ahorro de dólar digital y mostrar tasa antes de aprobar. |
+| `convertir` | `belo_preview_swap` → `belo_confirm_swap` | Ejecutar la conversión solo tras aprobación humana de esa cotización exacta. |
+| `transferir` | `belo_preview_transfer` → `belo_confirm_transfer` (HITL nativo: `awaiting_approval` hasta que la persona aprueba en la app de Belo) | Cotizar y ejecutar transferencia controlada entre `belotags` del equipo (`addressType: BELOTAG`) tras aprobación humana. |
+| `consultar_historial` | `belo_list_transactions` / `belo_get_transaction` | Trazabilidad, reconciliación con el log de auditoría y sondeo del estado final (`pending` → `success`/`failed`). |
+
+> Catálogo completo, parámetros y reglas del servidor en [`belo-mcp-tools.md`](belo-mcp-tools.md). Los montos viajan como string decimal. La idempotencia del core (SHA-256) es una capa previa y distinta de la del servidor Belo, que deriva su propia llave del `transactionId`.
 
 > Cambiar de banco en el futuro solo requiere implementar otro adaptador MCP detrás de esta interfaz, sin tocar ni el orquestador ni el core determinístico.
 
