@@ -46,7 +46,9 @@ Every operation has a key derived from user, operation type, amount, and the cur
 idempotency_key = SHA256(user_id + operation_type + amount + timestamp_minute)
 ```
 
-- A duplicate request within the same minute returns the cached result and does not execute again.
+- A duplicate request within the same minute returns the cached result and does not execute
+  again. Today this holds for `pay_merchant` (global cache); `execute_atomic` builds a new
+  cache per call, so income splits are not deduplicated across calls (issue #22).
 - Never generate the key from a random value, a UUID, or a timestamp with seconds.
 - Never bypass the cache "to be safe". Bypassing it is the unsafe path.
 
@@ -55,7 +57,9 @@ idempotency_key = SHA256(user_id + operation_type + amount + timestamp_minute)
 - Multi-step operations (receive income → split → pay) run through
   `TransactionManager.execute_atomic` as one unit.
 - States: `Created → Pending → Confirmed`, with `Unknown`, `Failed`, and `RolledBack` branches.
-- A failure mid-sequence rolls back every completed step. Partial success is not acceptable.
+- A failure mid-sequence marks every completed step `rolled_back`. **Current limit:** the
+  rollback changes state only; it does not reverse mock balances (issue #22). Partial success
+  is not acceptable as a target, but do not claim balance reversal until #22 lands.
 - `is_terminal()` and `needs_rollback()` are the only valid ways to decide what to do next.
   Do not re-derive state from booleans or from the presence of a `tx_id`.
 

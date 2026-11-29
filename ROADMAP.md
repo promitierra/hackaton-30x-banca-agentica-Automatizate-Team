@@ -26,7 +26,8 @@
 | `AGENTS.md` | cómo trabajar en el repo |
 | `CONTRIBUTING.md` | cómo contribuir |
 | `CHANGELOG.md` | qué cambió |
-| `docs/architecture.md` | diagrama del Agent Farm y core determinístico |
+| `docs/architecture.md` | arquitectura de dos capas, límites conocidos y diseño objetivo |
+| `belo-agent/README.md` | paquete de agente (harness + producto) y roles del Agent Farm |
 | `docs/pitch.md` | pitch de 2 minutos para el Demo Day |
 
 > Las tareas tácticas viven en `odd/tasks/` si se crean. Este roadmap no es el tracker.
@@ -38,7 +39,8 @@ La versión `v1.0.0` está cerrada cuando:
 1. La demo de 50 segundos corre sin errores en un entorno limpio con `python -m src.demo.cli`.
 2. Los 4 escenarios del pitch (ingreso, pago auto, pago con aprobación, resumen) producen
    output en lenguaje natural claro.
-3. El core determinístico (state machine + idempotencia) está integrado en todos los tools.
+3. El core determinístico (state machine + idempotencia) cubre `receive_income` y
+   `pay_merchant`; integrar `swap_currency` sigue pendiente (issue #22).
 4. El repositorio tiene `AGENTS.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `ROADMAP.md` y
    `docs/architecture.md` al día.
 5. Los 5 integrantes están en `CODEOWNERS`.
@@ -63,7 +65,7 @@ La versión `v1.0.0` está cerrada cuando:
 |---|---|---|---|
 | H1 · Seed + MVP agente | `v0.1.0` | ✅ cerrado 2026-11-27 | — |
 | H2 · Core determinístico + docs | `v0.2.0` | ✅ cerrado 2026-11-27 | H1 |
-| H3 · Frontend / UI pitch | `v0.3.0` | 🔄 en curso | H1 |
+| H3 · Frontend / UI pitch | `v0.3.0` | ⏳ pendiente (sin código en este repo) | H1 |
 | H4 · Demo Day ready | `v1.0.0` | ⏳ pendiente | H2 + H3 |
 
 ## Regla de etiquetado
@@ -113,24 +115,28 @@ correspondiente usando el mock de Belo, sin requerir credenciales reales.
 
 **ID:** H2
 **Cierra:** `v0.2.0`
-**Estado:** ✅ verificado 2026-11-27
+**Estado:** ⚠️ parcial — rollback de estado e idempotencia acotada (ver
+`docs/architecture.md#known-limits` y issue #22)
 
-El core DEBE (MUST) ser 100 % determinístico: toda operación financiera DEBE pasar por
-una máquina de estados explícita con transiciones válidas, clave de idempotencia y
-rollback automático en caso de fallo.
+El core DEBE (MUST) ser determinístico: toda operación financiera DEBE pasar por una
+máquina de estados explícita con transiciones válidas, clave de idempotencia y rollback
+de estado en caso de fallo. El rollback actual **no revierte saldos del mock**.
 
 #### Scenario: Rollback en split atómico
 
 - **GIVEN** un ingreso siendo dividido en 3 pasos (operativo, ahorro, impuestos)
 - **WHEN** el tercer paso falla
-- **THEN** los dos primeros pasos son revertidos automáticamente
-- **AND** la transacción queda en estado `rolled_back`
+- **THEN** los pasos ya confirmados quedan en estado `rolled_back`
+- **AND** los saldos del mock **no** se revierten (limitación conocida, issue #22)
 
-#### Scenario: Idempotencia en re-envío
+#### Scenario: Idempotencia en re-envío de pago
 
-- **GIVEN** el mismo ingreso enviado dos veces en menos de 60 segundos
+- **GIVEN** el mismo `pay_merchant` enviado dos veces en menos de 60 segundos
 - **WHEN** el agente procesa el segundo mensaje
 - **THEN** retorna el resultado cacheado sin volver a ejecutar la operación
+
+> Los splits de `receive_income` usan `execute_atomic`, que crea un caché por llamada:
+> no se deduplican entre llamadas (issue #22).
 
 ---
 
@@ -241,7 +247,7 @@ pitch, con el equipo completo en CODEOWNERS y la documentación al día.
 | `.env.example` bloqueado por permisos de herramienta | 2026-11-27 | Crear manualmente: ver valores en README |
 | Belotags pendientes: Abdiel, Abdil, Gandhi, Juan | 2026-11-27 | ⚠️ Revisar correo de Belo o registrar belotag en HackRadar HOY |
 | Acceso MCP real pendiente para 4 integrantes | 2026-11-27 | Belo habilita mañana Nov 28 — hasta entonces usar mock |
-| Frontend H3 sin arrancar | 2026-11-27 | Abdiel + Juan Guillermo: redimir Lovable en HackRadar y arrancar |
+| Frontend H3 no incluido en este repo | 2026-11-27 | Abdiel + Juan Guillermo: aclarar estado y enlazar el trabajo externo (issue #27) |
 | Créditos GCP sin redimir | 2026-11-27 | Luis: redimir en HackRadar antes del despliegue H3 |
 | Reto "Construye en Público" sin publicar | 2026-11-27 | Abdil: primera publicación hoy con material ya disponible |
 

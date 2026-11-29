@@ -131,7 +131,7 @@ Con Docker Compose, el servicio `api` ya está declarado (`docker compose up api
 
 ## Verificación
 
-- `python -m pytest tests/ -q` — 24 pruebas en verde. Incluye respuestas binarias y errores del SDK con `httpx.MockTransport` (SDK real, red simulada), mapeo de errores, límites por usuario, fail-closed sin clave y protección contra doble envío.
+- `python -m pytest tests/ -q` — 30 pruebas en verde. Incluye respuestas binarias y errores del SDK con `httpx.MockTransport` (SDK real, red simulada), mapeo de errores, límites por usuario, fail-closed sin clave y protección contra doble envío.
 - **Prueba en vivo (2026-11-29, con `SOL_API_KEY` configurada):** `synthesize()` devolvió HTTP 200, `Content-Type: audio/mpeg`, 36 096 bytes y un `X-Request-Id`; `afinfo` reconoció el archivo como MP3 mono a 24 kHz con 2,256 s de duración (audio reproducible). `create_live_session(language="es")` devolvió `sol-transcribe-v1`, `expires_in=60`, `max_seconds=300`, URL `wss://…` y `audio_format` PCM16LE 16 kHz mono. El proxy respondió 200 con audio binario en `/api/sol/speech` y 200 con `url` + token en `/api/sol/live-sessions`, sin exponer la clave. No se abrió ningún WebSocket ni se envió audio en vivo: eso requiere el micrófono del navegador.
 
 ### Limitaciones pendientes

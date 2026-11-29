@@ -8,7 +8,7 @@
 - **README.md:** §Core Principles, §Demo Scenario, §Evaluation Alignment, #How to contribute (por rol).
 - **ROADMAP.md:** #Definición de v1.0.0 (criterios de cierre), #Bloqueos conocidos (belotags, .env, frontend H3, GCP, Construye en Público).
 - **AGENTS.md:** #Security considerations (secretos, approval_threshold_usd, TransactionManager, idempotencia), #Build and test commands.
-- **docs/architecture.md:** Agent Farm y core determinístico.
+- **docs/architecture.md:** arquitectura de dos capas (`belo-agent` + core determinístico).
 - **docs/pitch.md:** pitch de 2 minutos para el Demo Day.
 
 ---

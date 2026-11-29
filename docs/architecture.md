@@ -1,13 +1,33 @@
-# AutoPilot Financiero — Architecture
+# Belo Agent — Architecture
 
-> Describes what is in `src/` on `main` at `c941c4d` (verified 2026-11-28 by reading the code).
-> The four-role Agent Farm from Gandhi Olavi Rojas' architecture document is the **target design** and is not built; see [Target design](#target-design-not-built).
+> Two layers: the `belo-agent/` package (harness + product contracts, guard) and the Python
+> `src/` core + reference demo. Verified 2026-11-29 against `main` at `f689535`.
+> The four-role Agent Farm ships as Markdown contracts in `belo-agent/product/agents/`.
 
 ## Core Principle: "Un prompt no es un sistema"
 
-The model interprets the request and explains the result. Every money movement goes through tools backed by a rule engine and a deterministic core; the model never calls Belo directly and cannot approve its own operations.
+The model interprets the request and explains the result. Every money movement goes through
+tools backed by a rule engine and a deterministic core; the model never calls Belo directly
+and cannot approve its own operations. The `belo-agent` guard enforces the approval threshold
+and secret redaction at the tool boundary, so the rule does not depend on the model
+remembering it.
 
-## Current architecture
+## Agent layer (`belo-agent/`)
+
+`belo-agent/` is the agent itself, packaged as a Pi package with two layers:
+
+| Layer | Assets |
+|---|---|
+| Harness | `skills/belo-repo-harness`, `skills/belo-financial-safety`, `agents/belo-money-verifier`, `extensions/belo-guard.ts` |
+| Product | `product/agents/` (Orchestrator, Explorer, Shadow, Judge), `product/skills/` (MCP contract, rules engine, Agent Farm), `prompts/` |
+
+The agent definitions, skills and prompts are plain Markdown, so Pi, Claude, Codex, OpenCode
+and other harnesses can load them. The `pi` manifest and `extensions/belo-guard.ts` are the
+Pi-specific runtime; harnesses without Pi must enforce the same R1/R2 rules themselves.
+`bin/belo-agent.mjs sync` materialises the agents into `.pi/agents` without overwriting
+files it does not own.
+
+## Reference implementation (`src/`)
 
 ```
 ┌──────────────────────────────────────────────────────┐
@@ -46,7 +66,7 @@ The model interprets the request and explains the result. Every money movement g
 ### CLI (`src/demo/cli.py`)
 Copies `config/rules.example.yaml` to `config/rules.yaml` if missing, requires `ANTHROPIC_API_KEY`, and runs a prompt loop. When the agent returns `__APPROVAL_REQUESTED__`, the CLI asks `y/N` and calls `agent.confirm_approval()`.
 
-### Agent (`src/agent/agent.py`)
+### Reference demo agent (`src/agent/agent.py`)
 One `AutoPilotAgent` with a single `messages.create` loop. It executes every tool call the model makes and returns early when the model calls `request_human_approval`, so the CLI can ask the person. Conversation state lives in memory for the life of the process.
 
 ### Tools (`src/agent/tools.py`)
@@ -94,12 +114,19 @@ See [`audit-findings.md`](audit-findings.md) for the full list.
 
 | Layer | Technology |
 |-------|-----------|
-| Agent | Python 3.12 + Anthropic SDK (`claude-sonnet-4-6`) |
+| Reference demo agent | Python 3.12 + Anthropic SDK (`claude-sonnet-4-6`) |
 | Financial core | Pure Python (dataclasses, in memory) |
 | Rules | YAML read with PyYAML |
 | Belo | In-memory mock; Pydantic v2 models of MCP responses |
+| Sol | Server-side `buildsol` client + authenticated FastAPI bridge |
 | Demo UI | CLI with `input()` |
 | Packaging | `src/Dockerfile`, `docker-compose.yml` |
+
+### Sol bridge (`src/api/`, `src/sol/`)
+
+`POST /api/sol/speech` returns binary audio and `POST /api/sol/live-sessions` returns a
+single-use WebSocket session. Both require the backend token and apply per-user limits;
+the Sol API key never leaves the server. See [`sol-integration.md`](sol-integration.md).
 
 ## File structure
 
@@ -108,6 +135,9 @@ src/
 ├── agent/
 │   ├── agent.py            # AutoPilotAgent: Claude tool-use loop
 │   └── tools.py            # Tool definitions + AgentTools
+├── api/
+│   ├── limits.py           # Per-user rate limit + in-flight guard
+│   └── main.py             # Authenticated Sol bridge (FastAPI)
 ├── core/
 │   ├── state_machine.py    # Transaction states + TransactionManager
 │   └── idempotency.py      # Key + in-process cache
@@ -116,18 +146,24 @@ src/
 │   └── models.py           # Real MCP response formats
 ├── rules/
 │   └── engine.py           # RuleEngine
+├── sol/
+│   ├── client.py           # buildsol SDK wrapper (TTS + live sessions)
+│   └── validation.py       # Text and voice-control validation
 └── demo/
     └── cli.py              # Entry point
 config/
 ├── rules.example.yaml      # Loaded (copied to rules.yaml)
-└── policies.example.yaml   # Not loaded by any code
+└── policies.example.yaml   # Not loaded by any code (issue #24)
 tests/
-└── test_smoke.py
+├── test_financial_bugs.py
+├── test_smoke.py
+├── test_sol_api.py
+└── test_sol_client.py
 ```
 
-## Target design (not built)
+## Still target (not built in `src/`)
 
-The original design splits the single agent into an **Agent Farm** over the same core:
+The Agent Farm contracts live in `belo-agent/product/agents/`:
 
 | Role | Responsibility | Access |
 |---|---|---|
@@ -136,13 +172,17 @@ The original design splits the single agent into an **Agent Farm** over the same
 | Shadow | Audits for anomalies and contradictions | Read-only |
 | Judge | Applies rules: `AUTO_APPROVE`, `NEEDS_APPROVAL` or `BLOCKED` | Escalates to the human |
 
-Also planned and absent from `src/`: a real Belo client (preview → confirm, `awaiting_approval`), retry with exponential backoff, a FastMCP server and a web UI. Today the single agent plus `RuleEngine` covers the Judge's job, and nothing covers the Shadow's.
+What is still absent from `src/` is the runtime that binds those contracts to the Python
+core and to a real Belo account: a real Belo client (preview → confirm, `awaiting_approval`),
+retry with exponential backoff, a FastMCP server and a web UI. The Python reference demo
+covers a single-agent approximation of the Judge; the Agent Farm runs through the
+`belo-agent` package, not through `src/`.
 
 ## Pitch Structure (2 minutes)
 
 Per Ángela Ocando's framework:
 - **Hook / Problem** (20s): "Un freelancer LATAM pierde 1 hora por quincena manejando su plata a mano"
-- **Value prop** (20s): "AutoPilot la maneja por él — con sus reglas, su aprobación y lenguaje simple"
+- **Value prop** (20s): "Belo Agent la maneja por él — con sus reglas, su aprobación y lenguaje simple"
 - **Live Demo** (50s): ingreso → split → pago suscripción → cobro raro → aprobación humana
-- **Tech / Impact** (15s): Agent Farm + Belo MCP + 12M freelancers LATAM
+- **Tech / Impact** (15s): Belo Agent harness-agnóstico + core determinístico + Belo MCP + 12M freelancers LATAM
 - **Team & Closing** (15s): Automatizate — 5 builders

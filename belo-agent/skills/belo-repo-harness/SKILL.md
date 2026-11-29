@@ -17,9 +17,11 @@ when something exceeds the approval threshold.
 Two things run side by side:
 
 - **A deterministic financial core** (`src/core/`) that owns transaction state,
-  idempotency, atomicity, and rollback.
-- **An Agent Farm** (`docs/architecture.md`) with four roles: Orchestrator, Explorer,
-  Shadow, Judge. The LLM plans and explains; it never decides alone whether money moves.
+  idempotency, and the current state-only rollback.
+- **An Agent Farm** (`belo-agent/product/agents/`, described in `docs/architecture.md`)
+  with four roles: Orchestrator, Explorer, Shadow, Judge. The LLM plans and explains; it
+  never decides alone whether money moves. The Markdown contracts are portable across
+  harnesses; the Pi guard enforces R1/R2 at the tool boundary.
 
 ## Repository map
 
@@ -27,7 +29,7 @@ Two things run side by side:
 |---|---|
 | `src/agent/agent.py` | Claude client and tool loop (model `claude-sonnet-4-6`) |
 | `src/agent/tools.py` | Tool definitions and dispatch; the money write surface |
-| `src/belo/mock.py` | Deterministic Belo mock used when `BELO_API_KEY` is absent |
+| `src/belo/mock.py` | Deterministic Belo mock; the only client today (`BELO_API_KEY` is not read yet, issue #25) |
 | `src/belo/models.py` | Pydantic v2 models for Belo entities |
 | `src/core/state_machine.py` | `TxState`, `Transaction`, `TransactionManager.execute_atomic` |
 | `src/core/idempotency.py` | `make_idempotency_key`, `IdempotencyCache`, `get_cache` |
@@ -35,7 +37,7 @@ Two things run side by side:
 | `src/demo/cli.py` | The 50-second demo entry point |
 | `config/rules.example.yaml` | The rules schema; copy to `config/rules.yaml` |
 | `tests/test_smoke.py` | The happy path for `receive_income` |
-| `docs/architecture.md` | Agent Farm and core diagrams (source of truth for roles) |
+| `docs/architecture.md` | Two-layer architecture, Agent Farm contracts and known limits |
 | `docs/belo-api.md` | Belo MCP/API formats |
 | `docs/red-lines-reto.md` | Challenge constraints that must not be violated |
 
@@ -45,7 +47,7 @@ Two things run side by side:
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
-cp .env.example .env            # ANTHROPIC_API_KEY required; BELO_API_KEY optional
+cp .env.example .env            # ANTHROPIC_API_KEY required; BELO_API_KEY not used yet
 python -m src.demo.cli          # the demo
 pytest tests/ -v                # the suite
 ```

@@ -4,13 +4,22 @@
 
 ## Project overview
 
-**AutoPilot Financiero** es un agente de IA construido sobre Claude + Belo MCP que automatiza
-los flujos financieros de freelancers latinoamericanos: recibir ingresos, dividir fondos por
-reglas del usuario, pagar suscripciones y escalar al humano cuando aparece algo inusual.
+**Belo Agent** es un agente financiero para freelancers latinoamericanos: recibe ingresos,
+divide fondos por reglas del usuario, paga suscripciones y escala al humano cuando aparece
+algo inusual. Automatiza esos flujos sobre un core determinístico y Belo MCP (mock en demo).
 
-La arquitectura es un **Agent Farm** de cuatro roles (Orchestrator, Explorer, Shadow, Judge)
-sobre un core financiero 100 % determinístico (máquina de estados, idempotencia, rollback
-atómico). Ver `docs/architecture.md` para el diagrama completo.
+La arquitectura actual tiene dos capas:
+
+- **Agente — `belo-agent/`:** paquete Pi con capa *harness* (cómo trabajar en este repo sin
+  romper las reglas de dinero) y capa *producto* (Agent Farm: Orchestrator, Explorer, Shadow,
+  Judge). Sus agentes, skills y prompts son Markdown portable para Pi, Claude, Codex, OpenCode
+  y otros harnesses; `extensions/belo-guard.ts` aplica el umbral y la redacción de secretos en
+  el boundary de tools de Pi.
+- **Core determinístico + demo — `src/`:** máquina de estados, idempotencia, `RuleEngine`,
+  `MockBeloClient` y una CLI de referencia. `src/agent/agent.py` es la demo de referencia, no
+  el agente de producto.
+
+Ver `docs/architecture.md` para el mapa completo, los límites conocidos y el diseño objetivo.
 
 ## Build and test commands
 
@@ -21,7 +30,7 @@ pip install -r requirements.txt
 
 # 2. Configurar
 cp .env.example .env          # Completar ANTHROPIC_API_KEY
-# (opcional) BELO_API_KEY para el MCP real; sin él usa el mock
+# BELO_API_KEY todavía no se usa: el código corre contra MockBeloClient
 
 # 3. Correr la demo
 python -m src.demo.cli
@@ -45,7 +54,7 @@ print('OK')
 ## Code style
 
 - Python 3.12 con type hints en todas las funciones públicas.
-- Modelo LLM: `claude-sonnet-4-6` (hardcodeado en `src/agent/agent.py`, llamada a `messages.create`). Cambiarlo ahí si se actualiza.
+- El modelo lo elige el harness. `src/agent/agent.py` fija `claude-sonnet-4-6` solo para la demo de referencia; el paquete `belo-agent` no depende de un modelo concreto.
 - Identificadores en inglés; prosa en comentarios y docstrings en español.
 - PEP 8 + `ruff` (si está instalado). Sin comments que expliquen qué hace el código;
   solo el por qué cuando no es obvio.
@@ -62,15 +71,17 @@ print('OK')
 
 ## Security considerations
 
-- **ANTHROPIC_API_KEY** y **BELO_API_KEY** llegan por variable de entorno; nunca aparecen
-  en código, logs ni en este archivo.
+- **ANTHROPIC_API_KEY** llega por variable de entorno; `BELO_API_KEY` está prevista pero
+  ningún cliente real la lee todavía. Ninguna clave aparece en código, logs ni en este archivo.
 - Toda operación > `approval_threshold_usd` (default $100) DEBE pasar por
   `request_human_approval` antes de ejecutarse. Esto es un requerimiento de negocio, no
   una sugerencia.
-- El core en `src/core/` es determinístico: toda operación financiera pasa por
-  `TransactionManager` con estado explícito y rollback automático en caso de fallo.
-- Idempotency keys (SHA-256 por minuto) previenen doble ejecución dentro de la misma
-  ventana de 60 s.
+- El core en `src/core/` es determinístico: las operaciones pasan por `TransactionManager`
+  con estado explícito. El rollback actual **solo cambia estados**; no revierte saldos del
+  mock, y `swap_currency` todavía no pasa por el `TransactionManager`.
+- `pay_merchant` usa el caché global de idempotencia (SHA-256 por minuto). `execute_atomic`
+  crea un caché nuevo por llamada, así que los splits de ingreso no se deduplican entre
+  llamadas. Son límites conocidos, no garantías (ver `docs/architecture.md#known-limits`).
 
 ## Git worktrees
 
@@ -88,7 +99,7 @@ print('OK')
 ## References
 
 - [README.md](README.md) — descripción del proyecto y quick start.
-- [docs/architecture.md](docs/architecture.md) — Agent Farm + core determinístico.
+- [docs/architecture.md](docs/architecture.md) — arquitectura real, límites conocidos y diseño objetivo.
 - [docs/pitch.md](docs/pitch.md) — pitch de 2 minutos para el Demo Day.
 - [ROADMAP.md](ROADMAP.md) — hitos y requerimientos del hackathon.
 - [CHANGELOG.md](CHANGELOG.md) — historial de cambios.
