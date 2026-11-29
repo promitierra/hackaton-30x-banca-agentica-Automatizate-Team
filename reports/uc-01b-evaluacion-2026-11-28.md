@@ -9,7 +9,7 @@
 
 | Gates G1–G5 | Gates V1–V4 | Puntaje | Decisión |
 |---|---|---|---|
-| Pasan | V1, V2, V4 pasan; **V3 por confirmar** | **3.8 / 5.0** | **Por confirmar.** Si V3 se confirma, segundo escenario de la demo; si no, visión. |
+| Pasan | **Pasan** (V3 confirmado por el equipo, ver §3) | **3.8 / 5.0** | **Candidata a segundo escenario de la demo.** Todavía no puede ser «Demo principal»: falta el paso 4 (prueba en vivo). |
 
 ## 1. La idea
 
@@ -40,7 +40,7 @@ giro_final = max(0, saldo + comisión)
 |---|---|---|
 | V1 Punta a punta | Sí | Solo si la demo muestra la liquidación con el anticipo ya girado: gastos → regla → aprobación → giro → explicación (5 pasos). |
 | V2 Reutiliza el core | Sí | Core, motor de reglas y flujo de aprobación existen. Faltan 3 tools (`girar_anticipo`, `registrar_gastos`, `liquidar_anticipo`) y la sección de reglas por rol. |
-| V3 Cabe en el plazo | **Por confirmar** | El Demo Day es el 29-nov y el plazo del reto se amplió (`ROADMAP.md`), pero no se conoce el tiempo restante del equipo. Estimación gruesa mía: del orden de medio día de una persona para tools, reglas y tests. |
+| V3 Cabe en el plazo | Sí | Confirmado por el equipo el 2026-11-28: el plazo es hasta el 29-nov a mediodía, con 5 personas, unas 24 horas corridas. Mi estimación gruesa de tools, reglas y tests es del orden de medio día de una persona, así que cabe repartida. Las 24 horas incluyen descanso; el camino crítico es secuencial (contratos, tools, integración, ensayo). |
 | V4 Sin integraciones frágiles | Sí | Sin OCR ni WhatsApp. El acceso al MCP real de Belo estaba pendiente; se usa el mock. |
 
 ## 4. Paso 3 · Puntaje
@@ -72,7 +72,7 @@ Estado: no existe código; el paso 4 queda sin probar y por eso la decisión no 
 
 | Idea | Puntaje | Decisión sugerida |
 |---|---|---|
-| UC-01b · Anticipos con liquidación | **3.8** | Por confirmar (V3) |
+| UC-01b · Anticipos con liquidación | **3.8** | Candidata a demo; falta paso 4 |
 | UC-02 · Agente tesorero | 3.8 | Por confirmar (V3); la ruta de pago a proveedores de API no está verificada |
 | Freelancer (demo actual) | 3.6 | Ajustar |
 | Agente de pagos a personal | 3.4 | Se integra en UC-01b, que lo absorbe |
@@ -91,12 +91,12 @@ UC-01b y UC-02 empatan. Se desempata por el camino del dinero: UC-01b usa transf
 
 ## 8. Decisión y siguientes pasos
 
-**Por confirmar.** Condiciones para pasar a segundo escenario de la demo:
-1. El equipo confirma V3 con el tiempo real disponible.
-2. Se mergea el PR #8 o se aplica el arreglo de idempotencia.
-3. Se construyen las 3 tools y la sección de reglas, y el guion del paso 4 corre en vivo sin pasos manuales.
+**Candidata a segundo escenario de la demo.** V3 quedó confirmado (≈24 horas, 5 personas). Para ser demo falta:
+1. Mergear el PR #8 o aplicar el arreglo de idempotencia.
+2. Construir las 3 tools y la sección de reglas por rol.
+3. Que el guion del paso 4 corra en vivo sin pasos manuales ocultos.
 
-Si V3 no se confirma, UC-01b va como slide de «siguientes pasos» y la demo se mantiene en el flujo freelancer.
+**Punto de control recomendado:** si a mitad del plazo las 3 tools no reproducen los tres escenarios del §5, UC-01b pasa a slide de «siguientes pasos» y la demo se queda en el flujo freelancer. Congelar el código unas horas antes de la entrega para dejar tiempo de ensayo.
 
 ## Limitaciones de esta evaluación
 
