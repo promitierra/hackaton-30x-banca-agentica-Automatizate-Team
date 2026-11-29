@@ -69,6 +69,7 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  overflow-x: clip;
 }
 
 h1,
@@ -1244,35 +1245,190 @@ pre.code-block {
   background: var(--belo-mint);
 }
 
-/* Custom Mapbox Markers */
+/* Custom Mapbox Controls, Toolbar, Popups & Markers (Belo Identity) */
+.map-toolbar {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  z-index: 5;
+}
+
+.map-tool-btn {
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #ffffff;
+  background: rgba(23, 11, 51, 0.86);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  padding: 6px 10px;
+  border-radius: 100px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.map-tool-btn:hover {
+  background: rgba(91, 47, 224, 0.9);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.map-tool-btn.active {
+  background: #5b2fe0;
+  border-color: #00ffb2;
+  color: #ffffff;
+  box-shadow: 0 6px 16px -6px rgba(91, 47, 224, 0.8);
+}
+
+.mapboxgl-ctrl-group {
+  background: rgba(23, 11, 51, 0.9) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  border-radius: 12px !important;
+  overflow: hidden;
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.6) !important;
+}
+
+.mapboxgl-ctrl-group button {
+  width: 32px !important;
+  height: 32px !important;
+  border-top-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+.mapboxgl-ctrl-group button .mapboxgl-ctrl-icon {
+  filter: invert(1) brightness(1.1);
+}
+
+.mapboxgl-ctrl-attrib {
+  background: rgba(23, 11, 51, 0.68) !important;
+  color: rgba(255, 255, 255, 0.7) !important;
+  border-radius: 8px 0 0 0;
+  font-size: 10px !important;
+}
+
+.mapboxgl-ctrl-attrib a {
+  color: #00ffb2 !important;
+}
+
+.mapboxgl-popup-content {
+  background: #170b33 !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(91, 47, 224, 0.65) !important;
+  border-radius: 14px !important;
+  padding: 12px 14px !important;
+  font-family: var(--font-sans) !important;
+  box-shadow: 0 18px 36px -12px rgba(23, 11, 51, 0.75) !important;
+  min-width: 200px;
+}
+
+.mapboxgl-popup-tip {
+  border-top-color: #170b33 !important;
+  border-bottom-color: #170b33 !important;
+}
+
+.mapboxgl-popup-close-button {
+  color: rgba(255, 255, 255, 0.75) !important;
+  font-size: 16px !important;
+  padding: 4px 8px !important;
+}
+
+.belo-popup-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+  margin-bottom: 2px;
+}
+
+.belo-popup-tag {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #00ffb2;
+  margin-bottom: 6px;
+}
+
+.belo-popup-meta {
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.82);
+  line-height: 1.45;
+}
+
+@keyframes belo-radar-pulse {
+  0% {
+    transform: translate(-50%, -50%) scale(0.8);
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.2);
+    opacity: 0;
+  }
+}
+
 .driver-marker {
-  width: 22px;
-  height: 22px;
+  position: relative;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   background: rgb(91, 47, 224);
-  border: 3px solid #ffffff;
-  box-shadow: 0 0 0 6px rgba(91, 47, 224, 0.28), 0 4px 12px rgba(23, 11, 77, 0.4);
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 8px 20px rgba(23, 11, 77, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.driver-marker::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(91, 47, 224, 0.45);
+  animation: belo-radar-pulse 2s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+  pointer-events: none;
+  z-index: -1;
 }
 
 .driver-marker.status-ok {
   background: #00c489;
-  box-shadow: 0 0 0 7px rgba(0, 229, 160, 0.35), 0 4px 12px rgba(23, 11, 77, 0.4);
+}
+
+.driver-marker.status-ok::before {
+  background: rgba(0, 229, 160, 0.55);
 }
 
 .driver-marker.status-blocked {
   background: #cf1323;
-  box-shadow: 0 0 0 7px rgba(207, 19, 35, 0.3), 0 4px 12px rgba(23, 11, 77, 0.4);
+}
+
+.driver-marker.status-blocked::before {
+  background: rgba(207, 19, 35, 0.5);
 }
 
 .checkpoint-marker {
-  padding: 4px 10px;
+  padding: 5px 11px;
   border-radius: 100px;
-  background: #170b33;
+  background: rgba(23, 11, 51, 0.92);
+  backdrop-filter: blur(6px);
   color: #ffffff;
   font-size: 11px;
   font-weight: 600;
   border: 1.5px solid #00ffb2;
   white-space: nowrap;
+  box-shadow: 0 8px 18px -6px rgba(23, 11, 51, 0.65);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.checkpoint-marker:hover {
+  transform: translateY(-2px);
 }
 
 /* Modal Login / Registro */
@@ -1291,6 +1447,8 @@ pre.code-block {
 .modal-card {
   width: 100%;
   max-width: 440px;
+  max-height: 92dvh;
+  overflow-y: auto;
   background: #ffffff;
   color: #170b4d;
   border: 1px solid rgb(231, 227, 247);
@@ -1314,15 +1472,211 @@ pre.code-block {
   margin-top: 4px;
 }
 
-@media (max-width: 960px) {
-  .conductor-layout,
-  .admin-network-grid,
-  .bento-two {
+/* ==========================================================================
+   Full Responsive Breakpoints (Tablet <= 1024px, Mobile <= 768px, Phone <= 520px)
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .belo-nav-inner {
+    height: auto;
+    padding: 12px 18px;
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+
+  .kicker-badge {
+    display: none;
+  }
+
+  .conductor-layout {
+    grid-template-columns: 1fr 370px;
+    gap: 28px;
+  }
+
+  .admin-network-grid {
     grid-template-columns: 1fr;
   }
+
+  .map-frame-wrap {
+    height: 390px;
+  }
+}
+
+@media (max-width: 860px) {
+  .belo-nav-inner {
+    justify-content: space-between;
+  }
+
+  .belo-mode-switch {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .belo-mode-btn {
+    flex: 1;
+    justify-content: center;
+    padding: 9px 12px;
+  }
+
+  #user-pill-label {
+    display: none;
+  }
+
+  .wrap {
+    padding: 20px 16px 48px;
+  }
+
+  .conductor-layout,
+  .bento-two {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+
   .belo-phone-frame {
+    order: -1;
     position: static;
-    max-width: 400px;
+    max-width: 420px;
+    width: 100%;
     margin: 0 auto;
+  }
+
+  .network-panel {
+    padding: 18px;
+  }
+
+  .scene-card {
+    padding: 20px;
+  }
+
+  .feature-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .feature-card {
+    flex-shrink: 0;
+    scroll-snap-align: start;
+  }
+}
+
+@media (max-width: 540px) {
+  .belo-nav-inner {
+    padding: 10px 14px;
+  }
+
+  .belo-logo-img {
+    height: 25px;
+  }
+
+  .belo-nav-right {
+    gap: 6px;
+  }
+
+  .btn-sm {
+    font-size: 11.5px;
+    padding: 7px 11px;
+  }
+
+  /* Native mobile app feel: remove decorative iPhone bezel on real phones */
+  .belo-phone-frame {
+    background: transparent;
+    padding: 0;
+    border-radius: 22px;
+    box-shadow: 0 12px 30px -16px rgba(23, 11, 77, 0.25);
+    max-width: 100%;
+  }
+
+  .belo-phone-screen {
+    border-radius: 20px;
+    border: 1px solid var(--belo-border);
+    min-height: auto;
+    padding: 16px;
+  }
+
+  .phone-statusbar {
+    display: none;
+  }
+
+  .hero-h1 {
+    font-size: 28px;
+  }
+
+  .stats {
+    grid-template-columns: 1fr;
+  }
+
+  .stat {
+    padding: 14px 16px;
+  }
+
+  .stat .num {
+    font-size: 1.45rem;
+  }
+
+  .map-frame-wrap {
+    height: 320px;
+  }
+
+  .map-pill-overlay {
+    max-width: calc(100% - 24px);
+    font-size: 11px;
+    padding: 6px 10px;
+  }
+
+  .map-pill-route {
+    display: none;
+  }
+
+  .map-pill-sep {
+    display: none;
+  }
+
+  .map-toolbar {
+    top: auto;
+    bottom: 12px;
+    left: 12px;
+    right: auto;
+  }
+
+  .map-bottom-hint {
+    display: none;
+  }
+
+  .fx-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .fx-arrow {
+    align-self: center;
+    transform: rotate(90deg);
+  }
+
+  .big-amount {
+    font-size: 1.55rem;
+  }
+
+  .code-tabs {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 10px;
+  }
+
+  .tab-btn {
+    padding: 7px 10px;
+    font-size: 11px;
+  }
+
+  .link-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .link-row span {
+    white-space: normal;
   }
 }

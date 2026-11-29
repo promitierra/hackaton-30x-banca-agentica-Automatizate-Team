@@ -18,6 +18,10 @@ let currentGpsCoords = [-74.742, 5.899];
 let currentCheckpointHint = "puerto_triunfo";
 let map = null;
 let driverMarker = null;
+let driverPopup = null;
+let routeBounds = null;
+let routeFlowAnimId = null;
+let is3DView = false;
 let currentAudio = null;
 
 // Grabación de voz (Sol WebSocket + fallback Web Speech API)
@@ -407,21 +411,161 @@ function renderAdminView() {
     .join("");
 }
 
+const TRUCK_SVG = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17h4V5H2v12h3"/><path d="M20 17h2v-3.34a4 4 0 0 0-1.17-2.83L19 9h-5v8h1"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>`;
+
+function buildDriverPopupHtml(req) {
+  const statusLabel =
+    req.status === "confirmed"
+      ? "✅ Giro confirmado"
+      : req.status === "pending_approval"
+      ? "⏳ Geocerca verificada"
+      : "⛔ Fuera de geocerca / bloqueado";
+  return `
+    <div class="belo-popup-title">${req.driver_name}</div>
+    <div class="belo-popup-tag">${req.driver_belotag} · ${formatColt(req.amount_colt)}</div>
+    <div class="belo-popup-meta">
+      ${statusLabel}<br/>
+      Distancia a ${req.checkpoint_label}: <strong>${req.distance_km} km</strong> (máx ${req.radius_km} km)
+    </div>
+  `;
+}
+
 function syncMapWithRequest(req, fly) {
   if (!map || !req) return;
   const coords = req.gps_coords;
   const isOk = req.status === "pending_approval" || req.status === "confirmed";
+  if (!driverPopup) {
+    driverPopup = new mapboxgl.Popup({ offset: 22, closeButton: true });
+  }
+  driverPopup.setHTML(buildDriverPopupHtml(req));
+
   if (!driverMarker) {
     const el = document.createElement("div");
     el.className = `driver-marker ${isOk ? "status-ok" : "status-blocked"}`;
-    driverMarker = new mapboxgl.Marker({ element: el }).setLngLat(coords).addTo(map);
+    el.innerHTML = TRUCK_SVG;
+    driverMarker = new mapboxgl.Marker({ element: el })
+      .setLngLat(coords)
+      .setPopup(driverPopup)
+      .addTo(map);
   } else {
     driverMarker.getElement().className = `driver-marker ${isOk ? "status-ok" : "status-blocked"}`;
     driverMarker.setLngLat(coords);
   }
   if (fly) {
-    map.flyTo({ center: coords, zoom: isOk ? 10.8 : 8.8, speed: 1.25 });
+    map.flyTo({
+      center: coords,
+      zoom: isOk ? 10.6 : 8.8,
+      pitch: is3DView ? 48 : 22,
+      bearing: is3DView ? -14 : 0,
+      speed: 1.2,
+    });
   }
+}
+
+function fitRouteBounds() {
+  if (!map || !routeBounds) return;
+  const isMobile = window.innerWidth < 600;
+  map.fitBounds(routeBounds, {
+    padding: isMobile ? { top: 56, bottom: 56, left: 28, right: 28 } : { top: 64, bottom: 56, left: 48, right: 48 },
+    pitch: is3DView ? 45 : 18,
+    bearing: is3DView ? -12 : 0,
+    duration: 900,
+  });
+}
+
+function applyBeloMapTheme(targetMap, isDark) {
+  const style = targetMap.getStyle();
+  if (!style || !Array.isArray(style.layers)) return;
+
+  const palette = isDark
+    ? {
+        bg: "#100824",
+        water: "#080416",
+        landuse: "#180e36",
+        roadMinor: "#24174a",
+        roadMajor: "#382470",
+        motorway: "#6b42ff",
+        building: "#1e1242",
+        text: "#f1edfb",
+        halo: "#100824",
+      }
+    : {
+        bg: "#f7f5fd",
+        water: "#e5ddfb",
+        landuse: "#efeafb",
+        roadMinor: "#ffffff",
+        roadMajor: "#ddd5f5",
+        motorway: "#7a5af8",
+        building: "#e3dcf8",
+        text: "#170b4d",
+        halo: "#ffffff",
+      };
+
+  style.layers.forEach((layer) => {
+    const id = layer.id.toLowerCase();
+    try {
+      if (layer.type === "background") {
+        targetMap.setPaintProperty(layer.id, "background-color", palette.bg);
+      } else if (layer.type === "fill") {
+        if (id.includes("water")) {
+          targetMap.setPaintProperty(layer.id, "fill-color", palette.water);
+        } else if (id.includes("building")) {
+          targetMap.setPaintProperty(layer.id, "fill-color", palette.building);
+          targetMap.setPaintProperty(layer.id, "fill-opacity", 0.65);
+        } else if (id.includes("land") || id.includes("park") || id.includes("national")) {
+          targetMap.setPaintProperty(layer.id, "fill-color", palette.landuse);
+        }
+      } else if (layer.type === "line" && !id.startsWith("uc01-")) {
+        if (id.includes("motorway") || id.includes("trunk")) {
+          targetMap.setPaintProperty(layer.id, "line-color", palette.motorway);
+        } else if (id.includes("road") || id.includes("street") || id.includes("bridge")) {
+          targetMap.setPaintProperty(
+            layer.id,
+            "line-color",
+            id.includes("primary") || id.includes("secondary") ? palette.roadMajor : palette.roadMinor
+          );
+        }
+      } else if (layer.type === "symbol" && layer.layout && layer.layout["text-field"]) {
+        targetMap.setPaintProperty(layer.id, "text-color", palette.text);
+        targetMap.setPaintProperty(layer.id, "text-halo-color", palette.halo);
+      }
+    } catch {}
+  });
+}
+
+function startRouteFlowAnimation() {
+  if (routeFlowAnimId) cancelAnimationFrame(routeFlowAnimId);
+  const dashSeq = [
+    [0, 4, 3],
+    [0.5, 4, 2.5],
+    [1, 4, 2],
+    [1.5, 4, 1.5],
+    [2, 4, 1],
+    [2.5, 4, 0.5],
+    [3, 4, 0],
+    [0, 0.5, 3, 3.5],
+    [0, 1, 3, 3],
+    [0, 1.5, 3, 2.5],
+    [0, 2, 3, 2],
+    [0, 2.5, 3, 1.5],
+    [0, 3, 3, 1],
+    [0, 3.5, 3, 0.5],
+  ];
+  let step = 0;
+  let lastTs = 0;
+  function animate(ts) {
+    if (map && map.getLayer("uc01-route-flow")) {
+      if (ts - lastTs > 90) {
+        step = (step + 1) % dashSeq.length;
+        try {
+          map.setPaintProperty("uc01-route-flow", "line-dasharray", dashSeq[step]);
+        } catch {}
+        lastTs = ts;
+      }
+    }
+    routeFlowAnimId = requestAnimationFrame(animate);
+  }
+  routeFlowAnimId = requestAnimationFrame(animate);
 }
 
 function switchView(role) {
@@ -501,23 +645,54 @@ async function decideActiveRequest(approved) {
 }
 
 async function addRouteAndGeofences() {
+  applyBeloMapTheme(map, currentTheme === "dark");
+
   const resp = await fetch("./data/uc01-route.geojson");
   const routeGeojson = await resp.json();
+
+  // Calcular bounds reales del corredor Bogotá -> Medellín
+  if (!routeBounds) {
+    const b = new mapboxgl.LngLatBounds();
+    const feats = routeGeojson.type === "FeatureCollection" ? routeGeojson.features : [routeGeojson];
+    feats.forEach((f) => {
+      const g = f.geometry || f;
+      const pts = g.type === "LineString" ? g.coordinates : g.type === "MultiLineString" ? g.coordinates.flat() : [];
+      pts.forEach((pt) => b.extend(pt));
+    });
+    if (!b.isEmpty()) routeBounds = b;
+  }
+
   if (!map.getSource("uc01-route")) {
     map.addSource("uc01-route", { type: "geojson", data: routeGeojson });
     map.addLayer({
       id: "uc01-route-glow",
       type: "line",
       source: "uc01-route",
-      paint: { "line-color": "#5b2fe0", "line-width": 9, "line-opacity": 0.24 },
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": "#5b2fe0", "line-width": 12, "line-opacity": 0.25, "line-blur": 4 },
     });
     map.addLayer({
       id: "uc01-route-line",
       type: "line",
       source: "uc01-route",
-      paint: { "line-color": "#5300da", "line-width": 4 },
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": "#5300da", "line-width": 4.5, "line-opacity": 0.95 },
     });
+    map.addLayer({
+      id: "uc01-route-flow",
+      type: "line",
+      source: "uc01-route",
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: {
+        "line-color": "#00ffb2",
+        "line-width": 2.4,
+        "line-dasharray": [0, 4, 3],
+        "line-opacity": 0.95,
+      },
+    });
+    startRouteFlowAnimation();
   }
+
   if (!map.getSource("uc01-geofences")) {
     map.addSource("uc01-geofences", {
       type: "geojson",
@@ -533,13 +708,44 @@ async function addRouteAndGeofences() {
       id: "uc01-geofences-fill",
       type: "fill",
       source: "uc01-geofences",
-      paint: { "fill-color": "#00e5a0", "fill-opacity": 0.18 },
+      paint: { "fill-color": "#00e5a0", "fill-opacity": 0.2 },
     });
     map.addLayer({
       id: "uc01-geofences-stroke",
       type: "line",
       source: "uc01-geofences",
-      paint: { "line-color": "#00c489", "line-width": 2, "line-dasharray": [2, 2] },
+      paint: { "line-color": "#00e5a0", "line-width": 2.2, "line-dasharray": [2, 2] },
+    });
+  }
+
+  if (!map.getSource("uc01-waypoints")) {
+    map.addSource("uc01-waypoints", {
+      type: "geojson",
+      data: {
+        type: "FeatureCollection",
+        features: Object.values(CHECKPOINTS).map((cp) => ({
+          type: "Feature",
+          properties: { label: cp.label },
+          geometry: { type: "Point", coordinates: cp.coords },
+        })),
+      },
+    });
+    map.addLayer({
+      id: "uc01-waypoints-halo",
+      type: "circle",
+      source: "uc01-waypoints",
+      paint: { "circle-radius": 10, "circle-color": "#00ffb2", "circle-opacity": 0.28 },
+    });
+    map.addLayer({
+      id: "uc01-waypoints-dot",
+      type: "circle",
+      source: "uc01-waypoints",
+      paint: {
+        "circle-radius": 5,
+        "circle-color": "#170b33",
+        "circle-stroke-width": 2,
+        "circle-stroke-color": "#00ffb2",
+      },
     });
   }
 }
@@ -553,15 +759,20 @@ function initMap() {
     center: [-74.85, 5.45],
     zoom: 6.5,
     pitch: 20,
+    antialias: true,
   });
-  map.addControl(new mapboxgl.NavigationControl(), "bottom-right");
+  map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "bottom-right");
   map.on("style.load", addRouteAndGeofences);
   map.on("load", () => {
     [CHECKPOINTS.origen, CHECKPOINTS.puerto_triunfo, CHECKPOINTS.medellin_mayorista].forEach((cp) => {
       const el = document.createElement("div");
       el.className = "checkpoint-marker";
       el.textContent = cp.radiusKm > 0 ? `${cp.label} (${cp.radiusKm} km)` : cp.label;
-      new mapboxgl.Marker({ element: el, anchor: "bottom", offset: [0, -10] }).setLngLat(cp.coords).addTo(map);
+      el.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        map.flyTo({ center: cp.coords, zoom: 11, pitch: is3DView ? 48 : 24, speed: 1.2 });
+      });
+      new mapboxgl.Marker({ element: el, anchor: "bottom", offset: [0, -12] }).setLngLat(cp.coords).addTo(map);
     });
     const req = getActiveRequest();
     if (req) syncMapWithRequest(req, false);
@@ -679,6 +890,35 @@ document.addEventListener("DOMContentLoaded", async () => {
       );
     }
   });
+
+  // Controles Belo del mapa (Ruta completa, 3D, Camión)
+  const btnFit = document.getElementById("btn-map-fit");
+  const btn3d = document.getElementById("btn-map-3d");
+  const btnTruck = document.getElementById("btn-map-truck");
+  if (btnFit) {
+    btnFit.addEventListener("click", () => {
+      btnFit.classList.add("active");
+      if (btnTruck) btnTruck.classList.remove("active");
+      fitRouteBounds();
+    });
+  }
+  if (btn3d) {
+    btn3d.addEventListener("click", () => {
+      is3DView = !is3DView;
+      btn3d.classList.toggle("active", is3DView);
+      if (map) {
+        map.easeTo({ pitch: is3DView ? 48 : 18, bearing: is3DView ? -14 : 0, duration: 600 });
+      }
+    });
+  }
+  if (btnTruck) {
+    btnTruck.addEventListener("click", () => {
+      btnTruck.classList.add("active");
+      if (btnFit) btnFit.classList.remove("active");
+      const req = getActiveRequest();
+      if (req) syncMapWithRequest(req, true);
+    });
+  }
 
   // Modal Auth
   document.getElementById("btn-open-auth").addEventListener("click", () => openAuthModal("login"));

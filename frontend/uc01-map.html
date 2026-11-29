@@ -8,7 +8,7 @@
       href="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./belo-app-v3.css" />
+    <link rel="stylesheet" href="./belo-app-v3.css?v=4" />
   </head>
   <body>
     <!-- Barra superior oficial estilo belo.app -->
@@ -369,11 +369,23 @@
                 <div id="map"></div>
                 <div class="map-pill-overlay">
                   <span class="mint-dot"></span>
-                  <span>Bogotá → Medellín · 430.2 km · Conductor:</span>
+                  <span class="map-pill-route">Bogotá → Medellín · 430.2 km</span>
+                  <span class="map-pill-sep">·</span>
                   <strong id="hud-driver-name">Carlos R.</strong>
                 </div>
+                <div class="map-toolbar" role="toolbar" aria-label="Controles del mapa">
+                  <button id="btn-map-fit" class="map-tool-btn" type="button" title="Ver corredor completo">
+                    🗺️ Ruta
+                  </button>
+                  <button id="btn-map-3d" class="map-tool-btn" type="button" title="Alternar vista 3D">
+                    📐 3D
+                  </button>
+                  <button id="btn-map-truck" class="map-tool-btn active" type="button" title="Centrar en el camión">
+                    🚛 Camión
+                  </button>
+                </div>
                 <div class="map-bottom-hint">
-                  💡 Haz clic en cualquier punto del mapa para simular un ping GPS del camión
+                  💡 Clic en el mapa para simular ping GPS del camión
                 </div>
               </div>
             </div>
@@ -668,6 +680,6 @@
 
     <script src="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js"></script>
     <script src="./config.js"></script>
-    <script src="./belo-app-v3.js"></script>
+    <script src="./belo-app-v3.js?v=4"></script>
   </body>
 </html>
