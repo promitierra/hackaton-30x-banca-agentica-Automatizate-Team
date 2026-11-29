@@ -1,4 +1,4 @@
-# AutoPilot Financiero — Pitch UC-01b · Anticipos con liquidación
+# Belo Agent — Pitch UC-01b · Anticipos con liquidación
 
 **Status**: DRAFT — 2026-11-29. Pitch de 2 minutos alineado a UC-01b; falta revisión del equipo. Solo afirma lo que el código y los tests respaldan (ver «Lo que no decimos»). Reemplaza la versión freelancer, que sigue en el historial de git.
 
@@ -8,7 +8,7 @@ Un negocio con equipo de campo le adelanta plata al vendedor para el viaje. Cuan
 
 ## La solución
 
-**AutoPilot Financiero** es un agente de IA sobre Belo que **gira el anticipo y liquida el viaje**. El dueño define las reglas una sola vez; el agente ejecuta, explica cada movimiento y **pide permiso cuando sale plata**.
+**Belo Agent** (antes AutoPilot Financiero) es un agente de IA sobre Belo que **gira el anticipo y liquida el viaje**. El dueño define las reglas una sola vez; el agente ejecuta, explica cada movimiento y **pide permiso cuando sale plata**.
 
 La clave: **el modelo no calcula ni aprueba**. Los montos los calcula código determinístico; la aprobación llega por la app, nunca por el modelo.
 
