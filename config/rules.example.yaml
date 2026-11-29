@@ -1,8 +1,8 @@
-# AutoPilot Financiero — User Rules
+# Kipu — User Rules
 # Copy to config/rules.yaml and adjust to your needs.
 
 agent:
-  name: "My AutoPilot"
+  name: "My Kipu"
   currency: "USDC"          # Base currency for calculations
   language: "es"            # Language for summaries: es | en
 

@@ -1,4 +1,4 @@
-# AutoPilot Financiero — Architecture
+# Kipu — Architecture
 
 > Describes what is in `src/` on `main` at `c941c4d` (verified 2026-11-28 by reading the code).
 > The four-role Agent Farm from Gandhi Olavi Rojas' architecture document is the **target design** and is not built; see [Target design](#target-design-not-built).
@@ -142,7 +142,7 @@ Also planned and absent from `src/`: a real Belo client (preview → confirm, `a
 
 Per Ángela Ocando's framework:
 - **Hook / Problem** (20s): "Un freelancer LATAM pierde 1 hora por quincena manejando su plata a mano"
-- **Value prop** (20s): "AutoPilot la maneja por él — con sus reglas, su aprobación y lenguaje simple"
+- **Value prop** (20s): "Kipu la maneja por él — con sus reglas, su aprobación y lenguaje simple"
 - **Live Demo** (50s): ingreso → split → pago suscripción → cobro raro → aprobación humana
 - **Tech / Impact** (15s): Agent Farm + Belo MCP + 12M freelancers LATAM
 - **Team & Closing** (15s): Automatizate — 5 builders

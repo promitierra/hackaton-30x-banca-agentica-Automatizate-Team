@@ -1,4 +1,4 @@
-# Roadmap — AutoPilot Financiero
+# Roadmap — Kipu
 
 <!-- Formato normativo: RFC 2119 (MUST/SHOULD/MAY) + Gherkin (GIVEN/WHEN/THEN) +
      SemVer para versionar el plan. `Specs/Tasks/Log` vive en odd/tasks/*.md, no aquí. -->

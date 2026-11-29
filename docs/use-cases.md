@@ -1,4 +1,4 @@
-# Casos de uso — AutoPilot Financiero
+# Casos de uso — Kipu
 
 > Ideas propuestas por **Gandhi Olavi Rojas** (Arquitecto de sistemas, Equipo Automatizate)
 > durante el Hackathon 30X × Belo · Nov 27–29, 2026.
@@ -20,7 +20,7 @@ recurrentes:
 Resultado: demoras, errores de digitación, anticipos que quedan sin legalizar y gastos
 no autorizados que se "cuelan" en la rendición.
 
-### Solución con AutoPilot
+### Solución con Kipu
 
 Un agente con acceso a Belo MCP que opera dentro de límites estrictos definidos por la
 empresa:
@@ -172,7 +172,7 @@ deteniendo un desarrollo delegado sin que haya un humano disponible para recarga
 Hoy la única solución es que el humano esté despierto o que la tarea falle y se
 pierda el contexto acumulado.
 
-### Solución con AutoPilot
+### Solución con Kipu
 
 Un **Agente Tesorero** (o el Orquestador con permisos de tesorería) que puede ejecutar
 recargas de tokens de forma autónoma, dentro de un presupuesto y una política definidos:
@@ -239,7 +239,7 @@ Farm reanuda sin intervención humana
 ### Por qué esto es innovador
 
 Este caso de uso convierte la **meta-problema del hackathon en un producto**: la granja
-de agentes que construimos para AutoPilot Financiero PUEDE autopagarse para seguir
+de agentes que construimos para Kipu PUEDE autopagarse para seguir
 corriendo. Es el agente que se financia a sí mismo, con controles y auditoría total.
 
 Cita del pitch: *"El agente que nunca duerme — y que tampoco se queda sin fondos."*
@@ -255,7 +255,7 @@ Cita del pitch: *"El agente que nunca duerme — y que tampoco se queda sin fond
 
 ## Notas de implementación para el Demo Day
 
-Ambos casos comparten el mismo núcleo de AutoPilot Financiero:
+Ambos casos comparten el mismo núcleo de Kipu:
 
 | Componente | UC-01 Anticipos | UC-02 Tesorero |
 |---|---|---|

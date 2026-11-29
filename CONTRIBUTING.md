@@ -1,4 +1,4 @@
-# Contribuir a AutoPilot Financiero
+# Contribuir a Kipu
 
 <!-- Estándar: GitHub reconoce CONTRIBUTING.md y muestra el enlace en el PR.
      Commits: Conventional Commits 1.0.0 (https://www.conventionalcommits.org/).

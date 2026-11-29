@@ -4,7 +4,7 @@
 
 ## Project overview
 
-**AutoPilot Financiero** es un agente de IA construido sobre Claude + Belo MCP que automatiza
+**Kipu** es un agente de IA construido sobre Claude + Belo MCP que automatiza
 los flujos financieros de freelancers latinoamericanos: recibir ingresos, dividir fondos por
 reglas del usuario, pagar suscripciones y escalar al humano cuando aparece algo inusual.
 

@@ -1,4 +1,4 @@
-# AutoPilot Financiero · Hackathon 30X × Belo
+# Kipu · Hackathon 30X × Belo
 
 > An AI agent that pays, saves, and invests for you — with clear rules, human approval, and a plain-language explanation of every move.
 
@@ -12,7 +12,7 @@ Freelancers and entrepreneurs in Latin America manage money across multiple curr
 
 ## The Solution
 
-**AutoPilot Financiero** is an AI agent built on Claude + Belo's MCP that automates those financial workflows. The person defines the rules once; the agent executes, explains, and asks for approval when something important needs to happen.
+**Kipu** is an AI agent built on Claude + Belo's MCP that automates those financial workflows. The person defines the rules once; the agent executes, explains, and asks for approval when something important needs to happen.
 
 ```
 Income arrives  →  Agent splits funds by rules  →  Agent requests approval for each move
@@ -46,7 +46,7 @@ A freelancer receives a payment of 2 000 USDC. The agent:
 └───────────────────┬─────────────────────────────┘
                     │
 ┌───────────────────▼─────────────────────────────┐
-│              AutoPilot Agent (Claude)           │
+│               Kipu Agent (Claude)               │
 │  ┌─────────────┐  ┌───────────┐  ┌──────────┐  │
 │  │ Rule Engine │  │ Approvals │  │ Narrator │  │
 │  └──────┬──────┘  └─────┬─────┘  └────┬─────┘  │
