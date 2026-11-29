@@ -41,8 +41,10 @@ class AutoPilotAgent:
         self._rules = RuleEngine(rules_path)
         self._tools = AgentTools(self._belo, self._rules)
         self._conversation: list[dict] = []
+        self._pending_explanation: str | None = None
 
     def chat(self, user_message: str) -> str:
+        self._pending_explanation = None
         self._conversation.append({"role": "user", "content": user_message})
 
         while True:
@@ -78,6 +80,7 @@ class AutoPilotAgent:
                     # Check if Claude is requesting human approval — pause for CLI interaction
                     if block.name == "request_human_approval":
                         approval_requested = True
+                        self._pending_explanation = str(block.input.get("operation_summary", ""))
 
                     tool_results.append({
                         "type": "tool_result",
@@ -96,6 +99,10 @@ class AutoPilotAgent:
                 break
 
         return "Algo salió mal. Por favor intentá de nuevo."
+
+    def pending_explanation(self) -> str | None:
+        """Devuelve el texto que debe explicarse por voz antes de pedir aprobación."""
+        return self._pending_explanation
 
     def confirm_approval(self, approved: bool) -> str:
         """Called after the user responds to an approval request."""
