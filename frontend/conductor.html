@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="light">
+<html lang="es">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,213 +7,147 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Fragment+Mono&family=Inter:ital,opsz,wght@0,14..32,300..900;1,14..32,300..900&family=Sofia+Sans+Extra+Condensed:wght@700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Fragment+Mono&family=Inter:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/belo-app-v3.css?v=5" />
+    <link rel="stylesheet" href="/belo-webapp.css?v=6" />
   </head>
   <body>
-    <header class="belo-nav">
-      <div class="belo-nav-inner">
-        <div class="belo-brand-left">
-          <img src="/design/logos/belo-wordmark.svg" alt="belo" class="belo-logo-img" />
-          <span id="nav-company-name" class="kicker-badge">Organización</span>
+    <div class="bw-top-bar-line"></div>
+    <div class="bw-shell">
+      <aside class="bw-sidebar">
+        <div>
+          <a href="/conductor" class="bw-brand">
+            <img src="/design/logos/belo-wordmark.svg" alt="belo" class="bw-logo" />
+            <span class="bw-badge">Conductor</span>
+          </a>
+
+          <div class="bw-nav-group">
+            <span class="bw-nav-label">Mi Ruta</span>
+            <a href="/conductor" class="bw-nav-link active">🎙️ Solicitar Anticipo</a>
+            <a href="/app" class="bw-nav-link">← Mi Cuenta Personal</a>
+          </div>
         </div>
 
-        <div class="belo-nav-right">
-          <a href="/app" class="bh-nav-account" style="text-decoration: none">← Mi Cuenta Personal</a>
-          <span id="user-pill-label" class="addr-tag">@conductor</span>
-          <button id="btn-logout" class="bh-nav-theme" type="button">Cerrar sesión</button>
-          <button id="btn-theme" class="bh-nav-theme" type="button">Modo oscuro</button>
-        </div>
-      </div>
-    </header>
-
-    <main class="bh-hero" style="padding-top: 26px">
-      <div class="bh-bg-glow" aria-hidden="true"></div>
-      <div class="bh-phone-bloom" aria-hidden="true"></div>
-
-      <div class="bh-stage">
-        <!-- Columna izquierda: Saldo de ruta y última solicitud -->
-        <aside class="bh-vitals-tray" aria-label="Estado de cuenta y solicitud">
-          <div class="bh-vital-card">
-            <div class="bh-vital-top">
-              <span class="bh-vital-label">Recibido en ruta</span>
-              <span class="bh-status-pill is-mint">Fee $0</span>
-            </div>
-            <strong id="drv-balance" class="bh-vital-value">0 COLt</strong>
-            <div class="bh-vital-footer">
-              <span id="drv-tag" class="bh-vital-sub">@conductor_01</span>
+        <div class="bw-sidebar-foot">
+          <div class="bw-user-box">
+            <div id="side-avatar" class="bw-avatar">C</div>
+            <div class="bw-user-meta">
+              <strong id="side-name">Conductor</strong>
+              <span id="side-tag">@conductor</span>
             </div>
           </div>
+          <button id="btn-logout" class="bw-link-mint" type="button" style="text-align: left">
+            Cerrar sesión
+          </button>
+        </div>
+      </aside>
 
-          <div class="bh-vital-card">
-            <div class="bh-vital-top">
-              <span class="bh-vital-label">Última solicitud</span>
-              <button id="btn-play-driver-sol" type="button" class="bh-mini-audio" title="Escuchar respuesta de Sol">
-                🔊
+      <main class="bw-main">
+        <div class="bw-page-head">
+          <div>
+            <h1 id="org-title" class="bw-h1">Anticipos en ruta</h1>
+            <p class="bw-sub">Habla con Sol, escribe o elige una tarjeta rápida. Desembolso directo a tu $belotag ($0 fee).</p>
+          </div>
+          <button id="btn-live-gps" class="bw-btn-ghost" type="button">📡 Compartir GPS real</button>
+        </div>
+
+        <div class="bw-grid-2">
+          <!-- Izquierda: Interfaz de Sol (Voz | Escribir | Tarjetas) -->
+          <section class="bw-card">
+            <div class="bw-row">
+              <div class="bw-tabs" role="tablist">
+                <button type="button" class="bw-tab active" data-mode="voz">🎙️ Voz</button>
+                <button type="button" class="bw-tab" data-mode="escribir">⌨️ Escribir</button>
+                <button type="button" class="bw-tab" data-mode="tarjetas">⚡ Tarjetas</button>
+              </div>
+              <span id="drv-trip" class="bw-pill bw-pill-ok">VIAJE-BOG-MED-042</span>
+            </div>
+
+            <!-- MODO VOZ -->
+            <div id="mode-voz">
+              <div class="bw-orb-stage">
+                <button id="btn-voice-sol" class="bw-orb-btn" type="button" aria-label="Hablar con Sol">
+                  <span class="bw-orb-core" aria-hidden="true"></span>
+                  <span class="bw-orb-mic" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                      <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                      <line x1="12" x2="12" y1="19" y2="22" />
+                    </svg>
+                  </span>
+                </button>
+                <p id="voice-hint" class="bw-sub" style="margin: 0; text-align: center; color: #fff; font-weight: 600">
+                  Toca la esfera para hablar con Sol
+                </p>
+              </div>
+              <div class="bw-list-row">
+                <span id="sol-orb-transcript" style="font-size: 13px; color: var(--bw-muted)">
+                  "Hola, dime dónde estás y cuánto necesitas para validar tu geocerca."
+                </span>
+                <button id="btn-play-sol" type="button" class="bw-btn-ghost" style="padding: 7px 12px">🔊</button>
+              </div>
+            </div>
+
+            <!-- MODO ESCRIBIR -->
+            <div id="mode-escribir" hidden style="display: flex; flex-direction: column; gap: 12px">
+              <div id="chat-feed" style="display: flex; flex-direction: column; gap: 8px; max-height: 240px; overflow-y: auto"></div>
+              <form id="conductor-form" style="display: flex; gap: 8px">
+                <input id="conductor-input" class="bw-input" type="text" placeholder="Ej: Estoy en Puerto Triunfo, necesito 350.000..." />
+                <button class="bw-btn-mint" type="submit" style="padding: 10px 18px">Enviar &rsaquo;</button>
+              </form>
+            </div>
+
+            <!-- MODO TARJETAS -->
+            <div id="mode-tarjetas" hidden style="display: flex; flex-direction: column; gap: 10px">
+              <button type="button" class="bw-list-row prompt-chip" style="cursor: pointer; width: 100%; text-align: left"
+                data-coords="-74.742,5.899" data-checkpoint="puerto_triunfo"
+                data-msg="Estoy en Puerto Triunfo, necesito 350.000 para combustible y peajes.">
+                <div><strong style="color:#fff">Puerto Triunfo · 350.000 COLt</strong><div style="font-size:12px; color:var(--bw-muted)">En zona (0.55 km) · Combustible y peajes</div></div>
+                <span class="bw-pill bw-pill-ok">Solicitar &rsaquo;</span>
+              </button>
+              <button type="button" class="bw-list-row prompt-chip" style="cursor: pointer; width: 100%; text-align: left"
+                data-coords="-75.263,6.136" data-checkpoint="medellin_mayorista"
+                data-msg="Ya llegué a Medellín, necesito 650.000 pesos.">
+                <div><strong style="color:#fff">Marinilla · 650.000 COLt</strong><div style="font-size:12px; color:var(--bw-muted)">Fuera de zona (36.6 km) · Probar bloqueo GPS</div></div>
+                <span class="bw-pill bw-pill-err">Simular &rsaquo;</span>
+              </button>
+              <button type="button" class="bw-list-row prompt-chip" style="cursor: pointer; width: 100%; text-align: left"
+                data-coords="-75.588,6.187" data-checkpoint="medellin_mayorista"
+                data-msg="Llegué a Medellín Central Mayorista, por favor liquida el viaje con mis gastos.">
+                <div><strong style="color:#fff">Medellín Mayorista · 380.000 COLt</strong><div style="font-size:12px; color:var(--bw-muted)">En zona (0.32 km) · Liquidación UC-01b</div></div>
+                <span class="bw-pill bw-pill-ok">Liquidar &rsaquo;</span>
               </button>
             </div>
-            <div id="drv-req-header" class="bh-req-header"></div>
-            <p id="drv-req-explanation" class="bh-req-desc"></p>
-          </div>
-        </aside>
+          </section>
 
-        <!-- Centro: Teléfono Belo del Conductor -->
-        <div class="bh-phone-wrap" aria-label="App móvil de belo del conductor">
-          <div class="bh-phone">
-            <div class="bh-phone-screen">
-              <div class="bh-ios-bar" aria-hidden="true">
-                <span class="bh-ios-time">9:41</span>
-                <div class="bh-dynamic-island"></div>
-                <div class="bh-ios-status">
-                  <span>5G</span>
-                  <span class="bh-battery"></span>
-                </div>
+          <!-- Derecha: Saldo recibido, GPS y Última Solicitud -->
+          <div style="display: flex; flex-direction: column; gap: 20px">
+            <section class="bw-card bw-card-violet">
+              <div class="bw-row">
+                <span style="font-size: 12px; font-weight: 700; opacity: 0.85">RECIBIDO EN RUTA</span>
+                <span id="drv-gps-readout" class="bw-pill" style="background: rgba(18,18,20,0.45); color: #2bf0a8">GPS: -74.742, 5.899</span>
               </div>
+              <p id="drv-balance" class="bw-amount">0 COLt</p>
+              <span id="drv-tag" style="font-family: var(--bw-mono); font-size: 12.5px; opacity: 0.9">@conductor_01</span>
+            </section>
 
-              <div class="bh-phone-appbar">
-                <div class="bh-driver-id">
-                  <span class="bh-avatar-smile" aria-hidden="true">◡</span>
-                  <div class="bh-ai-id-copy">
-                    <strong class="bh-ai-name">Sol · belo AI</strong>
-                    <span id="drv-name" class="bh-ai-driver">Conductor</span>
-                  </div>
-                </div>
-                <span id="drv-trip" class="bh-trip-pill">VIAJE-BOG-MED-042</span>
+            <section class="bw-card">
+              <div class="bw-row">
+                <h2 style="font-size: 17px; margin: 0">Estado de tu solicitud</h2>
+                <span id="drv-req-pill" class="bw-pill bw-pill-wait">Pendiente</span>
               </div>
-
-              <div class="bh-phone-meta-row">
-                <span class="bh-meta-label">Anticipo estimado</span>
-                <span class="bh-meta-amount">
-                  <strong id="phone-preview-amount">350.000</strong>
-                  <span class="bh-currency-pill">COLt</span>
-                </span>
-              </div>
-
-              <!-- Selector 3 modos sin saturar -->
-              <div class="bh-comm-switch" role="tablist">
-                <button type="button" class="bh-comm-tab active" data-comm-mode="voz">🎙️ Voz</button>
-                <button type="button" class="bh-comm-tab" data-comm-mode="escribir">⌨️ Escribir</button>
-                <button type="button" class="bh-comm-tab" data-comm-mode="tarjetas">⚡ Tarjetas</button>
-              </div>
-
-              <!-- MODO VOZ (Esfera orgánica sin cuadrado) -->
-              <div id="bh-mode-voz" class="bh-mode-panel">
-                <div class="sol-orb-stage">
-                  <button id="btn-voice-sol" class="sol-orb-btn" type="button" aria-label="Hablar con Sol">
-                    <span class="sol-orb-ring" aria-hidden="true"></span>
-                    <span class="sol-orb-core" aria-hidden="true">
-                      <span class="sol-orb-blob sol-blob-a"></span>
-                      <span class="sol-orb-blob sol-blob-b"></span>
-                      <span class="sol-orb-grain"></span>
-                    </span>
-                    <span class="sol-orb-icon" aria-hidden="true">
-                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-                        <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                        <line x1="12" x2="12" y1="19" y2="22" />
-                      </svg>
-                    </span>
-                  </button>
-                  <p id="voice-hint" class="sol-orb-status">Toca la esfera para hablar con Sol</p>
-                </div>
-
-                <div class="bh-msg-ai sol-voice-reply">
-                  <div class="bh-audio-bar">
-                    <button id="btn-play-orb-reply" type="button" class="bh-play-btn" title="Reproducir audio">▶</button>
-                    <div class="bh-wave" aria-hidden="true">
-                      <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-                    </div>
-                    <span class="bh-audio-dur">0:05</span>
-                  </div>
-                  <p id="sol-orb-transcript" class="sol-orb-transcript">
-                    "Hola, dime dónde estás y cuánto necesitas para validar tu geocerca."
-                  </p>
-                </div>
-              </div>
-
-              <!-- MODO ESCRIBIR -->
-              <div id="bh-mode-escribir" class="bh-mode-panel" hidden>
-                <div id="bh-chat-feed" class="bh-chat-feed"></div>
-                <form id="conductor-form" class="bh-composer-wrap">
-                  <div class="bh-composer">
-                    <textarea
-                      id="conductor-input"
-                      class="bh-composer-input"
-                      rows="1"
-                      placeholder="Ej: Estoy en Puerto Triunfo, necesito 350.000..."
-                    ></textarea>
-                    <button id="btn-send-request" class="bh-send-icon-btn" type="submit" aria-label="Enviar">↑</button>
-                  </div>
-                </form>
-              </div>
-
-              <!-- MODO TARJETAS -->
-              <div id="bh-mode-tarjetas" class="bh-mode-panel" hidden>
-                <div class="bh-cards-stack">
-                  <button
-                    class="bh-scenario-card prompt-chip active"
-                    data-coords="-74.742,5.899"
-                    data-checkpoint="puerto_triunfo"
-                    data-amount="350.000"
-                    data-msg="Estoy en Puerto Triunfo, necesito 350.000 para combustible y peajes."
-                    type="button"
-                  >
-                    <div class="bh-sc-top"><strong>Puerto Triunfo</strong><span class="bh-sc-badge is-ok">En zona</span></div>
-                    <div class="bh-sc-meta">Anticipo combustible y peajes</div>
-                    <div class="bh-sc-bottom"><span class="bh-sc-amt">350.000 COLt</span><span class="bh-sc-go">Solicitar →</span></div>
-                  </button>
-
-                  <button
-                    class="bh-scenario-card prompt-chip"
-                    data-coords="-75.263,6.136"
-                    data-checkpoint="medellin_mayorista"
-                    data-amount="650.000"
-                    data-msg="Ya llegué a Medellín, necesito 650.000 pesos."
-                    type="button"
-                  >
-                    <div class="bh-sc-top"><strong>Marinilla (Desvío)</strong><span class="bh-sc-badge is-err">Fuera zona</span></div>
-                    <div class="bh-sc-meta">Probar bloqueo GPS + tope</div>
-                    <div class="bh-sc-bottom"><span class="bh-sc-amt">650.000 COLt</span><span class="bh-sc-go">Simular →</span></div>
-                  </button>
-
-                  <button
-                    class="bh-scenario-card prompt-chip"
-                    data-coords="-75.588,6.187"
-                    data-checkpoint="medellin_mayorista"
-                    data-amount="380.000"
-                    data-msg="Llegué a Medellín Central Mayorista, por favor liquida el viaje con mis gastos."
-                    type="button"
-                  >
-                    <div class="bh-sc-top"><strong>Medellín Mayorista</strong><span class="bh-sc-badge is-ok">En zona</span></div>
-                    <div class="bh-sc-meta">Liquidación final UC-01b</div>
-                    <div class="bh-sc-bottom"><span class="bh-sc-amt">380.000 COLt</span><span class="bh-sc-go">Liquidar →</span></div>
-                  </button>
-                </div>
-              </div>
-
-              <div class="bh-home-indicator" aria-hidden="true"></div>
-            </div>
+              <strong id="drv-req-title" style="font-size: 18px">—</strong>
+              <p id="drv-req-desc" class="bw-sub" style="margin: 0">Aún no has enviado solicitudes en esta ruta.</p>
+            </section>
           </div>
         </div>
-
-        <!-- Columna derecha: Ubicación GPS en vivo -->
-        <aside class="bh-gps-card" aria-label="Telemetría GPS en vivo">
-          <div class="bh-gps-copy">
-            <div class="bh-gps-title">Ubicación GPS en vivo</div>
-            <div id="drv-gps-readout" class="bh-gps-coords">GPS: -74.7420, 5.8990</div>
-            <div id="drv-req-meta" class="bh-gps-meta">Smart Contract activo · Fee $0</div>
-            <button id="btn-live-gps" type="button" class="bh-live-gps-btn">📡 Compartir GPS real</button>
-          </div>
-        </aside>
-      </div>
-    </main>
+      </main>
+    </div>
 
     <script src="/belo-session.js"></script>
     <script>
       document.addEventListener("DOMContentLoaded", async () => {
-        BeloApp.initTheme("btn-theme");
         const sess = BeloApp.requireSession(["conductor"]);
         if (!sess) return;
 
@@ -228,19 +162,17 @@
         let isRecording = false;
         let browserRec = null;
 
-        function switchCommMode(mode) {
-          document.querySelectorAll(".bh-comm-tab").forEach((t) => {
-            t.classList.toggle("active", t.dataset.commMode === mode);
+        document.querySelectorAll("[data-mode]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const m = btn.dataset.mode;
+            document.querySelectorAll("[data-mode]").forEach((b) => b.classList.toggle("active", b === btn));
+            ["voz", "escribir", "tarjetas"].forEach((k) => {
+              document.getElementById(`mode-${k}`).hidden = k !== m;
+            });
           });
-          document.getElementById("bh-mode-voz").hidden = mode !== "voz";
-          document.getElementById("bh-mode-escribir").hidden = mode !== "escribir";
-          document.getElementById("bh-mode-tarjetas").hidden = mode !== "tarjetas";
-        }
-        document.querySelectorAll(".bh-comm-tab").forEach((t) => {
-          t.addEventListener("click", () => switchCommMode(t.dataset.commMode));
         });
 
-        async function refreshConductor() {
+        async function refresh() {
           const state = await BeloApp.apiJson("/api/state");
           const user = (state.users || []).find((u) => u.belotag === sess.belotag);
           if (!user || !user.contract_accepted) {
@@ -248,33 +180,33 @@
             return;
           }
           const drv = (state.drivers || []).find((d) => d.belotag === sess.belotag);
-          document.getElementById("nav-company-name").textContent = state.company.name;
-          document.getElementById("user-pill-label").textContent = `${user.belotag} · conductor`;
-          document.getElementById("drv-name").textContent = user.name;
-          document.getElementById("drv-tag").textContent = user.belotag;
+          document.getElementById("org-title").textContent = `${state.company.name} · Ruta`;
+          document.getElementById("side-avatar").textContent = (user.name || "C")[0].toUpperCase();
+          document.getElementById("side-name").textContent = user.name;
+          document.getElementById("side-tag").textContent = user.belotag;
+          document.getElementById("drv-tag").textContent = `${user.belotag} · $0 comisión`;
           document.getElementById("drv-trip").textContent = user.trip_id || "VIAJE-BOG-MED-042";
           document.getElementById("drv-balance").textContent = BeloApp.formatColt(drv ? drv.balance_colt : 0);
 
           const latest = (state.pending_requests || []).find((r) => r.driver_belotag === sess.belotag);
           if (latest) {
             latestExplanation = latest.explanation_es;
-            document.getElementById("drv-req-header").innerHTML = `
-              <div class="bh-req-row">
-                <strong>${BeloApp.formatColt(latest.amount_colt)}</strong>
-                <span class="pill ${latest.status === "confirmed" ? "pill-ok" : latest.status === "pending_approval" ? "pill-wait" : "pill-err"}">${latest.status}</span>
-              </div>
-              <span class="bh-req-loc">${latest.checkpoint_label}</span>`;
-            document.getElementById("drv-req-explanation").textContent = latest.explanation_es;
+            document.getElementById("drv-req-title").textContent = `${BeloApp.formatColt(latest.amount_colt)} · ${latest.checkpoint_label}`;
+            document.getElementById("drv-req-desc").textContent = latest.explanation_es;
             document.getElementById("sol-orb-transcript").textContent = latest.explanation_es;
+            const p = document.getElementById("drv-req-pill");
+            p.textContent = latest.status;
+            p.className = `bw-pill ${latest.status === "confirmed" ? "bw-pill-ok" : latest.status === "pending_approval" ? "bw-pill-wait" : "bw-pill-err"}`;
           }
         }
 
         async function sendRequest(msg) {
-          const feed = document.getElementById("bh-chat-feed");
-          const uBubble = document.createElement("div");
-          uBubble.className = "bh-msg-user";
-          uBubble.textContent = msg;
-          feed.appendChild(uBubble);
+          const feed = document.getElementById("chat-feed");
+          const u = document.createElement("div");
+          u.className = "bw-list-row";
+          u.style.background = "rgba(98,38,255,0.22)";
+          u.textContent = `Tú: ${msg}`;
+          feed.appendChild(u);
 
           const res = await BeloApp.apiJson("/api/agent/request", "POST", {
             driver_belotag: sess.belotag,
@@ -284,15 +216,14 @@
           });
           if (res.request) {
             latestExplanation = res.request.explanation_es;
-            document.getElementById("phone-preview-amount").textContent = Number(res.request.amount_colt).toLocaleString("es-CO");
-            const aiBubble = document.createElement("div");
-            aiBubble.className = "bh-msg-ai";
-            aiBubble.textContent = res.request.explanation_es;
-            feed.appendChild(aiBubble);
+            const a = document.createElement("div");
+            a.className = "bw-list-row";
+            a.textContent = `Sol: ${res.request.explanation_es}`;
+            feed.appendChild(a);
             feed.scrollTop = feed.scrollHeight;
             BeloApp.speakWithSol(res.request.explanation_es);
           }
-          await refreshConductor();
+          await refresh();
         }
 
         document.getElementById("conductor-form").addEventListener("submit", (e) => {
@@ -313,30 +244,20 @@
           });
         });
 
-        document.getElementById("btn-play-driver-sol").addEventListener("click", () => BeloApp.speakWithSol(latestExplanation));
-        document.getElementById("btn-play-orb-reply").addEventListener("click", () => BeloApp.speakWithSol(latestExplanation));
+        document.getElementById("btn-play-sol").addEventListener("click", () => BeloApp.speakWithSol(latestExplanation));
 
-        // Voz con Web Speech API (es-CO)
         const orbBtn = document.getElementById("btn-voice-sol");
         const voiceHint = document.getElementById("voice-hint");
         orbBtn.addEventListener("click", () => {
-          if (isRecording && browserRec) {
-            browserRec.stop();
-            return;
-          }
+          if (isRecording && browserRec) { browserRec.stop(); return; }
           const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-          if (!SR) {
-            voiceHint.textContent = "Usa Escribir o Tarjetas en este navegador";
-            return;
-          }
+          if (!SR) { voiceHint.textContent = "Usa Escribir o Tarjetas en este navegador"; return; }
           browserRec = new SR();
           browserRec.lang = "es-CO";
           browserRec.onresult = (ev) => {
             const text = Array.from(ev.results).map((r) => r[0].transcript).join(" ");
             voiceHint.textContent = `"${text}"`;
-            if (ev.results[ev.results.length - 1].isFinal) {
-              sendRequest(text);
-            }
+            if (ev.results[ev.results.length - 1].isFinal) sendRequest(text);
           };
           browserRec.onend = () => {
             isRecording = false;
@@ -349,19 +270,16 @@
           browserRec.start();
         });
 
-        // GPS Real-Time
         let watchId = null;
         const gpsBtn = document.getElementById("btn-live-gps");
         gpsBtn.addEventListener("click", () => {
           if (watchId !== null) {
             navigator.geolocation.clearWatch(watchId);
             watchId = null;
-            gpsBtn.classList.remove("active");
             gpsBtn.textContent = "📡 Compartir GPS real";
             return;
           }
           if (!navigator.geolocation) return;
-          gpsBtn.classList.add("active");
           gpsBtn.textContent = "📡 GPS en vivo activo";
           watchId = navigator.geolocation.watchPosition(
             async (pos) => {
@@ -373,17 +291,13 @@
                 source: "device",
               });
             },
-            () => {
-              gpsBtn.classList.remove("active");
-              gpsBtn.textContent = "📡 Permiso GPS denegado";
-              watchId = null;
-            },
+            () => { gpsBtn.textContent = "📡 Permiso GPS denegado"; watchId = null; },
             { enableHighAccuracy: true, maximumAge: 5000 }
           );
         });
 
-        await refreshConductor();
-        setInterval(refreshConductor, 4000);
+        await refresh();
+        setInterval(refresh, 4000);
       });
     </script>
   </body>

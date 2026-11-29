@@ -1,185 +1,156 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="light">
+<html lang="es">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Consola Belo Empresas | Admin &amp; Supervisor</title>
+    <title>Belo Empresas | Consola Admin &amp; Supervisor</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Fragment+Mono&family=Inter:ital,opsz,wght@0,14..32,300..900;1,14..32,300..900&family=Sofia+Sans+Extra+Condensed:wght@700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Fragment+Mono&family=Inter:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <link href="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css" rel="stylesheet" />
-    <link rel="stylesheet" href="/belo-app-v3.css?v=5" />
+    <link rel="stylesheet" href="/belo-webapp.css?v=6" />
   </head>
   <body>
-    <header class="belo-nav">
-      <div class="belo-nav-inner">
-        <div class="belo-brand-left">
-          <img src="/design/logos/belo-wordmark.svg" alt="belo" class="belo-logo-img" />
-          <span id="nav-company-name" class="kicker-badge">Belo Empresas</span>
-        </div>
+    <div class="bw-top-bar-line"></div>
+    <div class="bw-shell">
+      <aside class="bw-sidebar">
+        <div>
+          <a href="/admin" class="bw-brand">
+            <img src="/design/logos/belo-wordmark.svg" alt="belo" class="bw-logo" />
+            <span class="bw-badge">Empresas</span>
+          </a>
 
-        <div class="belo-nav-right">
-          <a href="/app" class="bh-nav-account" style="text-decoration: none">← Mi Cuenta Personal</a>
-          <span id="user-pill-label" class="addr-tag">@admin</span>
-          <button id="btn-logout" class="bh-nav-theme" type="button">Cerrar sesión</button>
-          <button id="btn-theme" class="bh-nav-theme" type="button">Modo oscuro</button>
-        </div>
-      </div>
-    </header>
-
-    <main class="ba-shell">
-      <div class="bh-bg-glow" aria-hidden="true"></div>
-
-      <section class="ba-console" aria-label="Consola Belo Empresas">
-        <header class="ba-console-bar">
-          <div id="request-pills" class="ba-request-pills"></div>
-          <div class="ba-header-actions">
-            <div class="ba-balance-pill">
-              <span class="bh-mint-dot" aria-hidden="true"></span>
-              <span class="ba-balance-label">Tesorería</span>
-              <strong id="admin-fleet-balance" class="ba-balance-val">3.500.000 COLt</strong>
-            </div>
-            <button id="btn-reset-demo" class="ba-icon-btn" type="button" title="Reiniciar estado">↻</button>
+          <div class="bw-nav-group">
+            <span class="bw-nav-label">Operación</span>
+            <button type="button" class="bw-nav-link active" data-tab="decision">✅ Aprobaciones HITL</button>
+            <button type="button" class="bw-nav-link" data-tab="team">👥 Equipo &amp; PINs</button>
+            <button type="button" class="bw-nav-link" data-tab="governance">🤖 Gobernanza IA</button>
+            <button type="button" class="bw-nav-link" data-tab="audit">📜 Auditoría</button>
           </div>
-        </header>
 
-        <div class="ba-console-body">
-          <!-- Izquierda: Mapa Asset Tracking en vivo -->
-          <div class="ba-pane-map">
+          <div class="bw-nav-group">
+            <span class="bw-nav-label">Cambiar espacio</span>
+            <a href="/app" class="bw-nav-link">← Mi Cuenta Personal</a>
+            <a href="/login?tab=org" class="bw-nav-link">+ Nueva Organización</a>
+          </div>
+        </div>
+
+        <div class="bw-sidebar-foot">
+          <div class="bw-user-box">
+            <div id="side-avatar" class="bw-avatar">A</div>
+            <div class="bw-user-meta">
+              <strong id="side-name">Admin</strong>
+              <span id="side-tag">@admin_flota</span>
+            </div>
+          </div>
+          <button id="btn-logout" class="bw-link-mint" type="button" style="text-align: left">
+            Cerrar sesión
+          </button>
+        </div>
+      </aside>
+
+      <main class="bw-main">
+        <div class="bw-page-head">
+          <div>
+            <h1 id="org-title" class="bw-h1">Transportes Promitierra</h1>
+            <p class="bw-sub">Monitoreo GPS Asset Tracking, aprobación humana y gobernanza asistida por IA.</p>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px">
+            <span class="bw-pill bw-pill-ok">Tesorería: <strong id="admin-fleet-balance">3.500.000 COLt</strong></span>
+            <button id="btn-reset" class="bw-btn-ghost" type="button" style="padding: 7px 12px" title="Reiniciar">↻</button>
+          </div>
+        </div>
+
+        <div class="bw-admin-split">
+          <!-- Izquierda: Mapa Mapbox Dark Asset Tracking -->
+          <div class="bw-map-box">
             <div id="map"></div>
-            <div class="ba-map-pill">
-              <span class="bh-mint-dot" aria-hidden="true"></span>
-              <span>Asset Tracking · 430.2 km ·</span>
-              <strong id="hud-driver-name">Flota en vivo</strong>
+            <div class="bw-map-bar">
+              <span class="bw-map-chip">● Asset Tracking · 430.2 km</span>
+              <div style="display: flex; gap: 6px">
+                <button id="btn-map-fit" class="bw-map-chip" type="button">🗺️ Ruta</button>
+                <button id="btn-map-3d" class="bw-map-chip" type="button">📐 3D Nav</button>
+              </div>
             </div>
-            <div class="map-toolbar">
-              <button id="btn-sim-fleet" class="map-tool-btn active" type="button">▶ Flota en vivo</button>
-              <button id="btn-map-fit" class="map-tool-btn" type="button">🗺️ Ruta</button>
-              <button id="btn-map-3d" class="map-tool-btn" type="button">📐 3D Nav</button>
-            </div>
-            <div id="ba-fleet-strip" class="ba-fleet-strip"></div>
+            <div id="fleet-bar" class="bw-fleet-bar"></div>
           </div>
 
-          <!-- Derecha: 4 Pestañas limpias -->
-          <div class="ba-pane-right">
-            <div class="ba-pane-tabs" role="tablist">
-              <button type="button" class="ba-pane-tab active" data-ba-tab="decision">Decisión</button>
-              <button type="button" class="ba-pane-tab" data-ba-tab="team">Equipo</button>
-              <button type="button" class="ba-pane-tab" data-ba-tab="governance">Gobernanza IA</button>
-              <button type="button" class="ba-pane-tab" data-ba-tab="audit">Auditoría</button>
+          <!-- Derecha: Panel activo según sidebar -->
+          <div class="bw-card" style="overflow-y: auto; max-height: 600px">
+            <!-- TAB 1: DECISIÓN -->
+            <div id="panel-decision" style="display: flex; flex-direction: column; gap: 14px">
+              <div id="request-pills" style="display: flex; gap: 6px; flex-wrap: wrap"></div>
+              <div class="bw-row">
+                <span id="explain-badge" class="bw-pill bw-pill-ok">Geocerca verificada</span>
+                <button id="btn-play-admin-sol" class="bw-btn-ghost" type="button" style="padding: 6px 11px">🔊 Escuchar</button>
+              </div>
+              <p id="kv-amount" class="bw-amount">350.000 COLt</p>
+              <div class="bw-list-row">
+                <div><strong id="explain-actor">Carlos R. (@conductor_01)</strong><div style="font-size:12px; color:var(--bw-muted)">Rail BELOTAG · Comisión $0 COLt</div></div>
+              </div>
+              <div class="bw-grid-2" style="gap: 10px">
+                <div class="bw-list-row"><div><div style="font-size:11px; color:var(--bw-muted)">Distancia GPS</div><strong id="kv-distance">0.55 km</strong></div></div>
+                <div class="bw-list-row"><div><div style="font-size:11px; color:var(--bw-muted)">Radio Contrato</div><strong id="kv-radius">Máx 8.0 km</strong></div></div>
+              </div>
+              <p id="explain-summary" class="bw-sub" style="margin: 0"></p>
+              <div style="display: flex; gap: 10px; margin-top: 6px">
+                <button id="btn-approve" class="bw-btn-mint" type="button" style="flex: 1">Aprobar giro &rsaquo;</button>
+                <button id="btn-reject" class="bw-btn-ghost" type="button">Rechazar</button>
+              </div>
+              <p id="status-banner" style="font-size: 12.5px; color: var(--bw-mint); margin: 0" hidden></p>
             </div>
 
-            <!-- TAB 1: DECISIÓN HITL -->
-            <div id="ba-panel-decision" class="ba-pane-scroll">
-              <div class="ba-decision-inner">
-                <div class="ba-decision-top">
-                  <span id="explain-badge" class="pill pill-ok">Geocerca verificada</span>
-                  <button id="btn-play-admin-sol" class="bh-mini-audio" type="button" title="Escuchar resumen">🔊</button>
+            <!-- TAB 2: EQUIPO -->
+            <div id="panel-team" hidden style="display: flex; flex-direction: column; gap: 14px">
+              <h2 style="font-size: 18px; margin: 0">Equipo e Invitaciones</h2>
+              <form id="admin-create-user-form" style="display: flex; flex-direction: column; gap: 10px">
+                <div class="bw-grid-2" style="gap: 8px">
+                  <input id="team-user-name" class="bw-input" type="text" required placeholder="Nombre (ej. Laura V.)" />
+                  <input id="team-user-tag" class="bw-input" type="text" required placeholder="$belotag (@laura_ruta)" />
                 </div>
-                <div>
-                  <p id="kv-amount" class="ba-big-amount">350.000 COLt</p>
-                  <p id="explain-cue" class="ba-cue">Solicitud de anticipo por $belotag.</p>
-                </div>
-                <div class="ba-recipient-box">
-                  <div class="ba-recipient-meta">
-                    <div id="explain-actor" class="ba-actor">Carlos R. (@conductor_01)</div>
-                    <div class="ba-sub-meta">Rail BELOTAG · Fee $0 COLt</div>
-                  </div>
-                </div>
-                <div class="ba-metrics-strip">
-                  <div class="ba-metric-box">
-                    <span class="ba-metric-cap">Distancia GPS</span>
-                    <strong id="kv-distance" class="ba-metric-val">0.55 km</strong>
-                  </div>
-                  <div class="ba-metric-box">
-                    <span class="ba-metric-cap">Radio Contrato</span>
-                    <strong id="kv-radius" class="ba-metric-val">Máx 8.0 km</strong>
-                  </div>
-                </div>
-                <p id="explain-summary" class="ba-summary"></p>
-                <div class="ba-decision-footer">
-                  <div class="ba-actions-row">
-                    <button id="btn-approve" class="ba-btn-approve" type="button">Aprobar giro con belo &gt;</button>
-                    <button id="btn-reject" class="ba-btn-reject" type="button" title="Rechazar">✕</button>
-                  </div>
-                  <div id="status-banner" class="link-row" hidden>
-                    <span id="status-banner-text"></span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- TAB 2: EQUIPO & PINs -->
-            <div id="ba-panel-team" class="ba-pane-scroll" hidden>
-              <div class="ba-card-head">
-                <h3>Equipo &amp; Invitaciones</h3>
-                <a href="/login?tab=org" class="bh-chip" style="text-decoration: none">+ Nueva Org</a>
-              </div>
-              <form id="admin-create-user-form" class="ba-team-form">
-                <div class="ba-team-grid">
-                  <input id="team-user-name" class="bm-input" type="text" required placeholder="Nombre (ej. Laura V.)" />
-                  <input id="team-user-tag" class="bm-input" type="text" required placeholder="$belotag (ej. @laura_ruta)" />
-                </div>
-                <div class="ba-team-grid">
-                  <select id="team-user-role" class="bm-input">
+                <div class="bw-grid-2" style="gap: 8px">
+                  <select id="team-user-role" class="bw-input">
                     <option value="conductor">Conductor (Envía Smart Contract)</option>
                     <option value="supervisor">Supervisor (Audita + Aprueba)</option>
                   </select>
-                  <button class="bm-submit-sm" type="submit">Invitar + Generar PIN</button>
+                  <button class="bw-btn-mint" type="submit" style="padding: 10px 14px">Invitar + PIN &rsaquo;</button>
                 </div>
               </form>
-              <div id="team-pin-banner" class="bm-feedback" hidden>
-                <span id="team-pin-text"></span>
-              </div>
-              <div id="team-users-list" class="bp-tx"></div>
+              <p id="team-pin-banner" style="font-size: 12.5px; color: var(--bw-mint); margin: 0" hidden></p>
+              <div id="team-users-list" style="display: flex; flex-direction: column; gap: 8px"></div>
             </div>
 
-            <!-- TAB 3: GOBERNANZA ASISTIDA POR AGENTE IA -->
-            <div id="ba-panel-governance" class="ba-pane-scroll" hidden>
-              <div class="ba-card-head">
-                <h3>Copiloto IA de Gobernanza</h3>
-                <span class="bh-status-pill is-mint">DeepSeek + YAML</span>
-              </div>
-              <p class="sub-line" style="margin-bottom: 10px">
-                Describe en lenguaje natural las reglas del Smart Contract (topes, radios GPS y límites de Supervisor).
+            <!-- TAB 3: GOBERNANZA IA -->
+            <div id="panel-governance" hidden style="display: flex; flex-direction: column; gap: 14px">
+              <h2 style="font-size: 18px; margin: 0">Copiloto IA de Gobernanza</h2>
+              <p class="bw-sub" style="margin: 0">
+                Define en lenguaje natural los topes, radios GPS y límites del Supervisor. El agente arma el Smart Contract y notifica a tus conductores.
               </p>
-              <form id="ai-gov-form" class="ba-team-form">
-                <textarea
-                  id="ai-gov-prompt"
-                  class="bm-input"
-                  rows="3"
-                  required
-                  placeholder="Ej: En Puerto Triunfo permite hasta 450.000 COLt con radio de 6 km, en Medellín liquidación hasta 1.000.000 COLt, y el supervisor puede aprobar hasta 300.000."
-                ></textarea>
-                <div class="ba-team-grid">
-                  <button id="btn-gov-preview" class="bm-submit-sm" type="submit">Generar borrador IA</button>
-                  <button id="btn-gov-apply" class="btn btn-primary btn-sm" type="button" disabled>
-                    Aplicar y notificar →
-                  </button>
+              <form id="ai-gov-form" style="display: flex; flex-direction: column; gap: 10px">
+                <textarea id="ai-gov-prompt" class="bw-input" rows="3" required placeholder="Ej: En Puerto Triunfo permite hasta 450.000 COLt con radio 6 km y el supervisor aprueba hasta 300.000."></textarea>
+                <div class="bw-grid-2" style="gap: 8px">
+                  <button class="bw-btn-ghost" type="submit">Generar borrador IA</button>
+                  <button id="btn-gov-apply" class="bw-btn-mint" type="button" disabled style="padding: 10px 14px">Aplicar y notificar &rsaquo;</button>
                 </div>
               </form>
-              <div id="ai-gov-preview" class="balance-preview" hidden>
-                <span class="bp-label">BORRADOR DE SMART CONTRACT</span>
-                <p id="ai-gov-summary" class="sub-line" style="color: var(--belo-ink); font-weight: 600"></p>
-                <pre id="ai-gov-json" class="code-block" style="background: #170b33; border-radius: 10px; max-height: 150px"></pre>
+              <div id="ai-gov-preview" hidden style="display: flex; flex-direction: column; gap: 8px">
+                <p id="ai-gov-summary" style="font-size: 13px; color: var(--bw-mint); margin: 0"></p>
+                <pre id="ai-gov-json" class="bw-code"></pre>
               </div>
             </div>
 
             <!-- TAB 4: AUDITORÍA -->
-            <div id="ba-panel-audit" class="ba-pane-scroll" hidden>
-              <div class="ba-card-head">
-                <h3>Trazabilidad de Organización</h3>
-                <span class="bh-status-pill is-mint">BELOTAG · $0</span>
-              </div>
-              <div id="audit-list" class="bp-tx"></div>
+            <div id="panel-audit" hidden style="display: flex; flex-direction: column; gap: 10px">
+              <h2 style="font-size: 18px; margin: 0">Trazabilidad de Organización</h2>
+              <div id="audit-list" style="display: flex; flex-direction: column; gap: 8px"></div>
             </div>
           </div>
         </div>
-      </section>
-    </main>
+      </main>
+    </div>
 
     <script src="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js"></script>
     <script src="/config.js"></script>
@@ -194,35 +165,28 @@
         let map = null;
         let routeBounds = null;
         let is3DView = false;
-        let simActive = true;
-        let simCoords = [];
         const markers = {};
 
-        const TRUCK_SVG = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 17h4V5H2v12h3"/><path d="M20 17h2v-3.34a4 4 0 0 0-1.17-2.83L19 9h-5v8h1"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>`;
+        document.getElementById("side-avatar").textContent = (sess.name || "A")[0].toUpperCase();
+        document.getElementById("side-name").textContent = sess.name;
+        document.getElementById("side-tag").textContent = `${sess.belotag} · ${sess.role}`;
 
-        const theme = BeloApp.initTheme("btn-theme", (next) => {
-          if (map) map.setStyle(next === "dark" ? "mapbox://styles/mapbox/dark-v11" : "mapbox://styles/mapbox/light-v11");
-        });
-
-        document.getElementById("user-pill-label").textContent = `${sess.belotag} · ${sess.role}`;
-        document.getElementById("btn-logout").addEventListener("click", () => {
-          BeloApp.clearSession();
-          window.location.href = "/login";
-        });
-
-        // Restringir acciones exclusivas de Admin si es Supervisor
         if (sess.role !== "admin") {
           document.getElementById("admin-create-user-form").hidden = true;
           document.getElementById("ai-gov-form").hidden = true;
         }
 
-        // Tabs
-        document.querySelectorAll(".ba-pane-tab").forEach((tab) => {
-          tab.addEventListener("click", () => {
-            const target = tab.dataset.baTab;
-            document.querySelectorAll(".ba-pane-tab").forEach((t) => t.classList.toggle("active", t === tab));
+        document.getElementById("btn-logout").addEventListener("click", () => {
+          BeloApp.clearSession();
+          window.location.href = "/login";
+        });
+
+        document.querySelectorAll("[data-tab]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const t = btn.dataset.tab;
+            document.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("active", b === btn));
             ["decision", "team", "governance", "audit"].forEach((k) => {
-              document.getElementById(`ba-panel-${k}`).hidden = k !== target;
+              document.getElementById(`panel-${k}`).hidden = k !== t;
             });
           });
         });
@@ -239,104 +203,80 @@
           return { type: "Feature", geometry: { type: "Polygon", coordinates: [pts] } };
         }
 
-        async function loadMapLayers() {
-          const resp = await fetch("/data/uc01-route.geojson");
-          const geo = await resp.json();
-          const b = new mapboxgl.LngLatBounds();
-          const feats = geo.type === "FeatureCollection" ? geo.features : [geo];
-          simCoords = [];
-          feats.forEach((f) => {
-            const g = f.geometry || f;
-            const pts = g.type === "LineString" ? g.coordinates : g.type === "MultiLineString" ? g.coordinates.flat() : [];
-            pts.forEach((p) => { b.extend(p); simCoords.push(p); });
-          });
-          if (!b.isEmpty()) routeBounds = b;
-
-          if (!map.getSource("uc01-route")) {
-            map.addSource("uc01-route", { type: "geojson", data: geo });
-            map.addLayer({ id: "uc01-route-glow", type: "line", source: "uc01-route", paint: { "line-color": "#5b2fe0", "line-width": 10, "line-opacity": 0.25 } });
-            map.addLayer({ id: "uc01-route-line", type: "line", source: "uc01-route", paint: { "line-color": "#5300da", "line-width": 4 } });
-            map.addLayer({ id: "uc01-route-flow", type: "line", source: "uc01-route", paint: { "line-color": "#00ffb2", "line-width": 2, "line-dasharray": [2, 3] } });
-          }
-          if (!map.getSource("uc01-geofences")) {
-            map.addSource("uc01-geofences", {
-              type: "geojson",
-              data: {
-                type: "FeatureCollection",
-                features: [createCircle([-74.7375, 5.9011], 8.0), createCircle([-75.5906, 6.1856], 10.0)],
-              },
-            });
-            map.addLayer({ id: "uc01-geofences-fill", type: "fill", source: "uc01-geofences", paint: { "fill-color": "#00e5a0", "fill-opacity": 0.2 } });
-            map.addLayer({ id: "uc01-geofences-line", type: "line", source: "uc01-geofences", paint: { "line-color": "#00e5a0", "line-width": 2, "line-dasharray": [2, 2] } });
-          }
-        }
-
         const token = (window.__APP_CONFIG__ && window.__APP_CONFIG__.MAPBOX_PUBLIC_TOKEN) || "";
         if (token && typeof mapboxgl !== "undefined") {
           mapboxgl.accessToken = token;
           map = new mapboxgl.Map({
             container: "map",
-            style: theme === "dark" ? "mapbox://styles/mapbox/dark-v11" : "mapbox://styles/mapbox/light-v11",
+            style: "mapbox://styles/mapbox/dark-v11",
             center: [-74.85, 5.45],
             zoom: 6.5,
-            pitch: 22,
+            pitch: 24,
           });
           map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "bottom-right");
-          map.on("style.load", loadMapLayers);
-        }
-
-        function syncDriversOnMap(drivers) {
-          if (!map) return;
-          const strip = document.getElementById("ba-fleet-strip");
-          strip.innerHTML = "";
-          drivers.forEach((d) => {
-            const coords = d.coords || [-74.742, 5.899];
-            if (!markers[d.belotag]) {
-              const el = document.createElement("div");
-              el.className = "driver-marker status-ok";
-              el.innerHTML = TRUCK_SVG;
-              const popup = new mapboxgl.Popup({ offset: 20 }).setHTML(
-                `<div class="belo-popup-title">${d.name}</div><div class="belo-popup-tag">${d.belotag}</div><div class="belo-popup-meta">GPS ${d.gps_source === "device" ? "📡 Real" : "Simulado"} · ${d.last_ping_at}</div>`
-              );
-              markers[d.belotag] = new mapboxgl.Marker({ element: el }).setLngLat(coords).setPopup(popup).addTo(map);
-            } else {
-              markers[d.belotag].setLngLat(coords);
-            }
-            const chip = document.createElement("button");
-            chip.type = "button";
-            chip.className = "ba-fleet-chip active";
-            chip.innerHTML = `<span class="ba-fleet-dot"></span><span>${d.name} · ${d.gps_source === "device" ? "📡 Real" : "En ruta"}</span>`;
-            chip.addEventListener("click", () => map.flyTo({ center: coords, zoom: 11, pitch: is3DView ? 56 : 24 }));
-            strip.appendChild(chip);
+          map.on("style.load", async () => {
+            const geo = await (await fetch("/data/uc01-route.geojson")).json();
+            const b = new mapboxgl.LngLatBounds();
+            const feats = geo.type === "FeatureCollection" ? geo.features : [geo];
+            feats.forEach((f) => {
+              const g = f.geometry || f;
+              const pts = g.type === "LineString" ? g.coordinates : g.type === "MultiLineString" ? g.coordinates.flat() : [];
+              pts.forEach((p) => b.extend(p));
+            });
+            if (!b.isEmpty()) routeBounds = b;
+            map.addSource("uc01-route", { type: "geojson", data: geo });
+            map.addLayer({ id: "r-glow", type: "line", source: "uc01-route", paint: { "line-color": "#6226ff", "line-width": 10, "line-opacity": 0.35 } });
+            map.addLayer({ id: "r-core", type: "line", source: "uc01-route", paint: { "line-color": "#2bf0a8", "line-width": 3 } });
+            map.addSource("uc01-geo", {
+              type: "geojson",
+              data: { type: "FeatureCollection", features: [createCircle([-74.7375, 5.9011], 8.0), createCircle([-75.5906, 6.1856], 10.0)] },
+            });
+            map.addLayer({ id: "g-fill", type: "fill", source: "uc01-geo", paint: { "fill-color": "#2bf0a8", "fill-opacity": 0.16 } });
+            map.addLayer({ id: "g-line", type: "line", source: "uc01-geo", paint: { "line-color": "#2bf0a8", "line-width": 2, "line-dasharray": [2, 2] } });
           });
         }
 
         function renderAll() {
           if (!appState) return;
-          document.getElementById("nav-company-name").textContent = appState.company.name;
+          document.getElementById("org-title").textContent = appState.company.name;
           document.getElementById("admin-fleet-balance").textContent = BeloApp.formatColt(appState.fleet_balance_colt);
-          syncDriversOnMap(appState.drivers || []);
 
-          // Request pills
-          const pills = document.getElementById("request-pills");
-          pills.innerHTML = "";
+          const fleetBar = document.getElementById("fleet-bar");
+          fleetBar.innerHTML = "";
+          (appState.drivers || []).forEach((d) => {
+            const coords = d.coords || [-74.742, 5.899];
+            if (map) {
+              if (!markers[d.belotag]) {
+                const el = document.createElement("div");
+                el.className = "driver-marker";
+                el.textContent = "🚛";
+                markers[d.belotag] = new mapboxgl.Marker({ element: el }).setLngLat(coords).addTo(map);
+              } else {
+                markers[d.belotag].setLngLat(coords);
+              }
+            }
+            const c = document.createElement("button");
+            c.type = "button";
+            c.className = "bw-map-chip active";
+            c.textContent = `${d.name} · ${d.gps_source === "device" ? "📡 Real" : "En ruta"}`;
+            c.addEventListener("click", () => map && map.flyTo({ center: coords, zoom: 11, pitch: is3DView ? 58 : 24 }));
+            fleetBar.appendChild(c);
+          });
+
           const reqs = appState.pending_requests || [];
           const activeReq = reqs.find((r) => r.request_id === selectedReqId) || reqs[0];
+          const pills = document.getElementById("request-pills");
+          pills.innerHTML = "";
           reqs.slice(0, 4).forEach((r) => {
             const b = document.createElement("button");
             b.type = "button";
-            b.className = `ba-req-pill ${activeReq && activeReq.request_id === r.request_id ? "active" : ""}`;
+            b.className = `bw-map-chip ${activeReq && activeReq.request_id === r.request_id ? "active" : ""}`;
             b.textContent = `${BeloApp.formatColt(r.amount_colt)} · ${r.driver_name}`;
-            b.addEventListener("click", () => {
-              selectedReqId = r.request_id;
-              renderAll();
-              if (map) map.flyTo({ center: r.gps_coords, zoom: 10.5 });
-            });
+            b.addEventListener("click", () => { selectedReqId = r.request_id; renderAll(); });
             pills.appendChild(b);
           });
 
           if (activeReq) {
-            document.getElementById("hud-driver-name").textContent = activeReq.driver_name;
             document.getElementById("kv-amount").textContent = BeloApp.formatColt(activeReq.amount_colt);
             document.getElementById("explain-actor").textContent = `${activeReq.driver_name} (${activeReq.driver_belotag})`;
             document.getElementById("kv-distance").textContent = `${activeReq.distance_km} km`;
@@ -347,31 +287,13 @@
             document.getElementById("btn-reject").disabled = activeReq.status !== "pending_approval";
           }
 
-          // Team list
           document.getElementById("team-users-list").innerHTML = (appState.users || [])
-            .map(
-              (u) => `
-              <div class="bp-tx-row">
-                <div>
-                  <strong style="color: var(--belo-ink)">${u.name}</strong>
-                  <div class="tx-meta">${u.belotag} · PIN: <strong>${u.pin}</strong> · Contrato: ${u.contract_accepted ? "✅" : "⏳ Pendiente"}</div>
-                </div>
-                <span class="pill pill-ok">${u.role}</span>
-              </div>`
-            )
+            .map((u) => `<div class="bw-list-row"><div><strong>${u.name}</strong><div style="font-size:12px; color:var(--bw-muted)">${u.belotag} · PIN: <strong>${u.pin}</strong> · Contrato: ${u.contract_accepted ? "✅" : "⏳"}</div></div><span class="bw-pill bw-pill-wait">${u.role}</span></div>`)
             .join("");
 
-          // Audit
           document.getElementById("audit-list").innerHTML = (appState.audit_log || [])
-            .slice()
-            .reverse()
-            .map(
-              (a) => `
-              <div class="bp-tx-row">
-                <div><strong style="color: var(--belo-ink)">${a.action}</strong><div class="tx-meta">${a.detail} (${a.time})</div></div>
-                <span class="pill ${a.tag_type === "ok" ? "pill-ok" : a.tag_type === "block" ? "pill-err" : "pill-wait"}">${a.status}</span>
-              </div>`
-            )
+            .slice().reverse()
+            .map((a) => `<div class="bw-list-row"><div><strong>${a.action}</strong><div style="font-size:12px; color:var(--bw-muted)">${a.detail} (${a.time})</div></div><span class="bw-pill ${a.tag_type === "ok" ? "bw-pill-ok" : a.tag_type === "block" ? "bw-pill-err" : "bw-pill-wait"}">${a.status}</span></div>`)
             .join("");
         }
 
@@ -384,14 +306,11 @@
           const reqs = appState.pending_requests || [];
           const activeReq = reqs.find((r) => r.request_id === selectedReqId) || reqs[0];
           if (!activeReq) return;
-          const res = await BeloApp.apiJson("/api/admin/decide", "POST", {
-            request_id: activeReq.request_id,
-            approved,
-            admin_name: sess.name,
-          });
+          const res = await BeloApp.apiJson("/api/admin/decide", "POST", { request_id: activeReq.request_id, approved, admin_name: sess.name });
           appState = res.state;
-          document.getElementById("status-banner").hidden = false;
-          document.getElementById("status-banner-text").textContent = res.message;
+          const sb = document.getElementById("status-banner");
+          sb.textContent = res.message;
+          sb.hidden = false;
           BeloApp.speakWithSol(res.speech_text);
           renderAll();
         }
@@ -399,15 +318,14 @@
         document.getElementById("btn-approve").addEventListener("click", () => decide(true));
         document.getElementById("btn-reject").addEventListener("click", () => decide(false));
         document.getElementById("btn-play-admin-sol").addEventListener("click", () => {
-          const activeReq = (appState.pending_requests || []).find((r) => r.request_id === selectedReqId) || appState.pending_requests[0];
-          if (activeReq) BeloApp.speakWithSol(activeReq.explanation_es);
+          const r = (appState.pending_requests || []).find((x) => x.request_id === selectedReqId) || appState.pending_requests[0];
+          if (r) BeloApp.speakWithSol(r.explanation_es);
         });
-        document.getElementById("btn-reset-demo").addEventListener("click", async () => {
+        document.getElementById("btn-reset").addEventListener("click", async () => {
           appState = await BeloApp.apiJson("/api/reset-demo", "POST", {});
           renderAll();
         });
 
-        // Crear usuario + PIN + enviar notificación Smart Contract
         document.getElementById("admin-create-user-form").addEventListener("submit", async (e) => {
           e.preventDefault();
           const res = await BeloApp.apiJson("/api/company/users", "POST", {
@@ -416,48 +334,37 @@
             role: document.getElementById("team-user-role").value,
           });
           appState = res.state;
-          document.getElementById("team-pin-banner").hidden = false;
-          document.getElementById("team-pin-text").textContent = `Invitado ${res.user.belotag} (${res.user.role}) · PIN: ${res.pin} · Notificación enviada a /app`;
+          const b = document.getElementById("team-pin-banner");
+          b.textContent = `Invitado ${res.user.belotag} (${res.user.role}) · PIN: ${res.pin} · Smart Contract enviado a /app`;
+          b.hidden = false;
           e.target.reset();
           renderAll();
         });
 
-        // Copiloto IA de Gobernanza
         let lastPrompt = "";
         document.getElementById("ai-gov-form").addEventListener("submit", async (e) => {
           e.preventDefault();
           lastPrompt = document.getElementById("ai-gov-prompt").value.trim();
-          if (!lastPrompt) return;
           const res = await BeloApp.apiJson("/api/company/governance/ai", "POST", { prompt: lastPrompt, apply: false });
           document.getElementById("ai-gov-preview").hidden = false;
-          document.getElementById("ai-gov-summary").textContent = `${res.proposal.summary_es} (vía ${res.proposal.intent_source})`;
+          document.getElementById("ai-gov-summary").textContent = `${res.proposal.summary_es} (${res.proposal.intent_source})`;
           document.getElementById("ai-gov-json").textContent = JSON.stringify(res.proposal, null, 2);
           document.getElementById("btn-gov-apply").disabled = false;
         });
 
         document.getElementById("btn-gov-apply").addEventListener("click", async () => {
-          if (!lastPrompt) return;
           const res = await BeloApp.apiJson("/api/company/governance/ai", "POST", { prompt: lastPrompt, apply: true });
           appState = res.state;
-          document.getElementById("ai-gov-summary").textContent = "✅ Gobernanza aplicada y notificación de Smart Contract enviada a los conductores.";
+          document.getElementById("ai-gov-summary").textContent = "✅ Gobernanza aplicada y notificación enviada a los conductores.";
           document.getElementById("btn-gov-apply").disabled = true;
           renderAll();
         });
 
-        // Map toolbar
-        document.getElementById("btn-map-fit").addEventListener("click", () => {
-          if (map && routeBounds) map.fitBounds(routeBounds, { padding: 48, duration: 800 });
-        });
+        document.getElementById("btn-map-fit").addEventListener("click", () => map && routeBounds && map.fitBounds(routeBounds, { padding: 48, duration: 800 }));
         document.getElementById("btn-map-3d").addEventListener("click", () => {
           is3DView = !is3DView;
           document.getElementById("btn-map-3d").classList.toggle("active", is3DView);
-          if (map) map.easeTo({ pitch: is3DView ? 58 : 22, bearing: is3DView ? -16 : 0, duration: 600 });
-        });
-        document.getElementById("btn-sim-fleet").addEventListener("click", () => {
-          simActive = !simActive;
-          const b = document.getElementById("btn-sim-fleet");
-          b.classList.toggle("active", simActive);
-          b.textContent = simActive ? "▶ Flota en vivo" : "⏸ Pausada";
+          if (map) map.easeTo({ pitch: is3DView ? 58 : 24, bearing: is3DView ? -16 : 0, duration: 600 });
         });
 
         await refresh();
