@@ -36,10 +36,14 @@ Restart Pi after installing so the manifest is read.
 Pi does not read agent definitions from a package manifest. This package ships them and
 materialises them into a directory Pi already discovers:
 
+Run the bin from a clone (the package is not on npm yet, so do not use `npx belo-agent`:
+that name belongs to an unrelated registry package). `BELO` is the path to this directory.
+
 ```bash
-npx belo-agent sync            # <cwd>/.pi/agents  (project scope)
-npx belo-agent sync --global   # $PI_CODING_AGENT_DIR/agents, else ~/.pi/agent/agents
-npx belo-agent sync --dry-run  # print the plan, write nothing
+BELO=/path/to/belo-agent
+node $BELO/bin/belo-agent.mjs sync            # <cwd>/.pi/agents  (project scope)
+node $BELO/bin/belo-agent.mjs sync --global   # $PI_CODING_AGENT_DIR/agents, else ~/.pi/agent/agents
+node $BELO/bin/belo-agent.mjs sync --dry-run  # print the plan, write nothing
 ```
 
 It never overwrites a file it does not own, and records what it wrote in

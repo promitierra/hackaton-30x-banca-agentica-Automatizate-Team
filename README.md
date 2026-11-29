@@ -79,7 +79,7 @@ harness that reads them; the `pi` manifest and guard are the Pi runtime.
 
 ```bash
 pi install ./belo-agent
-npx belo-agent sync        # materialise agents into <cwd>/.pi/agents
+node belo-agent/bin/belo-agent.mjs sync   # materialise agents into <cwd>/.pi/agents
 ```
 
 See [belo-agent/README.md](belo-agent/README.md).
