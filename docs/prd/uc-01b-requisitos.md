@@ -1,6 +1,6 @@
 # UC-01b · Anticipos con liquidación — Requisitos
 
-**Status**: DRAFT — 2026-11-28. Idea elegida por el equipo para implementar (2026-11-28). Segunda iteración del PRD, alineada con [`reto.md`](../reto.md) y [`red-lines-reto.md`](../red-lines-reto.md); sin revisión del equipo y sin código (`src/advances` no existe). D-01 a D-08 cerradas (§8). Entrega: 2026-11-29 5:00 PM.
+**Status**: DRAFT — 2026-11-28. Idea elegida por el equipo para implementar (2026-11-28). Segunda iteración del PRD, alineada con [`reto.md`](../reto.md) y [`red-lines-reto.md`](../red-lines-reto.md); sin revisión del equipo y código en PR #19 (`src/advances`). D-01 a D-08 cerradas (§8). Entrega: 2026-11-29 5:00 PM.
 **Siguiente documento:** [`uc-01b-especificaciones.md`](../specs/uc-01b-especificaciones.md) (sincronizado con esta iteración).
 
 ## 1. Objetivo y encaje con el reto
@@ -83,7 +83,7 @@ Es la idea del reto «un agente que paga dentro de un presupuesto y pide aprobac
 
 ## 8. Decisiones
 
-D-01 a D-06 cerradas el 2026-11-28: tolerancia 5 % (D-01); topes 600.000 / 300.000 / 200.000 COP en YAML (D-02); saldo pendiente se registra sin cobrar (D-03); aprobación propia con mock y nativa de belo con Belo real, sin duplicar (D-04); mock y belotag con la misma interfaz (D-05); idempotencia por claves de negocio en `src/advances`, sin tocar `src/core` (D-06).
+D-01 a D-06 cerradas el 2026-11-28: tolerancia 5 % (D-01); topes 700.000 / 300.000 / 200.000 COP en YAML (D-02; hospedaje subió de 600.000 el 2026-11-29 para que el caso de 1.200.000 deducibles sea alcanzable); saldo pendiente se registra sin cobrar (D-03); aprobación propia con mock y nativa de belo con Belo real, sin duplicar (D-04); mock y belotag con la misma interfaz (D-05); idempotencia por claves de negocio en `src/advances`, sin tocar `src/core` (D-06).
 
 | # | Decisión | Estado | Resolución |
 |---|---|---|---|
