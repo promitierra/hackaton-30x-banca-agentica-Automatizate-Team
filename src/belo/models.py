@@ -63,3 +63,10 @@ class DepositAddress(BaseModel):
     @property
     def address_type(self) -> str:
         return self.network.upper()
+
+
+class CopDestination(BaseModel):
+    """Destino de un giro COP: el mock usa person_id; Belo real, el belotag."""
+
+    person_id: str
+    belotag: str

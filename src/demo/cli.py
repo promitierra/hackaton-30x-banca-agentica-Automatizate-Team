@@ -61,6 +61,7 @@ def run_demo() -> None:
     for i, (_, desc) in enumerate(_demo_scenarios(), 1):
         short = desc[:80] + "..." if len(desc) > 80 else desc
         print(f"  [{i}] {short}")
+    print("  [a] UC-01b: anticipos con liquidación (guion sin LLM)")
     print("  [q] Quit")
     print()
 
@@ -78,6 +79,11 @@ def run_demo() -> None:
         if user_input.lower() in ("q", "quit", "exit", "salir"):
             print("Hasta luego 👋")
             break
+        if user_input.lower() in ("a", "anticipos"):
+            from src.demo.advances_scenario import run_advances_demo
+
+            run_advances_demo(rules_path)
+            continue
 
         # Numeric shortcut for demo scenarios
         if user_input.isdigit():
@@ -104,6 +110,14 @@ def run_demo() -> None:
 
 
 def main() -> None:
+    import sys
+
+    if "--anticipos" in sys.argv:  # UC-01b: guion determinista, sin ANTHROPIC_API_KEY
+        from src.demo.advances_scenario import run_advances_demo
+
+        _banner()
+        run_advances_demo(_ensure_rules())
+        return
     run_demo()
 
 

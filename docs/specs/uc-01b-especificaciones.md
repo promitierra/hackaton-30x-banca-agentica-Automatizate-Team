@@ -1,6 +1,6 @@
 # UC-01b · Anticipos con liquidación — Especificaciones
 
-**Status**: DRAFT — 2026-11-28. Sin código ni revisión del equipo. Implementa los requisitos de [`uc-01b-requisitos.md`](../prd/uc-01b-requisitos.md) (incluye RF-02b/02c: enviar el anticipo abre el caso); D-01 a D-08 están decididas. Sincronizado el 2026-11-28 con D-07 (el anticipo siempre pide aprobación) y con el guion de demo del PRD §7. Entrega: 2026-11-29 5:00 PM.
+**Status**: DRAFT — 2026-11-29 (PR #19). Código de T-01..T-06 en `feature/uc-01b-advances`, sin revisión del equipo; Belo real sin probar. Cambios respecto a la versión del 2026-11-28 en §1, §2, §3 y §6. Implementa los requisitos de [`uc-01b-requisitos.md`](../prd/uc-01b-requisitos.md) (incluye RF-02b/02c: enviar el anticipo abre el caso); D-01 a D-08 están decididas. Sincronizado el 2026-11-28 con D-07 (el anticipo siempre pide aprobación) y con el guion de demo del PRD §7. Entrega: 2026-11-29 5:00 PM.
 
 Orden de lectura: esquemas → configuración → cálculo → estado e idempotencia → tools → aprobación → pruebas → tareas.
 
@@ -39,6 +39,7 @@ class Advance(BaseModel):
     closed_at: datetime | None = None
     settlement: "Settlement | None" = None
     approved_by: str | None = None
+    approved_at: datetime | None = None
     pending_balance_cop: Decimal = Decimal(0)
 
 class PendingCase(BaseModel):
@@ -61,6 +62,8 @@ class Settlement(BaseModel):
     approval_reasons: list[str]
 ```
 
+En `src/belo/models.py`: `CopDestination(person_id, belotag)` es el destino de `transfer_cop` (el mock usa `person_id`; Belo real, `belotag`).
+
 ## 2. Configuración
 
 Sección nueva en `config/rules.example.yaml` (y en `rules.yaml`). Nada de esto va en código.
@@ -68,6 +71,7 @@ Sección nueva en `config/rules.example.yaml` (y en `rules.yaml`). Nada de esto 
 ```yaml
 anticipos:
   tolerancia_pct: 5               # D-01 decidida
+  umbral_giro_cop: 430000         # ≈ 100 USD; un giro final mayor siempre pide aprobación (RNF-08, en COP)
   cuenta_empresa: "local"         # cuenta de origen del anticipo (mock); en real, la cuenta conectada al MCP
   autorizados:                    # RF-02
     - person_id: "p-001"
@@ -79,12 +83,12 @@ anticipos:
       comision_pct: 10
       base_minima_cop: 100000
   topes_categoria_cop:            # D-02: valores de ejemplo confirmados; se cambian solo aquí, sin tocar código
-    hospedaje: 600000
+    hospedaje: 700000           # D-02 decía 600000; con 600/300/200k el vector de 1.200.000 era inalcanzable
     transporte: 300000
     alimentacion: 200000
 ```
 
-Validación al cargar (esquema Pydantic): `comision_pct` en 0–100, montos ≥ 0, cada rol de `autorizados` existe en `roles`, cada persona tiene `belotag` y no hay belotags repetidos. Falla al arrancar, no en la primera liquidación.
+Validación al cargar (esquema Pydantic): `umbral_giro_cop` obligatorio, `comision_pct` en 0–100, un tope por cada `Category`, montos ≥ 0, cada rol de `autorizados` existe en `roles`, cada persona tiene `belotag` y no hay belotags repetidos. Falla al arrancar, no en la primera liquidación.
 
 ## 3. Cálculo
 
@@ -101,8 +105,8 @@ pending_balance  = max(0, −neto)       # RF-08, solo se registra
 ```
 
 - Redondeo: `ROUND_HALF_UP` al entero (COLt tiene 0 decimales). Confirmado el 2026-11-28.
-- Clasificación (`classify`): no deducible si la categoría no está en `Category`, si `receipt_id` es `None`, si `amount_cop ≤ 0` o si la suma deducible de su categoría supera el tope; el motivo queda en `reason`. Con tope excedido, el exceso del gasto que cruza el tope se trata como no deducible (el resto cuenta).
-- Aprobación: `needs_approval = True` si `saldo > 0` y `saldo / anticipo × 100 > tolerancia_pct`, si hay algún no deducible, o si `pending_balance > 0` (D-07). Cada causa se agrega a `approval_reasons`.
+- Clasificación (`classify`): no deducible si la categoría no está en `Category`, si `receipt_id` es `None`, si `amount_cop ≤ 0` o si la suma deducible de su categoría supera el tope; el motivo queda en `reason`. Con tope excedido, el gasto que cruza el tope se divide en dos entradas: la parte bajo el tope es deducible y el exceso no (mismo `expense_id`, montos parciales). Los montos ≤ 0 no suman a `non_deductible_total`.
+- Aprobación: `needs_approval = True` si `saldo > 0` y `saldo / anticipo × 100 > tolerancia_pct`, si hay algún no deducible, si `pending_balance > 0` (D-07), o si `giro_final > umbral_giro_cop`. Con `anticipo = 0` y `saldo > 0` el exceso siempre supera la tolerancia. Cada causa se agrega a `approval_reasons`.
 - Verificar los 3 casos de §7 sobre esta función; son el contrato.
 
 ## 4. Estado e idempotencia
@@ -166,9 +170,10 @@ Se reutiliza `request_human_approval` / `confirm_pending_approval` de `AgentTool
 
 0. `girar_anticipo` **siempre** deja el giro pendiente y devuelve `pending_approval` con el motivo «anticipo de rol» (D-07). Aprobado → ejecuta el giro y abre el caso. Rechazado → sin caso ni movimiento.
 1. `liquidar_anticipo` guarda el `Settlement` pendiente y devuelve `pending_approval` con `approval_reasons`.
-2. La app (CLI de la demo) llama `confirm_pending_approval(approved)`; el modelo no puede hacerlo (RNF-05).
+2. La app (CLI de la demo) llama `confirm_pending_approval(approved, approver)` (el `approver` queda en `approved_by`/`approved_at`); el modelo no puede hacerlo (RNF-05).
 3. Aprobado → ejecuta el giro, `LIQUIDADO`, registra aprobador y momento. Rechazado → sigue `EMITIDO`, sin movimiento.
-4. El criterio de aprobación de la liquidación es `tolerancia_pct`, la presencia de no deducibles y el saldo pendiente, no `approval_threshold_usd` (RNF-08). El resto de las tools conserva el umbral en USD.
+Solo hay una operación pendiente de aprobación a la vez (swap, pago o anticipo): otra se rechaza hasta resolver la primera. Con una liquidación pendiente no se registran gastos ni se acepta otra liquidación distinta.
+4. El criterio de aprobación de la liquidación es `tolerancia_pct`, la presencia de no deducibles, el saldo pendiente y `umbral_giro_cop`, no `approval_threshold_usd` (RNF-08). El resto de las tools conserva el umbral en USD.
 
 Con Belo real manda la aprobación nativa de belo (el dueño de la cuenta de origen aprueba en la app) y no se pide una segunda (D-04). En la demo con mock se usa el flujo propio de arriba.
 
