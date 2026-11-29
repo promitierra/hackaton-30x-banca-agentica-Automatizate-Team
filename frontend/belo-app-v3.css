@@ -4225,3 +4225,9 @@ pre.code-block {
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
+
+.auth-gate-screen {
+  background: radial-gradient(circle at 20% 20%, rgba(91, 47, 224, 0.22), transparent 55%),
+              radial-gradient(circle at 80% 80%, rgba(0, 229, 160, 0.16), transparent 50%),
+              var(--belo-canvas);
+}

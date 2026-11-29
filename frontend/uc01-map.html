@@ -22,7 +22,7 @@
   </head>
   <body>
 
-    <header class="belo-nav">
+    <header id="belo-nav" class="belo-nav" hidden>
       <div class="belo-nav-inner">
         <div class="belo-brand-left">
           <img
@@ -33,7 +33,7 @@
           <span id="nav-company-name" class="kicker-badge">Transportes Promitierra</span>
         </div>
 
-        <nav class="belo-mode-switch" aria-label="Cambiar rol">
+        <nav id="nav-role-switch" class="belo-mode-switch" aria-label="Cambiar rol">
           <button
             id="role-btn-conductor"
             class="belo-mode-btn active"
@@ -51,6 +51,9 @@
           <button id="btn-open-auth" class="bh-nav-account" type="button">
             <span id="user-pill-label">@conductor_01 · Conductor</span>
           </button>
+          <button id="btn-logout" class="bh-nav-theme" type="button">
+            Cerrar sesión
+          </button>
           <button id="btn-theme" class="bh-nav-theme" type="button">
             Modo oscuro
           </button>
@@ -58,7 +61,7 @@
       </div>
     </header>
 
-    <main id="view-conductor" class="bh-hero">
+    <main id="view-conductor" class="bh-hero" hidden>
       <div class="bh-bg-glow" aria-hidden="true"></div>
       <div class="bh-phone-bloom" aria-hidden="true"></div>
 
@@ -695,7 +698,7 @@
       </section>
     </main>
 
-    <div id="auth-modal" class="modal-backdrop" hidden>
+    <div id="auth-modal" class="modal-backdrop auth-gate-screen">
       <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="bm-modal-title">
         <div class="bm-head">
           <img

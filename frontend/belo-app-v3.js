@@ -11,6 +11,7 @@ let appState = null;
 let selectedRequestId = null;
 let activeView = "conductor";
 let currentTheme = "light";
+let isAuthenticated = false;
 let currentSession = {
   role: "conductor",
   name: "Carlos R.",
@@ -1448,22 +1449,41 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.querySelector('.ba-pane-tab[data-ba-tab="team"]')?.click();
   });
   document.getElementById("btn-open-company-modal")?.addEventListener("click", () => openAuthModal("register"));
-  document.getElementById("btn-close-auth").addEventListener("click", closeAuthModal);
+  document.getElementById("btn-close-auth").addEventListener("click", () => {
+    if (isAuthenticated) closeAuthModal();
+  });
   document.getElementById("auth-modal").addEventListener("click", (e) => {
-    if (e.target === e.currentTarget) closeAuthModal();
+    if (e.target === e.currentTarget && isAuthenticated) closeAuthModal();
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !document.getElementById("auth-modal").hidden) {
+    if (e.key === "Escape" && isAuthenticated && !document.getElementById("auth-modal").hidden) {
       closeAuthModal();
     }
   });
   document.getElementById("auth-tab-login").addEventListener("click", () => openAuthModal("login"));
   document.getElementById("auth-tab-register").addEventListener("click", () => openAuthModal("register"));
 
+  function applyRolePermissions(role) {
+    const navSwitch = document.getElementById("nav-role-switch");
+    const jumpAdminBtn = document.getElementById("btn-jump-admin");
+    const createForm = document.getElementById("admin-create-user-form");
+    const companyBtn = document.getElementById("btn-open-company-modal");
+    const closeBtn = document.getElementById("btn-close-auth");
+    if (closeBtn) closeBtn.hidden = !isAuthenticated;
+    if (navSwitch) navSwitch.hidden = role === "conductor";
+    if (jumpAdminBtn) jumpAdminBtn.hidden = role === "conductor";
+    if (createForm) createForm.hidden = role !== "admin";
+    if (companyBtn) companyBtn.hidden = role !== "admin";
+  }
+
   async function performLogin(identifier, pin) {
     const res = await apiJson("/api/auth/login", "POST", { identifier, pin });
+    isAuthenticated = true;
     currentSession = { role: res.role, name: res.user.name, belotag: res.user.belotag };
+    localStorage.setItem("belo_session", JSON.stringify({ identifier, pin }));
+    document.getElementById("belo-nav").hidden = false;
     document.getElementById("user-pill-label").textContent = `${res.user.belotag} · ${res.role}`;
+    applyRolePermissions(res.role);
     if (res.role === "conductor") {
       currentDriver = res.user;
       switchView("conductor");
@@ -1473,6 +1493,39 @@ document.addEventListener("DOMContentLoaded", async () => {
       renderAdminView();
     }
     closeAuthModal();
+  }
+
+  document.getElementById("btn-logout")?.addEventListener("click", () => {
+    isAuthenticated = false;
+    localStorage.removeItem("belo_session");
+    document.getElementById("belo-nav").hidden = true;
+    document.getElementById("view-conductor").hidden = true;
+    document.getElementById("view-admin").hidden = true;
+    const closeBtn = document.getElementById("btn-close-auth");
+    if (closeBtn) closeBtn.hidden = true;
+    openAuthModal("login");
+  });
+
+  // Restaurar sesión si ya había iniciado sesión antes, si no mostrar Login Gate
+  const savedRaw = localStorage.getItem("belo_session");
+  if (savedRaw) {
+    try {
+      const saved = JSON.parse(savedRaw);
+      if (saved && saved.identifier && saved.pin) {
+        performLogin(saved.identifier, saved.pin).catch(() => {
+          localStorage.removeItem("belo_session");
+          const closeBtn = document.getElementById("btn-close-auth");
+          if (closeBtn) closeBtn.hidden = true;
+          openAuthModal("login");
+        });
+      }
+    } catch {
+      openAuthModal("login");
+    }
+  } else {
+    const closeBtn = document.getElementById("btn-close-auth");
+    if (closeBtn) closeBtn.hidden = true;
+    openAuthModal("login");
   }
 
   document.getElementById("btn-quick-driver")?.addEventListener("click", () => performLogin("@conductor_01", "1234"));
@@ -1498,16 +1551,21 @@ document.addEventListener("DOMContentLoaded", async () => {
     const fb = document.getElementById("auth-feedback");
     const fbTxt = document.getElementById("auth-feedback-text");
     try {
+      const adminPin = document.getElementById("comp-admin-pin").value.trim();
       const res = await apiJson("/api/company/setup", "POST", {
         company_name: document.getElementById("comp-name").value,
         company_belotag: document.getElementById("comp-tag").value,
         admin_name: document.getElementById("comp-admin-name").value,
         admin_belotag: document.getElementById("comp-admin-tag").value,
-        admin_pin: document.getElementById("comp-admin-pin").value,
+        admin_pin: adminPin,
       });
       appState = res.state;
+      isAuthenticated = true;
       currentSession = { role: "admin", name: res.admin.name, belotag: res.admin.belotag };
+      localStorage.setItem("belo_session", JSON.stringify({ identifier: res.admin.belotag, pin: adminPin }));
+      document.getElementById("belo-nav").hidden = false;
       document.getElementById("user-pill-label").textContent = `${res.admin.belotag} · admin`;
+      applyRolePermissions("admin");
       switchView("admin");
       document.querySelector('.ba-pane-tab[data-ba-tab="team"]')?.click();
       closeAuthModal();
