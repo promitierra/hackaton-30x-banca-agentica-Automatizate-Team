@@ -109,9 +109,71 @@ run before any release.
 | `/belo:smoke` | Run the suite and the core smoke test, reporting observed results |
 | `/belo:audit` | Audit a money path against the financial safety rules without editing it |
 
+## Philosophy alignment with Gentle AI / Gentle Shell
+
+Belo Agent follows the same five-layer philosophy as Gentle Shell, adapted to a financial
+domain. The table below records what was adopted, what was adapted, and what was left out.
+
+| Layer | Gentle (reference) | Belo Agent | Status |
+|---|---|---|---|
+| 1. Deterministic core outside the LLM | Go binary owns authority, gates, receipts | Python core (`state_machine.py`, `idempotency.py`) + guard extension (R1/R2) | Adopted |
+| 2. Prompt contracts (ODD) | ODD in AGENTS.md + `odd/tasks/` | ODD in AGENTS.md + `odd/tasks/` | Adopted |
+| 3. Package-owned bounded agents with explicit `tools:` | 10 agents | 5 agents (1 harness + 4 product) | Adopted, scoped |
+| 4. Skills passed by path via disk registry | `.atl/skill-registry.md` | 5 skills registered in the same registry | Adopted |
+| 5. Pi manifest for install | `pi` block: image, extensions, themes, prompts, skills | `pi` block: skills, prompts, extensions | Adopted (no themes/image yet) |
+
+### Adopted as-is
+
+- **ODD workflow** — feature docs in `odd/tasks/`, task tracking, work-unit commits.
+- **Managed asset sync** — `bin/belo-agent.mjs` copies agents into `.pi/agents` with a manifest
+  of hashes, never overwriting files it does not own (same contract as `lib/agent-assets.ts`).
+- **Skill discovery by path** — skills carry YAML frontmatter and are loaded by path, never
+  summarised in a handoff.
+- **Independent verification** — a read-only verifier re-runs every check and proves the test
+  suite can fail (mutation probes).
+- **Test-first discipline** — 33 behavioural assertions + 3 mutation kills + 4 Python tests.
+
+### Adapted to the domain
+
+- **Deterministic core** — instead of a Go binary, the core is Python (`TransactionManager`,
+  state machine, idempotency cache). The guard extension (R1/R2) enforces the approval
+  threshold and secret redaction at the Pi tool boundary, because an MCP tool call never
+  passes through `TransactionManager`.
+- **Agent count** — 5 instead of 10: one money verifier for the harness, four for the Agent
+  Farm (Orchestrator, Explorer, Shadow, Judge). We did not fork Gentle's `explore`/`worker`/
+  `verify` roles; we only added the role Gentle does not have (the money verifier that knows
+  the financial risk map).
+- **Sync mechanism** — simpler than Gentle's (no lock file, no migrations, no versioned
+  asset manifest). Appropriate for v0.1; Gentle's full mechanism is the reference if we ever
+  need it.
+
+### Deliberately left out
+
+| Gentle feature | Why we left it out |
+|---|---|
+| `postinstall` installing `gentle-ai` | We never fork the binary; gentle-ai is a documented peer dependency |
+| `contracts/` directory | We delegate review integration to gentle-ai; no own contracts yet |
+| `docs/` in the package | README covers the map; no separate docs needed for Demo Day |
+| `themes/` | No custom theme needed |
+| `assets/` (logo) | No logo yet |
+| `lib/` (318 files) | We use `bin/` only; proportional to scope |
+| `runtime/`, `herdr/`, `web/` | Out of scope for a financial agent package |
+| `prepack` / `prepublishOnly` | Not publishing to npm yet |
+| `engram-guard` binary | We rely on the parent repo's Engram protocol |
+
+### What we added that Gentle does not have
+
+- **A money guard** (`extensions/belo-guard.ts`) — Gentle has no financial domain; its guards
+  are about destructive commands and edit surfaces. Ours blocks money writes above the
+  approval threshold (failing closed) and redacts secrets from tool output.
+- **A domain-specific verifier** (`agents/belo-money-verifier.md`) — Gentle's verifier is
+  generic; ours knows the financial risk map (threshold, bypass, idempotency, rollback,
+  decimals, secrets) and the package boundary.
+- **Product-layer skills** (MCP contract, rules engine, Agent Farm) — Gentle's skills are
+  about the harness itself; ours also describe the financial product.
+
 ## Philosophy
 
-Belo Agent follows the Gentle AI shape rather than reinventing it:
 
 1. **The deterministic core lives outside the LLM.** Approval thresholds, idempotency keys, and rollback are enforced by code, not by a prompt.
 2. **Prompt contracts, not good intentions.** Roles have explicit `tools:` and declared write surfaces.
