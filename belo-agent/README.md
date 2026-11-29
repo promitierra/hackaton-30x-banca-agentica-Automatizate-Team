@@ -45,6 +45,37 @@ alone; `--force` replaces it.
 | `belo-judge` | product | Applies the rules; returns one decision token |
 
 
+## The guard
+
+`extensions/belo-guard.ts` is the only runtime code in this package. It enforces two rules
+that must not depend on the model remembering them:
+
+| Rule | Behaviour |
+|---|---|
+| **R1 — approval threshold** | A money-writing tool call above `approval_threshold_usd` is blocked, and the reason names `request_human_approval` as the next step. If the threshold cannot be read, the call fails closed. |
+| **R2 — secret redaction** | `ANTHROPIC_API_KEY`, `BELO_API_KEY`, and key-shaped strings are replaced with `[REDACTED]` in tool output before the model sees them, in `content` and in `structuredContent`. |
+
+It is inert outside a repository that has `config/rules.yaml` or `config/rules.example.yaml`,
+so installing it globally never surprises an unrelated project.
+
+Two consequences worth stating plainly:
+
+- **Fail closed, not open.** A missing or unparseable rules file blocks money writes instead
+  of guessing a threshold. The error tells you to run
+  `cp config/rules.example.yaml config/rules.yaml`.
+- **It guards the tool boundary, not the Python core.** The core's own checks still run. The
+  guard exists because an MCP tool call never passes through `TransactionManager`.
+
+## Verifying the package
+
+```bash
+npm test          # 28 behavioural assertions on the guard (node --test)
+npm run verify    # manifest paths, frontmatter, secrets, retired product name
+```
+
+`npm run verify` fails on a broken asset rather than printing a friendly summary. Both are
+run before any release.
+
 ## What the package ships
 
 ### Harness layer
@@ -61,6 +92,14 @@ alone; `--force` replaces it.
 | `product/skills/belo-mcp-contract` | The Belo MCP surface: read tools, write tools, mock vs real, formats |
 | `product/skills/belo-rules-engine` | The `config/rules.yaml` schema and the exact decision logic |
 | `product/skills/belo-agent-farm` | The four role contracts and their output tokens |
+
+### Prompts
+
+| Prompt | Purpose |
+|---|---|
+| `/belo:demo` | Run the demo and quote the output that proves each scenario |
+| `/belo:smoke` | Run the suite and the core smoke test, reporting observed results |
+| `/belo:audit` | Audit a money path against the financial safety rules without editing it |
 
 ## Philosophy
 

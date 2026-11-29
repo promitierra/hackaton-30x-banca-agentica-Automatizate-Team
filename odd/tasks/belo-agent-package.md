@@ -41,8 +41,8 @@ Cada capa aporta sus propias skills y agentes; ninguna reemplaza a la otra.
 | T3 | S2, S5 | inline | ✅ | `product/skills/belo-mcp-contract`, `belo-rules-engine`, `belo-agent-farm` |
 | T4 | S2, S4 | inline | ✅ | `agents/belo-money-verifier`, 4 roles en `product/agents/`, `bin/belo-agent.mjs` sync con manifest |
 | T5 | S3 | inline | ✅ | `prompts/belo-demo`, `belo-smoke`, `belo-audit`; manifest declara `prompts` |
-| T6 | S4, S5 | inline | ⏳ | extensión `belo-guard` (requiere verificar API de Pi) |
-| T7 | S6 | inline | ⏳ | `scripts/verify-package.mjs` |
+| T6 | S4, S5 | inline | ✅ | `extensions/belo-guard.ts`; 28 tests en verde; typecheck `strict`; cargado con jiti 2.7.0 |
+| T7 | S6 | inline | ✅ | `scripts/verify-package.mjs` + `test/belo-guard.test.mjs`; falla contra un asset roto |
 | T8 | S1 | inline | ⏳ | rebrand de docs del repo |
 
 ## Log
@@ -70,3 +70,29 @@ Cada capa aporta sus propias skills y agentes; ninguna reemplaza a la otra.
 **L9 — Evidencia T4–T5.** `manifest OK -> skills:2 prompts:1`, `bin: true`, dry run lista 5 agentes. Commits `0d5ea98` y `5692f40`.
 
 **L10 — Pendiente.** T6 (extensión `belo-guard`) requiere verificar la API de extensiones de Pi antes de escribir código; T7 (script de verificación del paquete); T8 (rebrand de docs del repo). El renombrado del repositorio remoto sigue fuera de alcance.
+
+**L11 — API de Pi verificada antes de escribir la extensión (2026-11-28).** Leí los tipos reales en `dist/core/extensions/types.d.ts` de Pi 1.7.0:
+- `ExtensionFactory = (pi: ExtensionAPI) => void | Promise<void>`; Pi carga el **default export** de cada archivo del directorio declarado en `pi.extensions`.
+- `pi.on("tool_call", (event, ctx) => ToolCallEventResult)` bloquea con `{ block: true, reason }`.
+- `pi.on("tool_result", (event, ctx) => ToolResultEventResult)` puede reescribir `content` y `structuredContent`; devolver `undefined` deja el resultado original intacto.
+- `ctx.cwd` está disponible en ambos handlers.
+No inventé ningún hook: esas dos superficies son todas las que usa el guard.
+
+**L12 — Dos bugs encontrados por los tests, no por lectura (2026-11-28).**
+1. `redactToolResult` usaba `process.env` hardcodeado: imposible de testear y con el límite de redacción implícito. Ahora acepta `env` inyectable (default `process.env`).
+2. Marcaba `changed` comparando identidad de objeto, así que **todo** resultado con `structuredContent` se reemplazaba por una copia, perdiendo `details`. Ahora `redactValue` devuelve `{ value, changed }` y solo se reemplaza si un string cambió de verdad.
+Ambos los encontró la ejecución, no la revisión. Es exactamente por eso que el guard tiene tests.
+
+**L13 — Evidencia T6 (2026-11-28).**
+- `npm test` → 28 tests, 7 suites, 0 fallos.
+- `tsc --noEmit` con `strict` + `verbatimModuleSyntax` contra los `.d.ts` reales de Pi 1.7.0 → 0 errores.
+- Carga real con **jiti 2.7.0** (el transformador que usa Pi): `loaded via jiti: function arity 1`, `registered events: tool_call, tool_result`, `250 over threshold -> BLOCKED`, `99 under threshold -> ALLOWED`.
+- `npm run verify` → `5 skills, 5 agents, 3 prompts`, `belo-agent package verified`.
+
+**L14 — El verificador se cazó a sí mismo (2026-11-28).** `scripts/verify-package.mjs` falló reportando que él mismo menciona "AutoPilot". Correcto: necesita nombrar el término para buscarlo. Se acotó el chequeo de nombre a los assets que recibe el usuario; el escaneo de secretos sigue cubriendo todo menos `test/` (cuyos fixtures contienen secretos falsos a propósito para probar la redacción). Ambas exclusiones se imprimen al correr el script, no quedan ocultas.
+
+**L15 — Prueba negativa del verificador.** Con un `SKILL.md` de nombre incorrecto y cuerpo corto, `npm run verify` falla con 2 problemas y exit ≠ 0. Un chequeo que no puede fallar es decoración.
+
+**L16 — Pendiente.** T8 (rebrand de docs del repo a Belo Agent) no se ejecutó: toca README, ROADMAP, AGENTS y CHANGELOG a un día del Demo Day, y el renombrado del remoto requiere aprobación explícita.
+
+**L17 — Espejo en Engram: PENDIENTE.** Este runtime no expone las herramientas `mem_*`, así que el espejo `odd/belo-agent-package/tasks` no se escribió. La fuente de verdad es este archivo. Una sesión futura debe sincronizar el espejo desde acá, no asumir que existe.

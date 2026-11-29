@@ -1,0 +1,264 @@
+// Behavioural tests for the Belo Agent guard.
+//
+// Run with `npm test` (node --test). The guard is a money boundary, so every rule here is
+// asserted through the exported functions rather than by reading the source.
+
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, before, describe, it } from "node:test";
+
+import {
+	default as beloGuard,
+	evaluateBeloWriteCall,
+	extractAmount,
+	isBeloAgentRepo,
+	isBeloWriteTool,
+	readThreshold,
+	redactSecrets,
+	redactToolResult,
+} from "../extensions/belo-guard.ts";
+
+let repo;
+
+function writeRules(body) {
+	writeFileSync(join(repo, "config", "rules.yaml"), body);
+}
+
+before(() => {
+	repo = mkdtempSync(join(tmpdir(), "belo-guard-"));
+	mkdirSync(join(repo, "config"), { recursive: true });
+	writeRules('agent:\n  name: "test"\napproval_threshold_usd: 100\n');
+});
+
+after(() => {
+	rmSync(repo, { recursive: true, force: true });
+});
+
+describe("repo detection", () => {
+	it("recognises a Belo Agent checkout", () => {
+		assert.equal(isBeloAgentRepo(repo), true);
+	});
+
+	it("stays inert outside one", () => {
+		assert.equal(isBeloAgentRepo(tmpdir()), false);
+	});
+});
+
+describe("money tool names", () => {
+	it("matches the local write tools", () => {
+		assert.equal(isBeloWriteTool("pay_merchant"), true);
+		assert.equal(isBeloWriteTool("swap_currency"), true);
+	});
+
+	it("matches MCP-prefixed spellings", () => {
+		assert.equal(isBeloWriteTool("mcp__belo__pay_merchant"), true);
+		assert.equal(isBeloWriteTool("belo.prepare_payment"), true);
+		assert.equal(isBeloWriteTool("belo:convert_currency"), true);
+	});
+
+	it("ignores read tools and near-misses", () => {
+		assert.equal(isBeloWriteTool("get_balance"), false);
+		assert.equal(isBeloWriteTool("pay_merchant_preview"), false);
+	});
+});
+
+describe("threshold reading", () => {
+	it("reads the scalar from the rules file", () => {
+		writeRules("approval_threshold_usd: 100\n");
+		assert.deepEqual(readThreshold(repo).value, 100);
+		assert.equal(readThreshold(repo).ok, true);
+	});
+
+	it("accepts a quoted number with a trailing comment", () => {
+		writeRules('approval_threshold_usd: "250.5"  # raised\n');
+		assert.equal(readThreshold(repo).value, 250.5);
+	});
+
+	it("reports a missing file as unreadable", () => {
+		assert.equal(readThreshold(tmpdir()).ok, false);
+	});
+
+	it("reports a non-numeric value as unreadable", () => {
+		writeRules("approval_threshold_usd: not-a-number\n");
+		assert.equal(readThreshold(repo).ok, false);
+	});
+
+	it("reports a nested key as unreadable", () => {
+		writeRules("agent:\n  approval_threshold_usd: 5\n");
+		assert.equal(readThreshold(repo).ok, false);
+	});
+});
+
+describe("amount extraction", () => {
+	it("reads numbers and numeric strings", () => {
+		assert.equal(extractAmount({ amount: 150 }), 150);
+		assert.equal(extractAmount({ amount: "150.25" }), 150.25);
+		assert.equal(extractAmount({ amount_usd: 42 }), 42);
+	});
+
+	it("returns undefined when the amount is absent or unusable", () => {
+		assert.equal(extractAmount({ merchant: "Figma" }), undefined);
+		assert.equal(extractAmount({ amount: "abc" }), undefined);
+		assert.equal(extractAmount({ amount: "" }), undefined);
+	});
+});
+
+describe("R1 — approval threshold", () => {
+	it("blocks a write above the threshold", () => {
+		writeRules("approval_threshold_usd: 100\n");
+		const result = evaluateBeloWriteCall("pay_merchant", { amount: 150 }, repo);
+		assert.equal(result?.block, true);
+		assert.match(result?.reason ?? "", /request_human_approval/);
+		assert.match(result?.reason ?? "", /100/);
+	});
+
+	it("allows a write exactly at the threshold", () => {
+		writeRules("approval_threshold_usd: 100\n");
+		assert.equal(evaluateBeloWriteCall("pay_merchant", { amount: 100 }, repo), undefined);
+	});
+
+	it("blocks one cent above the threshold", () => {
+		writeRules("approval_threshold_usd: 100\n");
+		assert.equal(evaluateBeloWriteCall("pay_merchant", { amount: 100.01 }, repo)?.block, true);
+	});
+
+	it("blocks a numeric string above the threshold", () => {
+		writeRules("approval_threshold_usd: 100\n");
+		assert.equal(evaluateBeloWriteCall("pay_merchant", { amount: "150" }, repo)?.block, true);
+	});
+
+	it("blocks a money write whose amount cannot be read", () => {
+		writeRules("approval_threshold_usd: 100\n");
+		assert.equal(evaluateBeloWriteCall("pay_merchant", {}, repo)?.block, true);
+	});
+
+	it("leaves read tools untouched", () => {
+		writeRules("approval_threshold_usd: 100\n");
+		assert.equal(evaluateBeloWriteCall("get_balance", { amount: 9999 }, repo), undefined);
+	});
+
+	it("fails closed when the threshold cannot be verified", () => {
+		const result = evaluateBeloWriteCall("pay_merchant", { amount: 1 }, tmpdir());
+		assert.equal(result?.block, true);
+		assert.match(result?.reason ?? "", /cp config\/rules\.example\.yaml/);
+	});
+});
+
+describe("R2 — secret redaction", () => {
+	const env = {
+		ANTHROPIC_API_KEY: "sk-ant-supersecretvalue123",
+		BELO_API_KEY: "belo-key-abcdefgh",
+	};
+
+	it("redacts values of the known secret variables", () => {
+		assert.equal(
+			redactSecrets("key is sk-ant-supersecretvalue123 ok", env),
+			"key is [REDACTED] ok",
+		);
+		assert.equal(redactSecrets("belo-key-abcdefgh", env), "[REDACTED]");
+	});
+
+	it("redacts key-shaped strings even without the environment", () => {
+		assert.equal(redactSecrets("sk-ant-aaaaaaaaaaaaaaaaaaaa", {}), "[REDACTED]");
+	});
+
+	it("leaves clean text alone", () => {
+		assert.equal(redactSecrets("nothing here", env), "nothing here");
+	});
+
+	it("redacts both content and structured content", () => {
+		const result = redactToolResult(
+			{
+				type: "tool_result",
+				toolCallId: "1",
+				toolName: "bash",
+				input: {},
+				content: [{ type: "text", text: "leak sk-ant-supersecretvalue123" }],
+				structuredContent: {
+					nested: { key: "belo-key-abcdefgh" },
+					list: ["belo-key-abcdefgh"],
+				},
+				isError: false,
+				details: undefined,
+			},
+			env,
+		);
+		assert.equal(result?.content?.[0]?.text, "leak [REDACTED]");
+		assert.deepEqual(result?.structuredContent, {
+			nested: { key: "[REDACTED]" },
+			list: ["[REDACTED]"],
+		});
+	});
+
+	it("returns undefined for a clean result so details are preserved", () => {
+		const result = redactToolResult(
+			{
+				type: "tool_result",
+				toolCallId: "2",
+				toolName: "bash",
+				input: {},
+				content: [{ type: "text", text: "all good" }],
+				isError: false,
+				details: undefined,
+			},
+			env,
+		);
+		assert.equal(result, undefined);
+	});
+});
+
+describe("extension registration", () => {
+	// A stub of the slice of ExtensionAPI this extension uses. It proves the factory registers
+	// the handlers Pi dispatches to, which is the seam between our code and the host.
+	function register() {
+		const handlers = new Map();
+		const pi = { on: (event, handler) => handlers.set(event, handler) };
+		beloGuard(pi);
+		return handlers;
+	}
+
+	it("registers tool_call and tool_result", () => {
+		const handlers = register();
+		assert.deepEqual([...handlers.keys()].sort(), ["tool_call", "tool_result"]);
+	});
+
+	it("blocks through the registered tool_call handler", () => {
+		writeRules("approval_threshold_usd: 100\n");
+		const handler = register().get("tool_call");
+		const result = handler(
+			{ type: "tool_call", toolCallId: "1", toolName: "pay_merchant", input: { amount: 500 } },
+			{ cwd: repo },
+		);
+		assert.equal(result?.block, true);
+	});
+
+	it("stays inert outside a Belo Agent repository", () => {
+		const handler = register().get("tool_call");
+		assert.equal(
+			handler(
+				{ type: "tool_call", toolCallId: "1", toolName: "pay_merchant", input: { amount: 500 } },
+				{ cwd: tmpdir() },
+			),
+			undefined,
+		);
+	});
+
+	it("redacts through the registered tool_result handler", () => {
+		const handler = register().get("tool_result");
+		const result = handler(
+			{
+				type: "tool_result",
+				toolCallId: "1",
+				toolName: "bash",
+				input: {},
+				content: [{ type: "text", text: "sk-ant-aaaaaaaaaaaaaaaaaaaa" }],
+				isError: false,
+				details: undefined,
+			},
+			{ cwd: repo },
+		);
+		assert.equal(result?.content?.[0]?.text, "[REDACTED]");
+	});
+});

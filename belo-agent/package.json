@@ -21,7 +21,14 @@
     ],
     "prompts": [
       "./prompts"
+    ],
+    "extensions": [
+      "./extensions"
     ]
+  },
+  "scripts": {
+    "test": "node --test test/",
+    "verify": "node scripts/verify-package.mjs"
   },
   "bin": {
     "belo-agent": "bin/belo-agent.mjs"
