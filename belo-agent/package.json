@@ -1,0 +1,43 @@
+{
+  "name": "belo-agent",
+  "version": "0.1.0",
+  "description": "Belo Agent — a Pi package with two layers: a development harness for this repository and the Orchestrator/Explorer/Shadow/Judge financial agent over Belo MCP.",
+  "license": "MIT",
+  "type": "module",
+  "keywords": [
+    "pi-package",
+    "pi",
+    "pi-coding-agent",
+    "belo-agent",
+    "belo",
+    "odd",
+    "agent-farm",
+    "financial-agent"
+  ],
+  "pi": {
+    "skills": [
+      "./skills",
+      "./product/skills"
+    ]
+  },
+  "files": [
+    "skills/",
+    "product/",
+    "agents/",
+    "prompts/",
+    "extensions/",
+    "scripts/",
+    "README.md"
+  ],
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": ">=1.2.0"
+  },
+  "peerDependenciesMeta": {
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": "^22.19.0 || >=23.6.0"
+  }
+}
