@@ -1,6 +1,6 @@
 ---
 name: belo-money-verifier
-description: Independent verifier for money-path and guard changes in Belo Agent. Re-runs every check itself, proves the test suite can fail, and inspects the diff without the writer's context. Use after any change to the state machine, idempotency, tool dispatch, rule engine, or the belo-agent guard extension.
+description: Independent verifier for money-path and guard changes in Belo Agent. Re-runs every check itself, proves the test suite can fail, and inspects the diff without the writer's context. Use after any change to the state machine, idempotency, tool dispatch, rule engine, or the belo-agent guard extension. Applies the applicable test-first discipline from skills/belo-tdd/SKILL.md.
 tools:
   - read
   - grep
@@ -42,9 +42,11 @@ nor a base commit, that is `blocked` — ask for them instead of guessing the in
 
 1. Read the diff against the base commit. Then read every changed file in full, not only the
    diff. A diff hides what surrounds it.
-2. Load `skills/belo-financial-safety/SKILL.md`, `skills/belo-repo-harness/SKILL.md` and, when
-   the package is in scope, `product/skills/belo-rules-engine/SKILL.md`. They are the standard
-   you apply, not a summary of it.
+2. Load `skills/belo-financial-safety/SKILL.md`, `skills/belo-repo-harness/SKILL.md`,
+   `skills/belo-tdd/SKILL.md` and, when the package is in scope,
+   `product/skills/belo-rules-engine/SKILL.md`. They are the standard you apply, not a
+   summary of it. The TDD skill defines the applicable test-first discipline and the
+   mutation discipline for guards.
 3. Run every applicable command yourself, in the foreground, from the correct directory:
 
 ```bash

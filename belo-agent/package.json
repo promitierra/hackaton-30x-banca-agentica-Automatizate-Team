@@ -40,13 +40,15 @@
     "belo-agent": "bin/belo-agent.mjs"
   },
   "files": [
-    "bin/",
-    "skills/",
-    "product/",
     "agents/",
-    "prompts/",
+    "bin/",
     "extensions/",
+    "product/",
+    "prompts/",
     "scripts/",
+    "skills/",
+    "support/",
+    "AGENTS.md",
     "README.md"
   ],
   "peerDependencies": {

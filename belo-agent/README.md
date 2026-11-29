@@ -132,6 +132,8 @@ domain. The table below records what was adopted, what was adapted, and what was
 - **Independent verification** — a read-only verifier re-runs every check and proves the test
   suite can fail (mutation probes).
 - **Test-first discipline** — 33 behavioural assertions + 3 mutation kills + 4 Python tests.
+  Now explicitly configured via `skills/belo-tdd/SKILL.md` and `support/strict-tdd*.md`,
+  mirroring Gentle Shell's applicable test-first methodology.
 
 ### Adapted to the domain
 
@@ -171,6 +173,22 @@ domain. The table below records what was adopted, what was adapted, and what was
   decimals, secrets) and the package boundary.
 - **Product-layer skills** (MCP contract, rules engine, Agent Farm) — Gentle's skills are
   about the harness itself; ours also describe the financial product.
+
+## TDD configuration
+
+Belo Agent configures **applicable test-first development** by default, following Gentle
+Shell's discipline:
+
+- **`skills/belo-tdd/SKILL.md`** — the full methodology: RED, GREEN, TRIANGULATE, REFACTOR,
+  Belo-specific failure branches (threshold boundary, approval pause, rollback, duplicate
+  request, redaction, fail closed), mutation discipline for guards, and the evidence contract.
+- **`support/strict-tdd.md`** and **`support/strict-tdd-verify.md`** — the implementation and
+  verification reference, mirroring Gentle Shell's support files for agent consumption.
+- **`agents/belo-money-verifier.md`** — applies the TDD discipline during verification.
+
+The discipline is *applicable* test-first, not a hard switch: for passive documentation,
+non-testable changes, an unavailable runner, or no meaningful RED, the reason is recorded and
+proportionate ordinary verification runs instead. RED and GREEN are never fabricated.
 
 ## Philosophy
 
