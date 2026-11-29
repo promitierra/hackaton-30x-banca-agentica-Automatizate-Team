@@ -529,6 +529,15 @@
                 role="tab"
                 aria-selected="false"
                 class="ba-pane-tab"
+                data-ba-tab="governance"
+              >
+                Gobernanza
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected="false"
+                class="ba-pane-tab"
                 data-ba-tab="audit"
               >
                 Auditoría
@@ -659,6 +668,37 @@
               <div id="team-users-list" class="bp-tx"></div>
             </div>
 
+            <div id="ba-panel-governance" class="ba-pane-scroll" role="tabpanel" hidden>
+              <div class="ba-card-head">
+                <h3>Gobernanza y Smart Contract</h3>
+                <span class="bh-status-pill is-mint">BELOTAG · $0</span>
+              </div>
+              <form id="governance-form" class="ba-team-form">
+                <label class="bm-field">
+                  <span>Hito 1 · Puerto Triunfo — Tope (COLt)</span>
+                  <input id="gov-h1-max" class="bm-input" type="number" min="50000" step="10000" value="400000" />
+                </label>
+                <label class="bm-field">
+                  <span>Hito 1 · Radio geocerca (km)</span>
+                  <input id="gov-h1-rad" class="bm-input" type="number" min="1" max="50" step="0.5" value="8" />
+                </label>
+                <label class="bm-field">
+                  <span>Hito 2 · Medellín — Tope liquidación (COLt)</span>
+                  <input id="gov-h2-max" class="bm-input" type="number" min="100000" step="50000" value="1000000" />
+                </label>
+                <label class="bm-field">
+                  <span>Hito 2 · Radio geocerca (km)</span>
+                  <input id="gov-h2-rad" class="bm-input" type="number" min="1" max="50" step="0.5" value="10" />
+                </label>
+                <button class="bm-submit-full" type="submit">
+                  Guardar Gobernanza de Organización
+                </button>
+              </form>
+              <div id="gov-feedback" class="bm-feedback" hidden>
+                <span id="gov-feedback-text"></span>
+              </div>
+            </div>
+
             <div id="ba-panel-audit" class="ba-pane-scroll" role="tabpanel" hidden>
               <div class="ba-card-head">
                 <h3>Auditoría en vivo</h3>
@@ -698,32 +738,73 @@
       </section>
     </main>
 
-    <div id="auth-modal" class="modal-backdrop auth-gate-screen">
-      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="bm-modal-title">
-        <div class="bm-head">
+    <main id="auth-modal" class="auth-page-shell">
+      <div class="auth-page-grid">
+        <section class="auth-page-intro">
           <img
             src="./design/logos/belo-wordmark.svg"
             alt="belo"
-            class="bm-logo"
+            class="belo-logo-img"
           />
-          <button
-            id="btn-close-auth"
-            class="bm-close-btn"
-            type="button"
-            aria-label="Cerrar"
-            title="Cerrar"
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
-          </button>
-        </div>
+          <div class="bh-badge" style="width: fit-content">
+            <span class="bh-badge-pill">
+              <span class="bh-mint-dot" aria-hidden="true"></span>
+              <span>Belo Empresas</span>
+            </span>
+            <span class="bh-badge-text">Gobernanza + GPS en tiempo real</span>
+          </div>
+          <h1 class="auth-hero-title">
+            Organiza tu flota, asigna PINs y automatiza anticipos en <em>belo</em>
+          </h1>
+          <p class="auth-hero-sub">
+            Crea tu organización <strong>Belo Empresas</strong>, vincula Supervisores y Conductores, define las reglas del Smart Contract y audita cada giro por <code>$belotag</code> con trazabilidad completa.
+          </p>
 
-        <div class="bm-intro">
-          <h2 id="bm-modal-title" class="bm-title">Acceso Empresa Belo</h2>
-          <p class="bm-sub">Inicia sesión con tu $belotag + PIN o crea una nueva Empresa Belo.</p>
-        </div>
+          <div class="auth-workflow-steps">
+            <div class="auth-step-card">
+              <span class="auth-step-num">1</span>
+              <div>
+                <strong>Crea tu Organización (Admin)</strong>
+                <p>Define la tesorería en COLt y el $belotag de tu empresa.</p>
+              </div>
+            </div>
+            <div class="auth-step-card">
+              <span class="auth-step-num">2</span>
+              <div>
+                <strong>Vincula Supervisores y Conductores</strong>
+                <p>Genera PINs rápidos de 4 dígitos y asigna el Smart Contract de ruta.</p>
+              </div>
+            </div>
+            <div class="auth-step-card">
+              <span class="auth-step-num">3</span>
+              <div>
+                <strong>Opera por Voz y Audita en Vivo</strong>
+                <p>El conductor solicita por voz a Sol; Supervisor y Admin validan su GPS real.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="modal-card auth-page-card" aria-labelledby="bm-modal-title">
+          <div class="bm-head">
+            <div class="bm-intro">
+              <h2 id="bm-modal-title" class="bm-title">Portal Belo Empresas</h2>
+              <p class="bm-sub">Inicia sesión con tu $belotag + PIN o crea una nueva organización.</p>
+            </div>
+            <button
+              id="btn-close-auth"
+              class="bm-close-btn"
+              type="button"
+              aria-label="Volver"
+              title="Volver"
+              hidden
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </button>
+          </div>
 
         <div class="bm-tabs" role="tablist" aria-label="Modo de acceso">
           <button
@@ -833,8 +914,9 @@
         <div id="auth-feedback" class="bm-feedback" hidden>
           <span id="auth-feedback-text"></span>
         </div>
+        </section>
       </div>
-    </div>
+    </main>
 
     <script src="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>

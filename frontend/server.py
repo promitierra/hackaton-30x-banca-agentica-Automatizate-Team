@@ -123,6 +123,13 @@ class ContractAcceptInput(BaseModel):
     belotag: str = Field(..., min_length=2, max_length=60)
 
 
+class GovernanceInput(BaseModel):
+    puerto_triunfo_max_colt: int = Field(default=400000, ge=50000, le=5000000)
+    puerto_triunfo_radius_km: float = Field(default=8.0, ge=1.0, le=50.0)
+    medellin_max_colt: int = Field(default=1000000, ge=100000, le=10000000)
+    medellin_radius_km: float = Field(default=10.0, ge=1.0, le=50.0)
+
+
 class LocationPingInput(BaseModel):
     belotag: str = Field(..., min_length=2, max_length=60)
     coords: list[float] = Field(..., min_length=2, max_length=2)
@@ -623,6 +630,48 @@ def create_company_user(payload: CreateUserInput) -> dict[str, Any]:
         }
     )
     return {"ok": True, "pin": pin, "user": user_obj, "state": _serialize_state()}
+
+
+@app.post("/api/company/governance")
+def update_governance(payload: GovernanceInput) -> dict[str, Any]:
+    CHECKPOINTS["puerto_triunfo"]["max_colt"] = Decimal(str(payload.puerto_triunfo_max_colt))
+    CHECKPOINTS["puerto_triunfo"]["radius_km"] = float(payload.puerto_triunfo_radius_km)
+    CHECKPOINTS["medellin_mayorista"]["max_colt"] = Decimal(str(payload.medellin_max_colt))
+    CHECKPOINTS["medellin_mayorista"]["radius_km"] = float(payload.medellin_radius_km)
+
+    STATE["smart_contract"]["milestones"] = [
+        {
+            "id": "puerto_triunfo",
+            "label": "Hito 1 · Puerto Triunfo",
+            "radius_km": float(payload.puerto_triunfo_radius_km),
+            "max_colt": payload.puerto_triunfo_max_colt,
+            "rule": "Anticipo combustible/peajes dentro de geocerca",
+        },
+        {
+            "id": "medellin_mayorista",
+            "label": "Hito 2 · Medellín Central Mayorista",
+            "radius_km": float(payload.medellin_radius_km),
+            "max_colt": payload.medellin_max_colt,
+            "rule": "Liquidación final UC-01b con verificación de gastos",
+        },
+    ]
+    STATE["audit_log"].append(
+        {
+            "id": f"aud_{secrets.token_hex(4)}",
+            "time": _now_iso(),
+            "action": "Gobernanza actualizada",
+            "status": "GOVERNANCE_SAVED",
+            "tag_type": "ok",
+            "detail": (
+                f"{STATE['company']['name']}: Hito 1 hasta {_format_colt(CHECKPOINTS['puerto_triunfo']['max_colt'])} "
+                f"({payload.puerto_triunfo_radius_km} km), Hito 2 hasta {_format_colt(CHECKPOINTS['medellin_mayorista']['max_colt'])} "
+                f"({payload.medellin_radius_km} km)."
+            ),
+            "tx_id": "—",
+            "actor": STATE["company"]["admin_belotag"],
+        }
+    )
+    return {"ok": True, "smart_contract": STATE["smart_contract"], "state": _serialize_state()}
 
 
 @app.post("/api/contract/accept")

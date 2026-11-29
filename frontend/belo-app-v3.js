@@ -1190,6 +1190,11 @@ function ensureMapInitialized() {
 
 function openAuthModal(tab = "login") {
   document.getElementById("auth-modal").hidden = false;
+  if (!isAuthenticated) {
+    document.getElementById("belo-nav").hidden = true;
+    document.getElementById("view-conductor").hidden = true;
+    document.getElementById("view-admin").hidden = true;
+  }
   const isReg = tab === "register";
   document.getElementById("auth-tab-login").classList.toggle("active", !isReg);
   document.getElementById("auth-tab-register").classList.toggle("active", isReg);
@@ -1335,10 +1340,12 @@ document.addEventListener("DOMContentLoaded", async () => {
       });
       const pDec = document.getElementById("ba-panel-decision");
       const pTeam = document.getElementById("ba-panel-team");
+      const pGov = document.getElementById("ba-panel-governance");
       const pAud = document.getElementById("ba-panel-audit");
       const pRules = document.getElementById("ba-panel-rules");
       if (pDec) pDec.hidden = target !== "decision";
       if (pTeam) pTeam.hidden = target !== "team";
+      if (pGov) pGov.hidden = target !== "governance";
       if (pAud) pAud.hidden = target !== "audit";
       if (pRules) pRules.hidden = target !== "rules";
     });
@@ -1400,6 +1407,31 @@ document.addEventListener("DOMContentLoaded", async () => {
         },
         { enableHighAccuracy: true, maximumAge: 5000 }
       );
+    });
+  }
+
+  // Guardar Gobernanza de Organización (Smart Contract)
+  const govForm = document.getElementById("governance-form");
+  if (govForm) {
+    govForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fb = document.getElementById("gov-feedback");
+      const fbTxt = document.getElementById("gov-feedback-text");
+      try {
+        const res = await apiJson("/api/company/governance", "POST", {
+          puerto_triunfo_max_colt: Number(document.getElementById("gov-h1-max").value),
+          puerto_triunfo_radius_km: Number(document.getElementById("gov-h1-rad").value),
+          medellin_max_colt: Number(document.getElementById("gov-h2-max").value),
+          medellin_radius_km: Number(document.getElementById("gov-h2-rad").value),
+        });
+        appState = res.state;
+        fbTxt.textContent = "Gobernanza guardada y aplicada al Smart Contract de la organización.";
+        fb.hidden = false;
+        renderAdminView();
+      } catch (err) {
+        fbTxt.textContent = err.message;
+        fb.hidden = false;
+      }
     });
   }
 

@@ -4231,3 +4231,100 @@ pre.code-block {
               radial-gradient(circle at 80% 80%, rgba(0, 229, 160, 0.16), transparent 50%),
               var(--belo-canvas);
 }
+
+/* Full-Page Belo Empresas Portal */
+.auth-page-shell {
+  min-height: 100dvh;
+  padding: 40px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(circle at 18% 18%, rgba(91, 47, 224, 0.14), transparent 50%),
+    radial-gradient(circle at 85% 82%, rgba(0, 229, 160, 0.12), transparent 48%),
+    var(--belo-canvas);
+}
+
+.auth-page-grid {
+  width: 100%;
+  max-width: 1060px;
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 48px;
+  align-items: center;
+}
+
+.auth-page-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.auth-hero-title {
+  font-size: clamp(30px, 3.6vw, 44px);
+  line-height: 1.08;
+  letter-spacing: -0.045em;
+  color: var(--belo-ink);
+}
+
+.auth-hero-sub {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--belo-slate);
+  max-width: 50ch;
+}
+
+.auth-workflow-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.auth-step-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--belo-surface);
+  border: 1px solid var(--belo-border);
+}
+
+.auth-step-num {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--belo-violet);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.auth-step-card strong {
+  display: block;
+  font-size: 13.5px;
+  color: var(--belo-ink);
+}
+
+.auth-step-card p {
+  font-size: 12px;
+  color: var(--belo-muted);
+  margin: 2px 0 0;
+}
+
+.auth-page-card {
+  max-width: 100%;
+  max-height: none;
+}
+
+@media (max-width: 900px) {
+  .auth-page-grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+}
