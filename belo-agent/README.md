@@ -1,13 +1,17 @@
-# Belo Agent
+# Belo Agent Pi
 
-A Pi package with **two layers** for the Belo Agent project.
+A **professional, secure, and intelligent harness for Belo** — packaged as a Pi package
+with two layers.
 
 | Layer | Answers | Lives in |
 |---|---|---|
-| **Harness** | How to explore, change, and verify this repository without breaking its rules | `skills/`, `agents/` |
-| **Product** | The financial agent itself: Orchestrator, Explorer, Shadow, Judge over Belo MCP | `product/` |
+| **Harness** | How to explore, change, and verify *this* repository without breaking its financial safety rules | `skills/`, `agents/` |
+| **Platform** | How to work with Belo as a platform: MCP contract, rules engine, Agent Farm, financial safety, TDD | `product/`, `skills/` |
 
-The harness never replaces the product, and the product never bypasses the harness. A change to a money path is a change under the harness *and* a behaviour of the product.
+The harness never replaces the product, and the product never bypasses the harness. A change
+to a money path is a change under the harness *and* a behaviour of the product. The guard
+extension enforces the safety rules at the tool boundary, so no agent can accidentally move
+money above the threshold or leak a secret — even if it forgets the rules.
 
 ## Install
 
