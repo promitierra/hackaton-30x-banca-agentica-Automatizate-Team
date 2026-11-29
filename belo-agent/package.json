@@ -41,7 +41,7 @@
     "postinstall": "node scripts/postinstall.mjs",
     "prepack": "npm run typecheck && npm run verify && npm test",
     "prepublishOnly": "npm run typecheck && npm run verify && npm test",
-    "test": "node --test test/",
+    "test": "node --test test/*.mjs",
     "verify": "node scripts/verify-package.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
