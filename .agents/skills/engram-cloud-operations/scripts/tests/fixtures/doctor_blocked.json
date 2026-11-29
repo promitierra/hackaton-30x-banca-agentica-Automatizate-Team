@@ -1,0 +1,9 @@
+{
+  "status": "blocked",
+  "summary": {"total": 10, "ok": 8, "warnings": 0, "blocked": 1, "errors": 1},
+  "checks": [
+    {"check_id": "sync_mutation_required_fields", "result": "blocked", "message": "32 findings detected."},
+    {"check_id": "orphaned_observation_session", "result": "error", "message": "2 findings detected."},
+    {"check_id": "invalid_session_identity", "result": "ok", "message": "No issues detected."}
+  ]
+}

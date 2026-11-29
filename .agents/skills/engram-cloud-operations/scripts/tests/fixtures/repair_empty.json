@@ -1,0 +1,8 @@
+{
+  "project": "example-project-a",
+  "check": "session_project_directory_mismatch",
+  "mode": "dry_run",
+  "status": "noop",
+  "actions": [],
+  "counts": {"sessions_planned": 0, "observations_planned": 0}
+}

@@ -1,0 +1,4 @@
+Sync status:
+  Local chunks:    8
+  Remote chunks:   8
+  Pending import:  0
