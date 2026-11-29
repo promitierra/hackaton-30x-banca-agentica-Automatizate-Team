@@ -1,0 +1,22 @@
+{
+  "status": "warning",
+  "project": "example-project-a",
+  "summary": {"total": 10, "ok": 9, "warnings": 1, "blocked": 0, "errors": 0},
+  "checks": [
+    {
+      "check_id": "ambiguous_active_runtime_sessions",
+      "result": "warning",
+      "severity": "warning",
+      "message": "1 finding(s) detected."
+    },
+    {"check_id": "invalid_session_identity", "result": "ok", "message": "No issues detected."},
+    {"check_id": "manual_session_name_project_mismatch", "result": "ok", "message": "No issues detected."},
+    {"check_id": "orphaned_observation_session", "result": "ok", "message": "No issues detected."},
+    {"check_id": "orphaned_pending_relations", "result": "ok", "message": "No issues detected."},
+    {"check_id": "session_project_directory_mismatch", "result": "ok", "message": "No issues detected."},
+    {"check_id": "sqlite_lock_contention", "result": "ok", "message": "No issues detected."},
+    {"check_id": "sync_mutation_required_fields", "result": "ok", "message": "No issues detected."},
+    {"check_id": "sync_target_closed_space", "result": "ok", "message": "No issues detected."},
+    {"check_id": "unowned_session_project", "result": "ok", "message": "No issues detected."}
+  ]
+}

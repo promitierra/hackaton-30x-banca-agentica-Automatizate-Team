@@ -1,0 +1,8 @@
+{
+  "project": "example-project-a",
+  "check": "orphaned_observation_session",
+  "mode": "dry_run",
+  "status": "planned",
+  "actions": [{"session_id": "ses_1", "observation_id": "obs_1"}],
+  "counts": {"sessions_planned": 1}
+}
