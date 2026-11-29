@@ -144,7 +144,7 @@ de estado en caso de fallo. El rollback actual **no revierte saldos del mock**.
 
 **ID:** H3
 **Cierra:** `v0.3.0`
-**Estado:** 🔄 en curso — responsables: Abdiel Jahziel (`@jipimuga-arch`) + Juan Guillermo Ferrer (`@Juan-Guillermo-Ferrer1`); ver issue #27
+**Estado:** 🔄 en curso — responsables: Abdiel Jahziel (`@jipimuga-arch`) + Juan Guillermo Ferrer (`@Stellel-One`); ver issue #1
 
 **Dónde vive el trabajo actual:**
 - Demo desplegada: https://belo.stellel.com/
@@ -240,22 +240,24 @@ pitch, con el equipo completo en CODEOWNERS y la documentación al día.
 
 > **2026-11-27 — Sandra (organización):** Belo confirmó 86 personas habilitadas en el MCP.
 > Quedan 84 sin habilitar; les enviarán un correo con instrucciones. **El plazo del reto
-> Banca agéntica se amplía** — esperan que la mayoría tenga acceso al MCP mañana (Nov 28).
+> Banca agéntica se amplía** — esperaban que la mayoría tuviera acceso al MCP el 2026-11-28.
 >
-> **Acción inmediata para el equipo:** los 4 integrantes sin belotag registrado
-> (Abdiel, Abdil, Gandhi, Juan) deben revisar su correo o registrar el belotag en
-> HackRadar hoy para quedar en el lote habilitado de mañana.
+> **Acción para el equipo:** los integrantes sin belotag registrado
+> (Abdiel, Abdil, Juan) deben revisar su correo o registrar el belotag en HackRadar.
+>
+> **Actualización 2026-11-29:** el acceso/adaptador al MCP real sigue pendiente; la demo
+> corre con `MockBeloClient` (issue #25).
 
 ## Bloqueos conocidos
 
 | Bloqueo | Verificado | Acción |
 |---|---|---|
 | `.env.example` bloqueado por permisos de herramienta | 2026-11-27 | Crear manualmente: ver valores en README |
-| Belotags pendientes: Abdiel, Abdil, Gandhi, Juan | 2026-11-27 | ⚠️ Revisar correo de Belo o registrar belotag en HackRadar HOY |
-| Acceso MCP real pendiente para 4 integrantes | 2026-11-27 | Belo habilita mañana Nov 28 — hasta entonces usar mock |
-| Frontend H3 pendiente de merge a main | 2026-11-29 | Demo activa en [belo.stellel.com](https://belo.stellel.com/), código en `feat/frontend-mvp` y `feat/belo-design-system`, wireframes en [Figma](https://www.figma.com/design/Iwv9MoU3rkcXV2CDPelPfl/HKT?node-id=6-54&t=p1l4IyBIRipWa0tO-1) (issue #27) |
+| Belotags pendientes: Abdiel, Abdil, Juan | 2026-11-27 | ⚠️ Al 2026-11-29 siguen pendientes según issue #4; registrar en HackRadar |
+| Acceso/adaptador MCP real pendiente | 2026-11-27 | Al 2026-11-29 sigue sin confirmarse; la demo usa mock (issue #25) |
+| Frontend H3 pendiente de merge a main | 2026-11-29 | Demo activa en [belo.stellel.com](https://belo.stellel.com/), código en `feat/frontend-mvp` y `feat/belo-design-system`, wireframes en [Figma](https://www.figma.com/design/Iwv9MoU3rkcXV2CDPelPfl/HKT?node-id=6-54&t=p1l4IyBIRipWa0tO-1) (issue #1) |
 | Créditos GCP sin redimir | 2026-11-27 | Luis: redimir en HackRadar antes del despliegue H3 |
-| Reto "Construye en Público" sin publicar | 2026-11-27 | Abdil: primera publicación hoy con material ya disponible |
+| Reto "Construye en Público" sin publicar | 2026-11-27 | Al 2026-11-29 sin publicar; deadline 2026-12-01 (issue #2) |
 
 ## Trazabilidad con GitHub
 

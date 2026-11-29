@@ -12,7 +12,7 @@ Roles tomados de [`team.md`](team.md) (5 integrantes) y de `MVP_SPEC.md` §5, qu
 | T-03 `store.py`, estado e idempotencia | Gandhi | Luis | Casos, claves de negocio, tests §8.1b y §8.3 | 11:00 AM |
 | T-04 Tools del agente | Luis (`mmlufer`) | Martín | 4 tools en `AgentTools`, test §8.5 | 1:00 PM |
 | T-05 Aprobación (anticipo y liquidación) y prompt del agente | Martín | Gandhi | Flujo `pending_approval`, test §8.4, `SYSTEM_PROMPT` que explica sin calcular | 1:00 PM |
-| T-06 Escenario de demo y explicaciones (RF-09) | Juan (`Juan-Guillermo-Ferrer1`) | Julián | Guion del PRD §7 en `src/demo/cli.py`, textos de cada movimiento | 2:00 PM |
+| T-06 Escenario de demo y explicaciones (RF-09) | Juan (`@Stellel-One`) | Julián | Guion del PRD §7 en `src/demo/cli.py`, textos de cada movimiento | 2:00 PM |
 | Material visual del pitch | Abdiel (`jipimuga-arch`) | Abdil | Diagrama del flujo y lámina del ejemplo numérico (380.000) | 1:00 PM |
 | Pitch, video y «Construye en Público» | Abdil (`northerjacobs`) | Luis | `docs/pitch.md` alineado a UC-01b, video de respaldo, publicación | 4:00 PM |
 | Integración y entrega | Gandhi | Todos | `main` en verde, README/CHANGELOG, repo público | 4:30 PM |

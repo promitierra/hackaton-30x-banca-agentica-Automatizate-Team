@@ -112,7 +112,7 @@ El valor del arnés se demuestra mejor probando **el éxito, el límite y la pro
 | --- | --- | --- |
 | **Core Determinístico + MCP Belo** | Gandhi (`@golavi5`) | Mantener `main` integrado, exponer el adaptador agnóstico sobre el MCP de Belo, integrar `policies.yaml`, idempotencia y log de auditoría. |
 | **Orquestación Agente + Regla de Precio** | Julián / Martín *(por confirmar; no figuran en `team.md` ni CODEOWNERS, issue #26)* | Conectar el LLM al core determinístico con el prompt de *"explica antes de pagar"* y el flujo de regla condicional/alertas definida por el usuario. |
-| **UI + Integración de Voz (Sol)** | Juan (`@Juan-Guillermo-Ferrer1`) / Abdiel (`@jipimuga-arch`) / Frontend | Montar el mockup de Figma en web con chat, tarjeta de aprobación humana, vista de auditoría y botón de voz conectado al backend de Sol (`src/api/main.py`, ver [`sol-integration.md`](sol-integration.md)); la clave nunca va al navegador. |
+| **UI + Integración de Voz (Sol)** | Juan (`@Stellel-One`) / Abdiel (`@jipimuga-arch`) / Frontend | Montar el mockup de Figma en web con chat, tarjeta de aprobación humana, vista de auditoría y botón de voz conectado al backend de Sol (`src/api/main.py`, ver [`sol-integration.md`](sol-integration.md)); la clave nunca va al navegador. |
 | **Pitch, Demo y "Construye en Público"** | Luis Fernando (`@mmlufer`) / Abdil (`@northerjacobs`) / PMO | Preparar el storytelling con los dolores reales investigados, grabar respaldo del demo y cubrir las publicaciones del reto extra (*Construye en Público* en el grupo de WhatsApp). |
 
 ---
