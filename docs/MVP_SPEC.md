@@ -2,7 +2,7 @@
 
 > **Estado:** Acordado para cierre de Hackathon 30X — Reto *Banca agéntica* (Belo × 30X)  
 > **Fecha límite de entrega:** Mañana **5:00 PM**  
-> **Referencias:** [`docs/red-lines-reto.md`](red-lines-reto.md) · [`docs/architecture.md`](architecture.md) · [`docs/belo-api.md`](belo-api.md) · [`config/policies.example.yaml`](../config/policies.example.yaml)
+> **Referencias:** [`docs/prd/mvp-copiloto-bancario.md`](prd/mvp-copiloto-bancario.md) · [`docs/red-lines-reto.md`](red-lines-reto.md) · [`docs/architecture.md`](architecture.md) · [`docs/belo-api.md`](belo-api.md) · [`config/policies.example.yaml`](../config/policies.example.yaml)
 
 El equipo ya cuenta con los insumos clave para competir por el reto: **MCP de Belo probado con respuestas reales** (ver PR #9 `src/belo/models.py` y `src/belo/mock.py`), `belotags` activos, mockups base y plazo ampliado hasta mañana a las **5:00 PM**. Para evitar fragmentar esfuerzos entre enfoques paralelos, este documento fija un único alcance de MVP que unifica la arquitectura **agnóstica y determinística** con el diferencial de **transparencia previa al pago**.
 
