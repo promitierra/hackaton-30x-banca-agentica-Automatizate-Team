@@ -11,6 +11,8 @@ versionado usa [SemVer](https://semver.org/lang/es/).
 ## [No Publicado]
 
 ### Agregado
+- `docs/MVP_SPEC.md` — especificación unificada del MVP ("Copiloto Bancario Agnóstico — Explica antes de pagar"), alcance cerrado para cierre 5:00 PM, mapeo con herramientas reales del MCP de Belo, guion Demo Day (3 min) y reparto de tareas del equipo.
+- `config/policies.example.yaml` — plantilla inicial de políticas del arnés determinístico (límites, whitelist de `belotags`, regla condicional de ahorro, idempotencia, auditoría y voz vía Sol).
 - Integración del core determinístico en `pay_merchant` y `confirm_pending_approval`.
 
 ---

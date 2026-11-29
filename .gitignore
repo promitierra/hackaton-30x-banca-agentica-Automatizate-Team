@@ -8,6 +8,7 @@ dist/
 build/
 *.egg-info/
 config/rules.yaml
+config/policies.yaml
 .DS_Store
 CLAUDE.md
 .worktrees/
